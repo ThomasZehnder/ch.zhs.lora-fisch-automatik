@@ -14,6 +14,8 @@
     const el = $("conn");
     el.textContent = online ? "verbunden" : "getrennt";
     el.className = "conn " + (online ? "online" : "offline");
+    // Bei getrennter Verbindung die Oberfläche sperren
+    $("offline").hidden = online;
   }
 
   // Letzter Empfang vom Gerät. Telemetrie kommt jede Sekunde.
@@ -225,5 +227,6 @@
   applyTheme(readTheme());
 
   setMode("auto");
+  setConn(false);  // Start: Oberfläche bis zur ersten Verbindung gesperrt
   connect();
 })();
