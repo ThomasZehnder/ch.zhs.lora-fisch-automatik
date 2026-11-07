@@ -13,6 +13,7 @@ AsyncWebSocket ws("/ws");
 uint32_t lastActivity = 0;
 bool shutdownReq = false;
 bool servoCycleReq = false;
+bool jigCycleReq = false;
 
 void onCommand(uint8_t* data, size_t len) {
   JsonDocument doc;
@@ -26,6 +27,11 @@ void onCommand(uint8_t* data, size_t len) {
     if (hw::mode() == Mode::Manual) {
       Serial.println("Servo-Zyklus vom UI angefordert");
       servoCycleReq = true;
+    }
+  } else if (strcmp(type, "jig_cycle") == 0) {
+    if (hw::mode() == Mode::Manual) {
+      Serial.println("Jigging-Zyklus vom UI angefordert");
+      jigCycleReq = true;
     }
   } else if (strcmp(type, "mode") == 0) {
     const char* value = doc["value"] | "auto";
@@ -132,6 +138,12 @@ bool shutdownRequested() {
 bool takeServoCycleRequest() {
   bool r = servoCycleReq;
   servoCycleReq = false;
+  return r;
+}
+
+bool takeJigCycleRequest() {
+  bool r = jigCycleReq;
+  jigCycleReq = false;
   return r;
 }
 

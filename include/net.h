@@ -29,6 +29,9 @@ bool shutdownRequested();
 // true (einmalig), wenn der Benutzer im Manuell-Modus einen Servo-Zyklus gestartet hat
 bool takeServoCycleRequest();
 
+// true (einmalig), wenn der Benutzer im Manuell-Modus den Jigging-Zyklus gestartet hat
+bool takeJigCycleRequest();
+
 // Telemetrie an alle Clients senden
 void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const char* lora);
 

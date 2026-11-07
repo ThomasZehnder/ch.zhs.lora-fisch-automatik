@@ -60,6 +60,7 @@
     $("modeManual").classList.toggle("active", manual);
     $("servo").disabled = !manual;
     $("servoCycle").disabled = !manual;
+    $("jigCycle").disabled = !manual;
     $("modeHint").textContent = manual
       ? "Manuell: Slider steuert das Servo."
       : "Automatik: Servo ist gesperrt.";
@@ -173,6 +174,14 @@
     send({ type: "servo_cycle" });
     // Zyklus dauert ca. 1.7 s; danach wieder freigeben, solange Manuell aktiv
     setTimeout(() => { btn.disabled = mode !== "manual"; }, 2500);
+  });
+
+  $("jigCycle").addEventListener("click", () => {
+    const btn = $("jigCycle");
+    btn.disabled = true;
+    send({ type: "jig_cycle" });
+    // Zyklus dauert ca. 38 s; danach wieder freigeben, solange Manuell aktiv
+    setTimeout(() => { btn.disabled = mode !== "manual"; }, 38000);
   });
 
   $("modeAuto").addEventListener("click", () => {

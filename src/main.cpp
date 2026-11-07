@@ -148,6 +148,12 @@ void loop() {
     hw::servoSequence();
   }
 
+  // Jigging-Zyklus aus dem Manuell-Modus (läuft ca. 38 s, nicht blockierend)
+  if (net::takeJigCycleRequest()) {
+    Serial.println("Jigging-Zyklus (manuell)");
+    hw::jigStart();
+  }
+
   // Benutzer hat „WLAN aus“ gewählt
   if (net::shutdownRequested()) {
     Serial.println("WLAN durch Benutzer ausgeschaltet");

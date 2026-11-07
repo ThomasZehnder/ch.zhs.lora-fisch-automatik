@@ -27,6 +27,15 @@ constexpr uint32_t SERVO_SETTLE_MS    = 200;   // Vorlauf nach MOSFET-Einschalte
 constexpr uint32_t SERVO_OFF_DELAY_MS = 3000;  // Abschalten nach Verbindungsabbruch / Moduswechsel
 constexpr uint32_t SERVO_STEP_MS      = 500;   // Auto-Sequenz 0 -> 90 -> 0
 constexpr uint8_t  SERVO_LEDC_CH      = 0;     // LEDC-Kanal für PWM (Arduino-ESP32 2.x API)
+
+// Jigging-Zyklus (documentation/4-Phasen-Jigging-Zyklus.md)
+constexpr int      JIG_ANGLE_UP      = 90;    // Phase 1: Aufmerksamkeits-Sprung
+constexpr uint32_t JIG_UP_MS         = 1000;
+constexpr uint32_t JIG_DROP_MS       = 2000;  // Phase 2: Trudelndes Absinken auf 0°
+constexpr uint32_t JIG_TREMBLE_MS    = 5000;  // Phase 3: Zittern zwischen 0° und 3°
+constexpr int      JIG_TREMBLE_DEG   = 15;
+constexpr uint32_t JIG_TREMBLE_STEP_MS = 100;
+constexpr uint32_t JIG_PAUSE_MS      = 30000; // Phase 4: Todes-Pause, Servo steht still
 // P-Kanal-MOSFET am Pluspol: GPIO LOW schaltet das Servo ein
 constexpr uint8_t  SERVO_POWER_ON     = LOW;
 

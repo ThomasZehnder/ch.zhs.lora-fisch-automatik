@@ -51,6 +51,86 @@ void servoPowerOff() {
   servoOffScheduled = false;
 }
 
+// Jigging-Zyklus als Zustandsmaschine (nicht blockierend, läuft in servoUpdate)
+enum class JigPhase : uint8_t { Idle, Settle, Up, Drop, Tremble, Pause };
+JigPhase jigPhase = JigPhase::Idle;
+uint32_t jigPhaseStart = 0;
+uint32_t jigLastToggle = 0;
+bool jigToggle = false;
+
+bool jigActive() {
+  return jigPhase != JigPhase::Idle;
+}
+
+void jigSetPhase(JigPhase p) {
+  jigPhase = p;
+  jigPhaseStart = millis();
+  jigLastToggle = millis();
+  switch (p) {
+    case JigPhase::Settle:  Serial.println("Jigging: Start (Vorlauf)"); break;
+    case JigPhase::Up:      Serial.printf("Jigging Phase 1: Sprung auf %d° (%lu ms)\n", JIG_ANGLE_UP, (unsigned long)JIG_UP_MS); break;
+    case JigPhase::Drop:    Serial.printf("Jigging Phase 2: Absinken auf %d° (%lu ms)\n", SERVO_MIN, (unsigned long)JIG_DROP_MS); break;
+    case JigPhase::Tremble: Serial.printf("Jigging Phase 3: Zittern 0-%d° (%lu ms)\n", JIG_TREMBLE_DEG, (unsigned long)JIG_TREMBLE_MS); break;
+    case JigPhase::Pause:   Serial.printf("Jigging Phase 4: Todes-Pause (%lu ms)\n", (unsigned long)JIG_PAUSE_MS); break;
+    case JigPhase::Idle:    break;
+  }
+}
+
+void jigStep() {
+  uint32_t el = millis() - jigPhaseStart;
+  switch (jigPhase) {
+    case JigPhase::Settle:
+      if (el >= SERVO_SETTLE_MS) {
+        servoWriteAngle(SERVO_MIN);
+        servoWriteAngle(JIG_ANGLE_UP);  // Phase 1: sehr schnell nach oben
+        jigSetPhase(JigPhase::Up);
+      }
+      break;
+    case JigPhase::Up:
+      if (el >= JIG_UP_MS) {
+        servoWriteAngle(SERVO_MIN);     // Phase 2: zurück auf 0°
+        jigSetPhase(JigPhase::Drop);
+      }
+      break;
+    case JigPhase::Drop:
+      if (el >= JIG_DROP_MS) {
+        jigToggle = false;
+        servoWriteAngle(SERVO_MIN);
+        jigSetPhase(JigPhase::Tremble);
+      }
+      break;
+    case JigPhase::Tremble:
+      if (el >= JIG_TREMBLE_MS) {    // Phase 3 beendet, Ruhe beginnt
+        servoWriteAngle(SERVO_MIN);
+        jigSetPhase(JigPhase::Pause);
+      } else if (millis() - jigLastToggle >= JIG_TREMBLE_STEP_MS) {
+        jigToggle = !jigToggle;
+        servoWriteAngle(jigToggle ? JIG_TREMBLE_DEG : SERVO_MIN);
+        jigLastToggle = millis();
+      }
+      break;
+    case JigPhase::Pause:
+      if (el >= JIG_PAUSE_MS) {      // Phase 4: Zyklus fertig
+        Serial.println("Jigging: Zyklus beendet");
+        jigPhase = JigPhase::Idle;
+        servoPowerOff();
+      }
+      break;
+    case JigPhase::Idle:
+    default:
+      break;
+  }
+}
+
+void jigAbort() {
+  if (jigActive()) {
+    Serial.println("Jigging: abgebrochen");
+    jigPhase = JigPhase::Idle;
+    servoOffAt = millis() + SERVO_OFF_DELAY_MS;
+    servoOffScheduled = true;
+  }
+}
+
 bool waitAux(uint32_t timeoutMs) {
   uint32_t t0 = millis();
   while (digitalRead(PIN_LORA_AUX) == LOW) {
@@ -147,7 +227,8 @@ Mode mode() {
 void setMode(Mode m) {
   currentMode = m;
   if (m == Mode::Auto) {
-    // Moduswechsel zu Auto: Servo nach 3 s stromlos
+    // Moduswechsel zu Auto: laufenden Jigging-Zyklus abbrechen, Servo nach 3 s stromlos
+    jigAbort();
     servoScheduleOff(SERVO_OFF_DELAY_MS);
   }
 }
@@ -158,6 +239,7 @@ int servoAngle() {
 
 void servoRequest(int angle) {
   if (currentMode != Mode::Manual) return;
+  if (jigActive()) return;  // während Jigging keine Slider-Befehle
   if (angle < SERVO_MIN) angle = SERVO_MIN;
   if (angle > SERVO_MAX) angle = SERVO_MAX;
   servoOffScheduled = false;
@@ -171,6 +253,10 @@ void servoScheduleOff(uint32_t ms) {
 }
 
 void servoUpdate() {
+  if (jigActive()) {
+    jigStep();
+    return;
+  }
   if (servoOffScheduled && (int32_t)(millis() - servoOffAt) >= 0) {
     servoPowerOff();
     return;
@@ -179,6 +265,18 @@ void servoUpdate() {
     servoWriteAngle(servoPending);
     servoPending = -1;
   }
+}
+
+bool jigActive() {
+  return ::jigActive();
+}
+
+void jigStart() {
+  if (currentMode != Mode::Manual || jigActive()) return;
+  servoPending = -1;
+  servoOffScheduled = false;
+  servoPowerOn();
+  jigSetPhase(JigPhase::Settle);
 }
 
 void servoSequence() {
