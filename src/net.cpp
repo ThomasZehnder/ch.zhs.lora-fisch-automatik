@@ -22,7 +22,9 @@ void onCommand(uint8_t* data, size_t len) {
     hw::setMode(strcmp(value, "manual") == 0 ? Mode::Manual : Mode::Auto);
   } else if (strcmp(type, "servo") == 0) {
     if (doc["angle"].is<int>()) {
-      hw::servoRequest(doc["angle"].as<int>());
+      int angle = doc["angle"].as<int>();
+      Serial.printf("Servo-Befehl vom UI: %d°\n", angle);
+      hw::servoRequest(angle);
     }
   }
 }

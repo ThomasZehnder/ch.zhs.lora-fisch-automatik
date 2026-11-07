@@ -103,6 +103,7 @@
     clearTimeout(sendTimer);
     sendTimer = setTimeout(() => {
       lastSend = Date.now();
+      console.log(`Servo-Befehl: ${pendingAngle}°`);
       send({ type: "servo", angle: pendingAngle });
       pendingAngle = null;
     }, wait);
