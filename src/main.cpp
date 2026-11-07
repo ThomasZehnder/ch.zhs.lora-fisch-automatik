@@ -38,17 +38,17 @@ void waitTiltReleased() {
   waitTiltReleased();
 
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_TILT, 0);  // wecken bei LOW
+  esp_sleep_enable_timer_wakeup(AUTO_INTERVAL_US);        // wecken nach 1 min
   Serial.println("Deep-Sleep");
   Serial.flush();
   esp_deep_sleep_start();
   while (true) {}  // nie erreicht
 }
 
-// Automatik-Zyklus nach Neigungs-Ereignis (PLAN.md Phase 2)
-void runAutoCycle() {
+// Messwerte per LoRa senden (ohne Servo)
+void sendLoraReport() {
   hw::loraNormal();
   hw::readTelemetry(tel);
-  hw::servoSequence();
 
   char msg[96];
   snprintf(msg, sizeof(msg), "T:%.1f,%.1f,V:%.2f,E:%lu",
@@ -63,6 +63,12 @@ void runAutoCycle() {
   hw::loraSleep();
 }
 
+// Automatik-Zyklus: Servo-Sequenz und LoRa-Senden (Timer und Neigung im Deep-Sleep)
+void runAutoCycle() {
+  hw::servoSequence();
+  sendLoraReport();
+}
+
 }  // namespace
 
 void setup() {
@@ -72,6 +78,13 @@ void setup() {
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
+  if (cause == ESP_SLEEP_WAKEUP_TIMER) {
+    // Minütlicher Zyklus: Messung, Servo-Sequenz, LoRa-Senden
+    Serial.println("Timer: Messung und Senden");
+    runAutoCycle();
+    goSleep();
+  }
+
   if (cause == ESP_SLEEP_WAKEUP_EXT0) {
     // Neigungs-Ereignis: kein WLAN, nur Automatik-Zyklus.
     // Der Aufwachgrund LOW ist das Ereignis. Ein kurzes Anschlagen ist daher
@@ -106,12 +119,15 @@ void loop() {
     digitalWrite(PIN_LED, (millis() % 1000) < 250 ? LOW : HIGH);
   }
 
-  // Neigungs-Ereignisse in der Wartung zählen (keine Automatik-Sequenz)
+  // Neigungs-Ereignis in der Wartung: zählen und Messwerte per LoRa senden.
+  // Kein Servo-Zyklus (der läuft nur beim Timer).
   bool low = hw::tiltLow();
-  if (low && !tiltPrev) {
+  if (low && !tiltPrev && millis() - lastTiltMs > TILT_DEBOUNCE_MS) {
     rtcTiltCount++;
     lastTiltMs = millis();
     haveTiltThisSession = true;
+    Serial.println("Neigungs-Ereignis (Wartung)");
+    sendLoraReport();
   }
   tiltPrev = low;
 

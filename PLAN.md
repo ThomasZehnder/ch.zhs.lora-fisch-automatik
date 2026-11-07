@@ -60,3 +60,10 @@
   7. Die Sensordaten (Lufttemperatur, Wassertemperatur, Spannung, Event-Trigger) werden in ein kompaktes Datenpaket gepackt und über das Ebyte LoRa-Modul (UART2) abgeschickt. Es wird gewartet, bis der AUX-Pin wieder HIGH signalisiert (Sendevorgang beendet).
   8. Das Ebyte-Modul wird wieder in den Sleep-Modus versetzt (M0=HIGH, M1=HIGH).
   9. Der ESP32 legt sich wieder in den Deep-Sleep und wartet auf das nächste Neigungs-Event."
+
+### Aufweck-Quellen (Stand Umsetzung)
+- **Neigungsschalter (GPIO 27):** Weckt sofort. Das Aufwachen durch LOW gilt als Ereignis. Ablauf wie oben in Schritt 4–9, ohne WLAN.
+- **Timer (jede Minute):** Weckt den ESP32 alle 60 s. Dann laufen Messung, Servo-Sequenz 0→90→0 und das LoRa-Senden, danach wieder Deep-Sleep. Das Intervall steht in `include/config.h` (`AUTO_INTERVAL_US`).
+- **Kaltstart:** WLAN-Suche (30 s), ohne Erfolg Deep-Sleep. Mit Erfolg Wartungsmodus (siehe `PLAN_Webmonitoring.md`).
+
+**Strom:** Der Minuten-Takt verbraucht deutlich mehr als reines Warten auf die Neigung. Das ist bei 3000 mAh mit einer Strombilanz zu prüfen (Messung mit Multimeter oder Shunt). Die grobe Schätzung liegt bei ca. 15–20 mAh pro Stunde, also etwa eine Woche Laufzeit. Die 36-h-Vorgabe oben ist damit ein Mindestziel, das voraussichtlich erreicht wird. Die Schätzung ist nicht gemessen.

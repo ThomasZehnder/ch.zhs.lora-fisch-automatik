@@ -43,6 +43,7 @@ constexpr uint32_t LORA_TX_TIMEOUT  = 3000;
 constexpr uint32_t WIFI_SCAN_TIMEOUT_MS  = 30000;   // WLAN nur nach Kaltstart, 30 s
 constexpr uint32_t WEB_INACTIVITY_MS     = 300000;  // 5 min ohne Client -> Deep-Sleep
 constexpr uint32_t TILT_DEBOUNCE_MS      = 50;
+constexpr uint64_t AUTO_INTERVAL_US      = 60ULL * 1000000ULL;  // Timer-Aufwachen: 1 min
 constexpr uint32_t TELEMETRY_MS          = 1000;
 constexpr uint32_t SENSOR_MS             = 5000;
 constexpr char     MDNS_NAME[]           = "fischautomatik";
