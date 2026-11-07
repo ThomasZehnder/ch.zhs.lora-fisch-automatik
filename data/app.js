@@ -108,6 +108,41 @@
     }, wait);
   });
 
+  // Darstellung: auto (System), hell oder dunkel. Auswahl bleibt im Browser gespeichert.
+  const THEMES = ["auto", "light", "dark"];
+  const THEME_LABELS = { auto: "Auto", light: "Hell", dark: "Dunkel" };
+
+  function applyTheme(theme) {
+    if (theme === "auto") {
+      delete document.documentElement.dataset.theme;
+    } else {
+      document.documentElement.dataset.theme = theme;
+    }
+    $("themeBtn").textContent = THEME_LABELS[theme];
+  }
+
+  function readTheme() {
+    try {
+      const t = localStorage.getItem("theme");
+      return THEMES.includes(t) ? t : "auto";
+    } catch {
+      return "auto";
+    }
+  }
+
+  function saveTheme(theme) {
+    try { localStorage.setItem("theme", theme); } catch { /* ohne Speicher egal */ }
+  }
+
+  $("themeBtn").addEventListener("click", () => {
+    const current = readTheme();
+    const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
+    saveTheme(next);
+    applyTheme(next);
+  });
+
+  applyTheme(readTheme());
+
   setMode("auto");
   connect();
 })();
