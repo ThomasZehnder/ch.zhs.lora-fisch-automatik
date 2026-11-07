@@ -73,16 +73,15 @@ void setup() {
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_EXT0) {
-    // Neigungs-Ereignis: kein WLAN, nur Automatik-Zyklus
-    delay(TILT_DEBOUNCE_MS);
-    if (hw::tiltLow()) {
-      rtcTiltCount++;
-      Serial.println("Neigungs-Ereignis");
-      digitalWrite(PIN_LED, LOW);  // LED an beim Aufwachen
-      runAutoCycle();
-      delay(250); //minimum 250ms LED ansteuern
-      digitalWrite(PIN_LED, HIGH); // LED aus nach dem LoRa-Senden
-    }
+    // Neigungs-Ereignis: kein WLAN, nur Automatik-Zyklus.
+    // Der Aufwachgrund LOW ist das Ereignis. Ein kurzes Anschlagen ist daher
+    // auch dann gültig, wenn der Schalter schon wieder losgelassen hat.
+    rtcTiltCount++;
+    Serial.println("Neigungs-Ereignis");
+    digitalWrite(PIN_LED, LOW);  // LED an beim Aufwachen
+    runAutoCycle();
+    delay(250); //minimum 250ms LED ansteuern
+    digitalWrite(PIN_LED, HIGH); // LED aus nach dem LoRa-Senden
     goSleep();
   }
 
