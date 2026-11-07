@@ -57,6 +57,7 @@ JigPhase jigPhase = JigPhase::Idle;
 uint32_t jigPhaseStart = 0;
 uint32_t jigLastToggle = 0;
 bool jigToggle = false;
+uint32_t jigDropK = 0;  // aktueller Absinken-Schritt (0 = oben)
 
 bool jigActive() {
   return jigPhase != JigPhase::Idle;
@@ -66,6 +67,7 @@ void jigSetPhase(JigPhase p) {
   jigPhase = p;
   jigPhaseStart = millis();
   jigLastToggle = millis();
+  jigDropK = 0;
   switch (p) {
     case JigPhase::Settle:  Serial.println("Jigging: Start (Vorlauf)"); break;
     case JigPhase::Up:      Serial.printf("Jigging Phase 1: Sprung auf %d° (%lu ms)\n", JIG_ANGLE_UP, (unsigned long)JIG_UP_MS); break;
@@ -87,17 +89,22 @@ void jigStep() {
       break;
     case JigPhase::Up:
       if (el >= JIG_UP_MS) {
-        servoWriteAngle(SERVO_MIN);     // Phase 2: zurück auf 0°
-        jigSetPhase(JigPhase::Drop);
+        jigSetPhase(JigPhase::Drop);    // Phase 2 startet oben und fährt in Schritten auf 0°
       }
       break;
-    case JigPhase::Drop:
-      if (el >= JIG_DROP_MS) {
+    case JigPhase::Drop: {
+      uint32_t k = el / JIG_DROP_STEP_MS;  // Schritt 0..10
+      if (k >= JIG_DROP_STEPS) {
         jigToggle = false;
         servoWriteAngle(SERVO_MIN);
         jigSetPhase(JigPhase::Tremble);
+      } else if (k != jigDropK) {
+        jigDropK = k;
+        // 90° in 10 Schritten auf 0°: je Schritt 9°
+        servoWriteAngle(JIG_ANGLE_UP * (int)(JIG_DROP_STEPS - k) / (int)JIG_DROP_STEPS);
       }
       break;
+    }
     case JigPhase::Tremble:
       if (el >= JIG_TREMBLE_MS) {    // Phase 3 beendet: Phase 4 sofort, Servo stromlos
         servoWriteAngle(SERVO_MIN);
@@ -288,8 +295,10 @@ void servoJiggingAwake() {
   delay(JIG_UP_MS);
 
   Serial.printf("Jigging Phase 2: Absinken auf %d° (%lu ms)\n", SERVO_MIN, (unsigned long)JIG_DROP_MS);
-  servoWriteAngle(SERVO_MIN);
-  delay(JIG_DROP_MS);
+  for (uint32_t k = 1; k <= JIG_DROP_STEPS; k++) {
+    servoWriteAngle(JIG_ANGLE_UP * (int)(JIG_DROP_STEPS - k) / (int)JIG_DROP_STEPS);
+    delay(JIG_DROP_STEP_MS);
+  }
 
   Serial.printf("Jigging Phase 3: Zittern 0-%d° (%lu ms)\n", JIG_TREMBLE_DEG, (unsigned long)JIG_TREMBLE_MS);
   uint32_t t0 = millis();

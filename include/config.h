@@ -29,9 +29,11 @@ constexpr uint32_t SERVO_STEP_MS      = 500;   // Auto-Sequenz 0 -> 90 -> 0
 constexpr uint8_t  SERVO_LEDC_CH      = 0;     // LEDC-Kanal für PWM (Arduino-ESP32 2.x API)
 
 // Jigging-Zyklus (documentation/4-Phasen-Jigging-Zyklus.md)
-constexpr int      JIG_ANGLE_UP      = 90;    // Phase 1: Aufmerksamkeits-Sprung
-constexpr uint32_t JIG_UP_MS         = 1000;
+constexpr int      JIG_ANGLE_UP      = 120;    // Phase 1: Aufmerksamkeits-Sprung
+constexpr uint32_t JIG_UP_MS         = 2000;
 constexpr uint32_t JIG_DROP_MS       = 2000;  // Phase 2: Trudelndes Absinken auf 0°
+constexpr uint32_t JIG_DROP_STEPS    = 20;    // Phase 2 in 20 gleiche Schritte aufgeteilt
+constexpr uint32_t JIG_DROP_STEP_MS  = JIG_DROP_MS / JIG_DROP_STEPS;  // 200 ms je Schritt
 constexpr uint32_t JIG_TREMBLE_MS    = 5000;  // Phase 3: Zittern zwischen 0° und 3°
 constexpr int      JIG_TREMBLE_DEG   = 15;
 constexpr uint32_t JIG_TREMBLE_STEP_MS = 100;
