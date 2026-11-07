@@ -19,6 +19,7 @@ uint32_t lastTelemetryMs = 0;
 uint32_t lastTiltMs = 0;
 bool haveTiltThisSession = false;
 bool tiltPrev = false;
+bool webActive = false;  // WLAN und Webfrontend laufen
 
 // Wartet, bis der Neigungsschalter losgelassen ist (sonst weckt ext0 sofort wieder)
 void waitTiltReleased() {
@@ -27,6 +28,11 @@ void waitTiltReleased() {
 }
 
 [[noreturn]] void goSleep() {
+  if (webActive) {
+    // WLAN wird jetzt ausgeschaltet: kurzer LED-Impuls als Bestätigung
+    digitalWrite(PIN_LED, LOW);  // Active LOW
+    delay(50);
+  }
   hw::shutdownForSleep();
   net::stop();
   waitTiltReleased();
@@ -83,6 +89,7 @@ void setup() {
     goSleep();
   }
 
+  webActive = true;
   hw::readTelemetry(tel);
   lastSensorMs = lastTelemetryMs = millis();
   tiltPrev = hw::tiltLow();
@@ -91,6 +98,11 @@ void setup() {
 void loop() {
   hw::servoUpdate();
   net::loop();
+
+  // LED-Takt bei aktivem WLAN: 250 ms ein, 750 ms aus (Active LOW)
+  if (webActive) {
+    digitalWrite(PIN_LED, (millis() % 1000) < 250 ? LOW : HIGH);
+  }
 
   // Neigungs-Ereignisse in der Wartung zählen (keine Automatik-Sequenz)
   bool low = hw::tiltLow();
@@ -112,7 +124,13 @@ void loop() {
     lastTelemetryMs = millis();
   }
 
-  // Keine Client-Aktivität über Timeout: zurück in den Deep-Sleep
+  // Benutzer hat „WLAN aus“ gewählt
+  if (net::shutdownRequested()) {
+    Serial.println("WLAN durch Benutzer ausgeschaltet");
+    goSleep();
+  }
+
+  // Keine Bedienung über Timeout: zurück in den Deep-Sleep
   if (net::idleMs() > WEB_INACTIVITY_MS) {
     Serial.println("Inaktivität, Wartung beendet");
     goSleep();

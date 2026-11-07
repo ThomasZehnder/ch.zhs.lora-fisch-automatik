@@ -20,8 +20,11 @@ void loop();
 // Verbundene WebSocket-Clients
 uint32_t clients();
 
-// Zeit seit letzter Aktivität (Client verbunden oder Nachricht)
+// Zeit seit letzter Aktivität (Verbindungsaufbau oder Nachricht vom Client)
 uint32_t idleMs();
+
+// true, wenn der Benutzer im Frontend „WLAN aus“ gewählt hat
+bool shutdownRequested();
 
 // Telemetrie an alle Clients senden
 void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const char* lora);

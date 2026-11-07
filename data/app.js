@@ -8,12 +8,36 @@
   let pendingAngle = null;
   let sendTimer = null;
   let mode = "auto";
+  let wlanOffRequested = false;
 
   function setConn(online) {
     const el = $("conn");
     el.textContent = online ? "verbunden" : "getrennt";
     el.className = "conn " + (online ? "online" : "offline");
   }
+
+  // Letzter Empfang vom Gerät. Telemetrie kommt jede Sekunde.
+  let lastMsg = 0;
+  let online = false;
+
+  function markOffline() {
+    if (!online) return;
+    online = false;
+    setConn(false);
+    if (wlanOffRequested) {
+      $("wlanHint").textContent = "WLAN ist aus. Das Gerät ist im Deep-Sleep.";
+      $("timeout").textContent = "aus";
+    }
+  }
+
+  // Watchdog: Ohne Daten nach 3 s gilt die Verbindung als getrennt.
+  // Nötig, weil das Gerät bei WLAN-Aus keine Abmeldung mehr senden kann.
+  setInterval(() => {
+    if (online && Date.now() - lastMsg > 3000) {
+      markOffline();
+      if (ws) ws.close();
+    }
+  }, 1000);
 
   function send(obj) {
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -51,6 +75,14 @@
 
     if (d.mode && d.mode !== mode) setMode(d.mode);
 
+    if (typeof d.timeout_s === "number") {
+      const s = Math.max(0, d.timeout_s);
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      $("timeout").textContent = `${mm}:${ss}`;
+      $("timeout").parentElement.classList.toggle("warn", s <= 60);
+    }
+
     if (typeof d.servo === "number" && d.servo >= 0) {
       $("servoVal").textContent = d.servo;
       if (pendingAngle === null && document.activeElement !== $("servo")) {
@@ -65,6 +97,8 @@
     ws = new WebSocket(`ws://${location.host}/ws`);
 
     ws.onopen = () => {
+      online = true;
+      lastMsg = Date.now();
       setConn(true);
       send({ type: "mode", value: mode });
     };
@@ -72,17 +106,31 @@
     ws.onmessage = (ev) => {
       let d;
       try { d = JSON.parse(ev.data); } catch { return; }
+      lastMsg = Date.now();
+      if (!online) {
+        online = true;
+        setConn(true);
+      }
       if (d.type === "telemetry") updateTelemetry(d);
     };
 
     ws.onclose = () => {
-      setConn(false);
+      markOffline();
+      if (wlanOffRequested) return;
       clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(connect, 2000);
     };
 
     ws.onerror = () => ws.close();
   }
+
+  $("wlanOff").addEventListener("click", () => {
+    if (!confirm("WLAN jetzt ausschalten? Das Gerät geht danach in den Deep-Sleep.")) return;
+    wlanOffRequested = true;
+    $("wlanOff").disabled = true;
+    $("wlanHint").textContent = "WLAN wird ausgeschaltet …";
+    send({ type: "wlan_off" });
+  });
 
   $("modeAuto").addEventListener("click", () => {
     setMode("auto");

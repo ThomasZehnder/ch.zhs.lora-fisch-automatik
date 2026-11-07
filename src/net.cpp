@@ -11,13 +11,17 @@ namespace {
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 uint32_t lastActivity = 0;
+bool shutdownReq = false;
 
 void onCommand(uint8_t* data, size_t len) {
   JsonDocument doc;
   if (deserializeJson(doc, data, len)) return;
 
   const char* type = doc["type"] | "";
-  if (strcmp(type, "mode") == 0) {
+  if (strcmp(type, "wlan_off") == 0) {
+    Serial.println("WLAN-Aus vom UI angefordert");
+    shutdownReq = true;
+  } else if (strcmp(type, "mode") == 0) {
     const char* value = doc["value"] | "auto";
     hw::setMode(strcmp(value, "manual") == 0 ? Mode::Manual : Mode::Auto);
   } else if (strcmp(type, "servo") == 0) {
@@ -113,7 +117,10 @@ void stop() {
 
 void loop() {
   ws.cleanupClients();
-  if (ws.count() > 0) lastActivity = millis();
+}
+
+bool shutdownRequested() {
+  return shutdownReq;
 }
 
 uint32_t clients() {
@@ -139,6 +146,10 @@ void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const 
   doc["mode"] = hw::mode() == Mode::Manual ? "manual" : "auto";
   int angle = hw::servoAngle();
   doc["servo"] = angle;  // -1 = stromlos
+
+  // Restzeit bis zur automatischen Abschaltung (Inaktivität)
+  uint32_t idle = idleMs();
+  doc["timeout_s"] = idle < WEB_INACTIVITY_MS ? (WEB_INACTIVITY_MS - idle) / 1000 : 0;
 
   String out;
   serializeJson(doc, out);
