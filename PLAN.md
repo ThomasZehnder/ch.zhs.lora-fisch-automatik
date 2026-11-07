@@ -2,8 +2,13 @@
 
 ## Projekt-Kontext & Hardware-Setup
 - **Mikrocontroller:** ESP32 Lolin32 Lite (Low-Power optimiert via CH340, kein permanent stromfressendes Power-LED).
-- **Stromversorgung:** 32700 LiFePO4-Akku (7000 mAh) für den Einsatz bei -10 °C. Externe Ladung via TP5000 (3.6V Ladeschluss) und Betrieb via hocheffizientem 5V-Step-Up-Regler am 5V/VBUS-Pin des Lolin32 Lite.
-- **Ziel-Laufzeit:** Maximal 36 Stunden (durch den 7000-mAh-Akku massiv überdimensioniert und absolut sicher).
+- **Stromversorgung:** 4 × NiMH-Akkuzellen (1.2 V, 3000 mAh) in Serie, Nennspannung 4.8 V (voll ca. 5.6–5.8 V, leer ca. 4.0 V bei 1.0 V/Zelle).
+  - **Laden:** Externes NiMH-Ladegerät (mit -ΔV- oder Zeit-/Temperatur-Abschaltung). Der LiPo-Lader des Lolin32 Lite ist für NiMh **nicht** geeignet und wird nicht genutzt.
+  - **Kein Laden unter 0 °C:** NiMH darf bei Frost nicht geladen werden, da sonst Zellschäden und Gasung drohen. Laden nur über 0 °C.
+  - **Betrieb bei -10 °C:** Die nutzbare Kapazität sinkt deutlich. Zellen müssen für Kälte geeignet sein (Low-Temperature-NiMH-Typ empfohlen), und die Laufzeit ist entsprechend zu reduzieren.
+  - **Betrieb:** Der Akku speist direkt einen Spannungsregler auf 5 V (Step-Up/Boost mit geringem Ruhestrom und Enable-Pin, damit er im Deep-Sleep abgeschaltet werden kann). Begründung: Bei Entladung unter ca. 4.4 V fällt der 3.3-V-LDO des ESP32 aus, und die 5-V-Versorgung für das Servo bleibt so stabil.
+  - **Selbstentladung:** NiMH verliert ca. 15–30 % pro Monat. Bei längeren Standzeiten vor dem Einsatz nachladen.
+- **Ziel-Laufzeit:** Maximal 36 Stunden. Bei 3000 mAh und ca. 90 % nutzbarer Kapazität ergibt das einen mittleren Strom von höchstens ca. 75 mA. Das ist im Deep-Sleep mit ereignisgesteuertem Senden erreichbar. Einzelne Sendevorgänge und Servo-Bewegungen sind die Hauptverbraucher und müssen in einer Strombilanz geprüft werden (Messung mit Multimeter oder Shunt).
 - **Peripherie:**
   - Ebyte E220-900T22D LoRa-Modul (UART-Schnittstelle, LLCC68-Chip, softwareseitig auf 868 MHz für Schweden/EU eingestellt).
   - Modellservo (5V, zur Stromersparnis und Stabilität im Deep-Sleep über einen P-Kanal-MOSFET an GPIO 12 geschaltet).
@@ -34,7 +39,11 @@
 * **KI-Prompt:** "Schreibe einen Code, um das Ebyte E220-Modul über Hardware-Serial2 (Pins 16 und 17) des ESP32 anzusprechen. Die Steuerpins M0 (GPIO 4) und M1 (GPIO 2) sollen im Normalbetrieb auf LOW gesetzt werden. Sende alle 5 Sekunden eine Test-Nachricht 'Hello LoRa' über die serielle Schnittstelle. Lies den AUX-Pin (GPIO 15) aus, um sicherzustellen, dass das Modul vor dem Senden nicht ausgelastet ist."
 
 ### Schritt 1.4: Temperatur (DS18B20) & Batterie (GPIO 34) auslesen
-* **KI-Prompt:** "Schreibe einen Code, der die Temperatur eines DS18B20 Sensors an GPIO 14 (mittels DallasTemperature-Bibliothek) ausliest. Gleichzeitig soll die analoge Spannung an GPIO 34 gemessen und über die Spannungsteiler-Formel in die tatsächliche Akkuspannung (Bereich ca. 3.0V - 3.6V für LiFePO4) umgerechnet werden. Gib beide Werte im Seriellen Monitor aus."
+* **KI-Prompt:** "Schreibe einen Code, der die Temperatur eines DS18B20 Sensors an GPIO 14 (mittels DallasTemperature-Bibliothek) ausliest. Gleichzeitig soll die analoge Spannung an GPIO 34 gemessen und über die Spannungsteiler-Formel in die tatsächliche Akkuspannung (Bereich ca. 4.0 V leer bis 5.8 V voll für 4 × NiMH) umgerechnet werden. Gib beide Werte im Seriellen Monitor aus."
+
+**Spannungsteiler (Batterie-Messung):** Der Akku liefert bis ca. 5.8 V, der ADC von GPIO 34 verträgt bei 11 dB Dämpfung nur ca. 3.1 V. Ein Teiler 100 kΩ (oben, zum Akku+) und 100 kΩ (unten, nach GND) halbiert die Spannung auf max. ca. 2.9 V. Der Messwert wird mit `Vbat = Vadc * 2` umgerechnet. Der Teiler verbraucht ca. 29 µA; wenn nötig, den Teiler über einen MOSFET oder GPIO schaltbar machen.
+
+**Hinweis:** NiMH hat eine flache Entladekurve (1.2 V bis kurz vor Ende). Die Spannung ist daher nur eine grobe Ladezustandsanzeige. Für eine genauere Anzeige ist eine Coulomb-Zählung nötig.
 
 ---
 
