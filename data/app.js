@@ -94,7 +94,7 @@
     }
 
     if (typeof d.servo === "number" && d.servo >= 0) {
-      $("servoVal").textContent = d.servo;
+      $("servoVal").textContent = d.servo + (d.servo_on ? "" : " (stromlos)");
       if (pendingAngle === null && document.activeElement !== $("servo")) {
         $("servo").value = d.servo;
       }

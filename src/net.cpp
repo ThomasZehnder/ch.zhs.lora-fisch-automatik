@@ -169,7 +169,8 @@ void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const 
   doc["lora"] = lora;
   doc["mode"] = hw::mode() == Mode::Manual ? "manual" : "auto";
   int angle = hw::servoAngle();
-  doc["servo"] = angle;  // -1 = stromlos
+  doc["servo"] = angle;  // letzter Winkel, -1 = noch keiner
+  doc["servo_on"] = hw::servoPoweredNow();
 
   // Restzeit bis zur automatischen Abschaltung (Inaktivität)
   uint32_t idle = idleMs();

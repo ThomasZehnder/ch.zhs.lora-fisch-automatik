@@ -46,7 +46,7 @@ void servoPowerOff() {
   ledcWrite(SERVO_LEDC_CH, 0);  // Signal aus, bevor Strom wegfällt
   digitalWrite(PIN_SERVO_POWER, !SERVO_POWER_ON);
   servoPowered = false;
-  servoCurrent = -1;
+  // servoCurrent bleibt: letzter Winkel bleibt bekannt, auch wenn stromlos
   servoPending = -1;
   servoOffScheduled = false;
 }
@@ -229,7 +229,11 @@ void setMode(Mode m) {
 }
 
 int servoAngle() {
-  return servoPowered ? servoCurrent : -1;
+  return servoCurrent;
+}
+
+bool servoPoweredNow() {
+  return servoPowered;
 }
 
 void servoRequest(int angle) {

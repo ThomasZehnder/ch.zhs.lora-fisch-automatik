@@ -28,7 +28,8 @@ Mode mode();
 void setMode(Mode m);
 
 // Servo
-int  servoAngle();                  // letzter Winkel, -1 wenn stromlos
+int  servoAngle();                  // letzter Winkel, -1 solange noch keiner gefahren wurde
+bool servoPoweredNow();             // true, solange das Servo bestromt ist
 void servoRequest(int angle);       // nur im Manuell-Modus wirksam
 void servoScheduleOff(uint32_t ms); // stromlos nach ms
 void servoUpdate();                 // in loop() aufrufen
