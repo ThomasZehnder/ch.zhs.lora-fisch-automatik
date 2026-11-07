@@ -26,6 +26,9 @@ uint32_t idleMs();
 // true, wenn der Benutzer im Frontend „WLAN aus“ gewählt hat
 bool shutdownRequested();
 
+// true (einmalig), wenn der Benutzer im Manuell-Modus einen Servo-Zyklus gestartet hat
+bool takeServoCycleRequest();
+
 // Telemetrie an alle Clients senden
 void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const char* lora);
 

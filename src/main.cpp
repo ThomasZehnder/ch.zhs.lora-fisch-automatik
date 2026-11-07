@@ -142,6 +142,12 @@ void loop() {
     lastTelemetryMs = millis();
   }
 
+  // Servo-Zyklus aus dem Manuell-Modus (blockiert ca. 1.7 s)
+  if (net::takeServoCycleRequest()) {
+    Serial.println("Servo-Zyklus (manuell)");
+    hw::servoSequence();
+  }
+
   // Benutzer hat „WLAN aus“ gewählt
   if (net::shutdownRequested()) {
     Serial.println("WLAN durch Benutzer ausgeschaltet");

@@ -32,6 +32,7 @@ PlatformIO-Projekt für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino).
 
 - **Auto:** Der Servo bleibt in Ruhe. Die automatische Bewegung läuft nur bei einem Neigungs-Ereignis.
 - **Manuell:** Der Slider bewegt das Servo im Bereich 0 bis 180 Grad.
+- Im Manuell-Modus lässt sich mit **Servo-Zyklus starten** eine Bewegung auslösen: einmal von 0 über 90 Grad zurück auf 0 Grad.
 - Wird die Seite geschlossen oder die Verbindung unterbrochen, wechselt das Gerät nach 3 Sekunden zurück in den Auto-Modus. Das Servo wird dabei stromlos.
 - Die aktuelle Position des Servos wird auf der Seite angezeigt.
 

@@ -12,6 +12,7 @@ AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 uint32_t lastActivity = 0;
 bool shutdownReq = false;
+bool servoCycleReq = false;
 
 void onCommand(uint8_t* data, size_t len) {
   JsonDocument doc;
@@ -21,6 +22,11 @@ void onCommand(uint8_t* data, size_t len) {
   if (strcmp(type, "wlan_off") == 0) {
     Serial.println("WLAN-Aus vom UI angefordert");
     shutdownReq = true;
+  } else if (strcmp(type, "servo_cycle") == 0) {
+    if (hw::mode() == Mode::Manual) {
+      Serial.println("Servo-Zyklus vom UI angefordert");
+      servoCycleReq = true;
+    }
   } else if (strcmp(type, "mode") == 0) {
     const char* value = doc["value"] | "auto";
     hw::setMode(strcmp(value, "manual") == 0 ? Mode::Manual : Mode::Auto);
@@ -121,6 +127,12 @@ void loop() {
 
 bool shutdownRequested() {
   return shutdownReq;
+}
+
+bool takeServoCycleRequest() {
+  bool r = servoCycleReq;
+  servoCycleReq = false;
+  return r;
 }
 
 uint32_t clients() {

@@ -59,6 +59,7 @@
     $("modeAuto").classList.toggle("active", !manual);
     $("modeManual").classList.toggle("active", manual);
     $("servo").disabled = !manual;
+    $("servoCycle").disabled = !manual;
     $("modeHint").textContent = manual
       ? "Manuell: Slider steuert das Servo."
       : "Automatik: Servo ist gesperrt.";
@@ -164,6 +165,14 @@
   // Klick auf den abgedunkelten Hintergrund schliesst den Dialog
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close();
+  });
+
+  $("servoCycle").addEventListener("click", () => {
+    const btn = $("servoCycle");
+    btn.disabled = true;
+    send({ type: "servo_cycle" });
+    // Zyklus dauert ca. 1.7 s; danach wieder freigeben, solange Manuell aktiv
+    setTimeout(() => { btn.disabled = mode !== "manual"; }, 2500);
   });
 
   $("modeAuto").addEventListener("click", () => {
