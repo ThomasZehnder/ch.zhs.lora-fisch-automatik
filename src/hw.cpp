@@ -52,7 +52,7 @@ void servoPowerOff() {
 }
 
 // Jigging-Zyklus als Zustandsmaschine (nicht blockierend, läuft in servoUpdate)
-enum class JigPhase : uint8_t { Idle, Settle, Up, Drop, Tremble, Pause };
+enum class JigPhase : uint8_t { Idle, Settle, Up, Drop, Tremble };
 JigPhase jigPhase = JigPhase::Idle;
 uint32_t jigPhaseStart = 0;
 uint32_t jigLastToggle = 0;
@@ -71,7 +71,6 @@ void jigSetPhase(JigPhase p) {
     case JigPhase::Up:      Serial.printf("Jigging Phase 1: Sprung auf %d° (%lu ms)\n", JIG_ANGLE_UP, (unsigned long)JIG_UP_MS); break;
     case JigPhase::Drop:    Serial.printf("Jigging Phase 2: Absinken auf %d° (%lu ms)\n", SERVO_MIN, (unsigned long)JIG_DROP_MS); break;
     case JigPhase::Tremble: Serial.printf("Jigging Phase 3: Zittern 0-%d° (%lu ms)\n", JIG_TREMBLE_DEG, (unsigned long)JIG_TREMBLE_MS); break;
-    case JigPhase::Pause:   Serial.printf("Jigging Phase 4: Todes-Pause (%lu ms)\n", (unsigned long)JIG_PAUSE_MS); break;
     case JigPhase::Idle:    break;
   }
 }
@@ -100,20 +99,16 @@ void jigStep() {
       }
       break;
     case JigPhase::Tremble:
-      if (el >= JIG_TREMBLE_MS) {    // Phase 3 beendet, Ruhe beginnt
+      if (el >= JIG_TREMBLE_MS) {    // Phase 3 beendet: Phase 4 sofort, Servo stromlos
         servoWriteAngle(SERVO_MIN);
-        jigSetPhase(JigPhase::Pause);
+        Serial.println("Jigging Phase 4: Servo stromlos");
+        jigPhase = JigPhase::Idle;
+        servoPowerOff();
+        Serial.println("Jigging: Zyklus beendet");
       } else if (millis() - jigLastToggle >= JIG_TREMBLE_STEP_MS) {
         jigToggle = !jigToggle;
         servoWriteAngle(jigToggle ? JIG_TREMBLE_DEG : SERVO_MIN);
         jigLastToggle = millis();
-      }
-      break;
-    case JigPhase::Pause:
-      if (el >= JIG_PAUSE_MS) {      // Phase 4: Zyklus fertig
-        Serial.println("Jigging: Zyklus beendet");
-        jigPhase = JigPhase::Idle;
-        servoPowerOff();
       }
       break;
     case JigPhase::Idle:

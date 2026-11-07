@@ -180,8 +180,8 @@
     const btn = $("jigCycle");
     btn.disabled = true;
     send({ type: "jig_cycle" });
-    // Zyklus dauert ca. 38 s; danach wieder freigeben, solange Manuell aktiv
-    setTimeout(() => { btn.disabled = mode !== "manual"; }, 38000);
+    // Zyklus dauert ca. 8 s; danach wieder freigeben, solange Manuell aktiv
+    setTimeout(() => { btn.disabled = mode !== "manual"; }, 8500);
   });
 
   $("modeAuto").addEventListener("click", () => {
