@@ -92,7 +92,7 @@ void setup() {
     rtcTiltCount++;
     Serial.println("Neigungs-Ereignis");
     digitalWrite(PIN_LED, LOW);  // LED an beim Aufwachen
-    runAutoCycle();
+    sendLoraReport();  // kein Servo-Zyklus bei Neigung
     delay(250); //minimum 250ms LED ansteuern
     digitalWrite(PIN_LED, HIGH); // LED aus nach dem LoRa-Senden
     goSleep();
