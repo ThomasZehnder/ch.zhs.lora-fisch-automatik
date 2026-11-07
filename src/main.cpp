@@ -31,7 +31,7 @@ void waitTiltReleased() {
   if (webActive) {
     // WLAN wird jetzt ausgeschaltet: kurzer LED-Impuls als Bestätigung
     digitalWrite(PIN_LED, LOW);  // Active LOW
-    delay(50);
+    delay(250);
   }
   hw::shutdownForSleep();
   net::stop();
