@@ -63,7 +63,7 @@
 
 ### Aufweck-Quellen (Stand Umsetzung)
 - **Neigungsschalter (GPIO 27):** Weckt sofort. Das Aufwachen durch LOW gilt als Ereignis. Es werden nur die Messwerte per LoRa gesendet, **kein Servo-Zyklus**. Danach wieder Deep-Sleep. Gleiches Verhalten im WLAN-Betrieb.
-- **Timer (jede Minute):** Weckt den ESP32 alle 60 s. Dann laufen Messung, Servo-Sequenz 0→90→0 und das LoRa-Senden, danach wieder Deep-Sleep. Das Intervall steht in `include/config.h` (`AUTO_INTERVAL_US`). Der Servo bewegt sich nur bei diesem Timer-Zyklus.
+- **Timer (alle 30 s, Ruhe-Phase):** Weckt den ESP32 nach der 30-s-Pause. Dann laufen Jigging-Phasen 1–3 (ca. 8 s wach), das LoRa-Senden, und Phase 4 als Deep-Sleep mit Servo stromlos. Das Intervall steht in `include/config.h` (`AUTO_INTERVAL_US`, aus `JIG_PAUSE_MS`). Der Servo bewegt sich nur bei diesem Timer-Zyklus.
 - **Kaltstart:** WLAN-Suche (30 s), ohne Erfolg Deep-Sleep. Mit Erfolg Wartungsmodus (siehe `PLAN_Webmonitoring.md`).
 
 **Strom:** Der Minuten-Takt verbraucht deutlich mehr als reines Warten auf die Neigung. Das ist bei 3000 mAh mit einer Strombilanz zu prüfen (Messung mit Multimeter oder Shunt). Die grobe Schätzung liegt bei ca. 15–20 mAh pro Stunde, also etwa eine Woche Laufzeit. Die 36-h-Vorgabe oben ist damit ein Mindestziel, das voraussichtlich erreicht wird. Die Schätzung ist nicht gemessen.

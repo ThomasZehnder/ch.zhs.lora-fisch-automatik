@@ -13,7 +13,7 @@ PlatformIO-Projekt für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino).
 - Nach dem Einschalten sucht das Gerät 30 Sekunden lang das WLAN `zhs_22_wil`.
 - Wird das WLAN gefunden, bleibt das Gerät wach und die LED blinkt im Sekundentakt (kurz an, lang aus).
 - Wird das WLAN nicht gefunden, schaltet sich das Gerät nach 30 Sekunden selbst in den Energiesparmodus.
-- Wird das Gerät durch die Neigung geweckt, sucht es kein WLAN. Es führt nur den Auto-Ablauf aus und schläft danach wieder.
+- Wird das Gerät durch die Neigung geweckt, sucht es kein WLAN. Es sendet die Messwerte per LoRa und schläft danach wieder.
 
 ### Webseite öffnen
 
@@ -30,9 +30,15 @@ PlatformIO-Projekt für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino).
 
 ### Modus und Servo
 
-- **Auto:** Der Servo bleibt in Ruhe. Die automatische Bewegung läuft nur bei einem Neigungs-Ereignis.
-- **Manuell:** Der Slider bewegt das Servo im Bereich 0 bis 180 Grad.
+- **Auto:** Alle 30 Sekunden läuft der Jigging-Zyklus in verkürzter Form: Sprung, Absinken und Zittern dauern zusammen etwa 8 Sekunden, danach werden die Messwerte per LoRa gesendet. Anschliessend steht der Servo 30 Sekunden still und stromlos im Energiesparmodus. Eine Neigung bewegt den Servo nicht, sie sendet nur die Messwerte.
+- **Manuell:** Der Slider bewegt das Servo im Bereich 0 bis 180 Grad. Der automatische Minuten-Ablauf läuft in diesem Modus nicht, weil das Gerät dann wach bleibt.
 - Im Manuell-Modus lässt sich mit **Servo-Zyklus starten** eine Bewegung auslösen: einmal von 0 über 90 Grad zurück auf 0 Grad.
+- Im Manuell-Modus lässt sich mit **Jigging-Zyklus starten** ein Köder-Spiel abspielen. Es dauert etwa 38 Sekunden und besteht aus vier Phasen:
+  1. **Sprung:** Der Servo fährt schnell nach oben.
+  2. **Absinken:** Der Servo fährt zurück in die Ausgangslage.
+  3. **Zittern:** Der Servo bewegt sich wenige Sekunden lang leicht hin und her.
+  4. **Ruhe:** Der Servo steht 30 Sekunden still, danach ist er stromlos.
+- Ein laufender Jigging-Zyklus lässt sich nicht mit dem Slider unterbrechen. Ein Wechsel zu Auto oder das Schliessen der Seite bricht ihn ab.
 - Wird die Seite geschlossen oder die Verbindung unterbrochen, wechselt das Gerät nach 3 Sekunden zurück in den Auto-Modus. Das Servo wird dabei stromlos.
 - Die aktuelle Position des Servos wird auf der Seite angezeigt.
 

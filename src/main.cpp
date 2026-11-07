@@ -63,12 +63,6 @@ void sendLoraReport() {
   hw::loraSleep();
 }
 
-// Automatik-Zyklus: Servo-Sequenz und LoRa-Senden (Timer und Neigung im Deep-Sleep)
-void runAutoCycle() {
-  hw::servoSequence();
-  sendLoraReport();
-}
-
 }  // namespace
 
 void setup() {
@@ -79,9 +73,11 @@ void setup() {
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
-    // Minütlicher Zyklus: Messung, Servo-Sequenz, LoRa-Senden
-    Serial.println("Timer: Messung und Senden");
-    runAutoCycle();
+    // Jigging-Zyklus im Deep-Sleep: Phasen 1–3 wach, dann LoRa,
+    // Phase 4 (Ruhe, 30 s) als Deep-Sleep bis zum nächsten Timer
+    Serial.println("Timer: Jigging-Zyklus");
+    hw::servoJiggingAwake();
+    sendLoraReport();
     goSleep();
   }
 

@@ -279,6 +279,33 @@ void jigStart() {
   jigSetPhase(JigPhase::Settle);
 }
 
+void servoJiggingAwake() {
+  Serial.println("Jigging (Timer): Start");
+  servoPowerOn();
+  delay(SERVO_SETTLE_MS);
+
+  Serial.printf("Jigging Phase 1: Sprung auf %d° (%lu ms)\n", JIG_ANGLE_UP, (unsigned long)JIG_UP_MS);
+  servoWriteAngle(JIG_ANGLE_UP);
+  delay(JIG_UP_MS);
+
+  Serial.printf("Jigging Phase 2: Absinken auf %d° (%lu ms)\n", SERVO_MIN, (unsigned long)JIG_DROP_MS);
+  servoWriteAngle(SERVO_MIN);
+  delay(JIG_DROP_MS);
+
+  Serial.printf("Jigging Phase 3: Zittern 0-%d° (%lu ms)\n", JIG_TREMBLE_DEG, (unsigned long)JIG_TREMBLE_MS);
+  uint32_t t0 = millis();
+  bool up = false;
+  while (millis() - t0 < JIG_TREMBLE_MS) {
+    up = !up;
+    servoWriteAngle(up ? JIG_TREMBLE_DEG : SERVO_MIN);
+    delay(JIG_TREMBLE_STEP_MS);
+  }
+  servoWriteAngle(SERVO_MIN);
+
+  Serial.printf("Jigging Phase 4: Ruhe im Deep-Sleep (%lu ms), Servo stromlos\n", (unsigned long)JIG_PAUSE_MS);
+  servoPowerOff();
+}
+
 void servoSequence() {
   servoPowerOn();
   delay(SERVO_SETTLE_MS);
