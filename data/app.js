@@ -3,7 +3,7 @@
   const fmt = (v, d = 1) => (typeof v === "number" ? v.toFixed(d) : "–");
 
   let ws = null;
-  let reconnectTimer = null;
+  let connectStart = 0;
   let lastSend = 0;
   let pendingAngle = null;
   let sendTimer = null;
@@ -33,11 +33,17 @@
   // Watchdog: Ohne Daten nach 3 s gilt die Verbindung als getrennt.
   // Nötig, weil das Gerät bei WLAN-Aus keine Abmeldung mehr senden kann.
   setInterval(() => {
-    if (online && Date.now() - lastMsg > 3000) {
-      markOffline();
-      if (ws) ws.close();
-    }
+    if (online && Date.now() - lastMsg > 3000) markOffline();
   }, 1000);
+
+  // Supervisor: Solange keine Verbindung steht, wird alle 2 s neu verbunden.
+  // Unabhängig vom Zustand der Websocket-Ereignisse.
+  setInterval(() => {
+    if (online) return;
+    if (!ws || ws.readyState === WebSocket.CLOSED || Date.now() - connectStart > 3000) {
+      connect();
+    }
+  }, 2000);
 
   function send(obj) {
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -93,17 +99,34 @@
     }
   }
 
-  function connect() {
-    ws = new WebSocket(`ws://${location.host}/ws`);
+  function detach(sock) {
+    sock.onopen = null;
+    sock.onmessage = null;
+    sock.onclose = null;
+    sock.onerror = null;
+  }
 
-    ws.onopen = () => {
+  function connect() {
+    if (ws) {
+      detach(ws);
+      try { ws.close(); } catch { /* bereits geschlossen */ }
+    }
+    connectStart = Date.now();
+    const sock = new WebSocket(`ws://${location.host}/ws`);
+    ws = sock;
+
+    sock.onopen = () => {
+      // Gerät ist wieder da: Abschalt-Status zurücksetzen
+      wlanOffRequested = false;
+      $("wlanOff").disabled = false;
+      $("wlanHint").textContent = "";
       online = true;
       lastMsg = Date.now();
       setConn(true);
       send({ type: "mode", value: mode });
     };
 
-    ws.onmessage = (ev) => {
+    sock.onmessage = (ev) => {
       let d;
       try { d = JSON.parse(ev.data); } catch { return; }
       lastMsg = Date.now();
@@ -114,14 +137,8 @@
       if (d.type === "telemetry") updateTelemetry(d);
     };
 
-    ws.onclose = () => {
-      markOffline();
-      if (wlanOffRequested) return;
-      clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(connect, 2000);
-    };
-
-    ws.onerror = () => ws.close();
+    sock.onclose = () => markOffline();
+    sock.onerror = () => { /* onclose folgt, Supervisor verbindet neu */ };
   }
 
   const dialog = $("wlanDialog");
