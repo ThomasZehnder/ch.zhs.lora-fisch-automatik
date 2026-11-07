@@ -1,0 +1,216 @@
+#include "hw.h"
+#include <driver/rtc_io.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
+#include "config.h"
+
+namespace {
+
+OneWire oneWire(PIN_ONEWIRE);
+DallasTemperature sensors(&oneWire);
+
+Mode currentMode = Mode::Auto;
+
+// Servo-Zustand
+bool servoPowered = false;
+int servoCurrent = -1;        // zuletzt geschriebener Winkel
+int servoPending = -1;        // noch nicht angewendeter Winkel
+uint32_t servoPowerOnAt = 0;  // Zeitpunkt des Einschaltens (für Vorlauf)
+uint32_t servoOffAt = 0;
+bool servoOffScheduled = false;
+
+bool addrSet(const uint8_t* a) {
+  for (int i = 0; i < 8; i++) {
+    if (a[i] != 0) return true;
+  }
+  return false;
+}
+
+void servoWriteAngle(int angle) {
+  int us = SERVO_PULSE_MIN_US + (angle - SERVO_MIN) * (SERVO_PULSE_MAX_US - SERVO_PULSE_MIN_US) /
+                                   (SERVO_MAX - SERVO_MIN);
+  // 50 Hz, 16 Bit: Periodendauer 20000 us
+  uint32_t duty = (uint32_t)us * 65535UL / 20000UL;
+  ledcWrite(SERVO_LEDC_CH, duty);
+  servoCurrent = angle;
+}
+
+void servoPowerOn() {
+  if (servoPowered) return;
+  digitalWrite(PIN_SERVO_POWER, SERVO_POWER_ON);
+  servoPowered = true;
+  servoPowerOnAt = millis();
+}
+
+void servoPowerOff() {
+  ledcWrite(SERVO_LEDC_CH, 0);  // Signal aus, bevor Strom wegfällt
+  digitalWrite(PIN_SERVO_POWER, !SERVO_POWER_ON);
+  servoPowered = false;
+  servoCurrent = -1;
+  servoPending = -1;
+  servoOffScheduled = false;
+}
+
+bool waitAux(uint32_t timeoutMs) {
+  uint32_t t0 = millis();
+  while (digitalRead(PIN_LORA_AUX) == LOW) {
+    if (millis() - t0 > timeoutMs) return false;
+    delay(1);
+  }
+  return true;
+}
+
+}  // namespace
+
+namespace hw {
+
+void initPins() {
+  pinMode(PIN_LED, OUTPUT);
+  digitalWrite(PIN_LED, HIGH);  // LED aus (Active LOW)
+
+  pinMode(PIN_TILT, INPUT_PULLUP);
+  // Pull-Up auch im Deep-Sleep halten (RTC-GPIO)
+  rtc_gpio_pullup_en((gpio_num_t)PIN_TILT);
+  rtc_gpio_pulldown_dis((gpio_num_t)PIN_TILT);
+
+  pinMode(PIN_SERVO_POWER, OUTPUT);
+  digitalWrite(PIN_SERVO_POWER, !SERVO_POWER_ON);  // Servo stromlos
+  // Arduino-ESP32 2.x API: Kanal konfigurieren, dann Pin zuweisen
+  ledcSetup(SERVO_LEDC_CH, 50, 16);
+  ledcAttachPin(PIN_SERVO_PWM, SERVO_LEDC_CH);
+  ledcWrite(SERVO_LEDC_CH, 0);
+
+  pinMode(PIN_LORA_M0, OUTPUT);
+  pinMode(PIN_LORA_M1, OUTPUT);
+  pinMode(PIN_LORA_AUX, INPUT);
+  loraSleep();
+
+  analogReadResolution(12);
+}
+
+void initSensors() {
+  sensors.begin();
+  sensors.setWaitForConversion(true);
+  Serial.printf("DS18B20 am Bus gefunden: %u\n", sensors.getDeviceCount());
+  for (uint8_t i = 0; i < sensors.getDeviceCount(); i++) {
+    uint8_t addr[8];
+    if (sensors.getAddress(addr, i)) {
+      Serial.printf("  Index %u: ", i);
+      for (int b = 0; b < 8; b++) Serial.printf("%02X", addr[b]);
+      Serial.println();
+    }
+  }
+  if (!addrSet(DS_ADDR_AIR) || !addrSet(DS_ADDR_WATER)) {
+    Serial.println("Hinweis: DS18B20-Adressen nicht konfiguriert, Auswahl über Busreihenfolge.");
+  }
+}
+
+void shutdownForSleep() {
+  servoPowerOff();
+  digitalWrite(PIN_LED, HIGH);
+  loraSleep();
+}
+
+bool tiltLow() {
+  return digitalRead(PIN_TILT) == LOW;
+}
+
+void readTelemetry(Telemetry& t) {
+  // Batterie: 8 Messungen mitteln, Teiler 1:2
+  uint32_t sum = 0;
+  for (int i = 0; i < 8; i++) sum += analogReadMilliVolts(PIN_BATT);
+  t.vbat = (sum / 8.0f) / 1000.0f * 2.0f;
+
+  sensors.requestTemperatures();
+  int count = sensors.getDeviceCount();
+
+  float air = NAN;
+  float water = NAN;
+  if (addrSet(DS_ADDR_AIR)) {
+    air = sensors.getTempC(DS_ADDR_AIR);
+  } else if (count > 0) {
+    air = sensors.getTempCByIndex(0);
+  }
+  if (addrSet(DS_ADDR_WATER)) {
+    water = sensors.getTempC(DS_ADDR_WATER);
+  } else if (count > 1) {
+    water = sensors.getTempCByIndex(1);
+  }
+  t.tempAir = (air == DEVICE_DISCONNECTED_C) ? NAN : air;
+  t.tempWater = (water == DEVICE_DISCONNECTED_C) ? NAN : water;
+}
+
+Mode mode() {
+  return currentMode;
+}
+
+void setMode(Mode m) {
+  currentMode = m;
+  if (m == Mode::Auto) {
+    // Moduswechsel zu Auto: Servo nach 3 s stromlos
+    servoScheduleOff(SERVO_OFF_DELAY_MS);
+  }
+}
+
+int servoAngle() {
+  return servoPowered ? servoCurrent : -1;
+}
+
+void servoRequest(int angle) {
+  if (currentMode != Mode::Manual) return;
+  if (angle < SERVO_MIN) angle = SERVO_MIN;
+  if (angle > SERVO_MAX) angle = SERVO_MAX;
+  servoOffScheduled = false;
+  servoPowerOn();
+  servoPending = angle;
+}
+
+void servoScheduleOff(uint32_t ms) {
+  servoOffAt = millis() + ms;
+  servoOffScheduled = true;
+}
+
+void servoUpdate() {
+  if (servoOffScheduled && (int32_t)(millis() - servoOffAt) >= 0) {
+    servoPowerOff();
+    return;
+  }
+  if (servoPowered && servoPending >= 0 && millis() - servoPowerOnAt >= SERVO_SETTLE_MS) {
+    servoWriteAngle(servoPending);
+    servoPending = -1;
+  }
+}
+
+void servoSequence() {
+  servoPowerOn();
+  delay(SERVO_SETTLE_MS);
+  servoWriteAngle(0);
+  delay(SERVO_STEP_MS);
+  servoWriteAngle(90);
+  delay(SERVO_STEP_MS);
+  servoWriteAngle(0);
+  delay(SERVO_STEP_MS);
+  servoPowerOff();
+}
+
+void loraNormal() {
+  digitalWrite(PIN_LORA_M0, LOW);
+  digitalWrite(PIN_LORA_M1, LOW);
+  waitAux(LORA_AUX_TIMEOUT);
+  delay(5);
+}
+
+void loraSleep() {
+  digitalWrite(PIN_LORA_M0, HIGH);
+  digitalWrite(PIN_LORA_M1, HIGH);
+}
+
+bool loraSend(const char* msg) {
+  if (!waitAux(LORA_AUX_TIMEOUT)) return false;
+  Serial2.print(msg);
+  Serial2.flush();
+  delay(5);  // AUX geht während der Übertragung LOW
+  return waitAux(LORA_TX_TIMEOUT);
+}
+
+}  // namespace hw

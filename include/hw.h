@@ -1,0 +1,42 @@
+#pragma once
+#include <Arduino.h>
+#include <math.h>
+
+enum class Mode : uint8_t { Auto, Manual };
+
+struct Telemetry {
+  float vbat = NAN;
+  float tempAir = NAN;
+  float tempWater = NAN;
+};
+
+// Hardware-Zugriff: Sensoren, Servo (inkl. MOSFET), LoRa
+namespace hw {
+
+void initPins();
+void initSensors();
+void shutdownForSleep();  // Servo aus, LoRa schlafen, LED aus
+
+// Neigungsschalter
+bool tiltLow();
+
+// Batterie und Temperaturen (DS18B20-Wandlung blockiert ca. 750 ms)
+void readTelemetry(Telemetry& t);
+
+// Modus (Auto = Servo gesperrt, Manuell = Slider aktiv)
+Mode mode();
+void setMode(Mode m);
+
+// Servo
+int  servoAngle();                  // letzter Winkel, -1 wenn stromlos
+void servoRequest(int angle);       // nur im Manuell-Modus wirksam
+void servoScheduleOff(uint32_t ms); // stromlos nach ms
+void servoUpdate();                 // in loop() aufrufen
+void servoSequence();               // Auto-Sequenz 0 -> 90 -> 0 (blockierend)
+
+// LoRa (E220)
+void loraNormal();
+void loraSleep();
+bool loraSend(const char* msg);
+
+}  // namespace hw

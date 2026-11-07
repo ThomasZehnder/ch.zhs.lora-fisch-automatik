@@ -1,0 +1,149 @@
+:root {
+  --bg: #f4f6f8;
+  --fg: #1d2630;
+  --muted: #5d6b78;
+  --card: #ffffff;
+  --accent: #1f6fb4;
+  --ok: #2e8b57;
+  --warn: #c0392b;
+  --border: #d5dde5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14191f;
+    --fg: #e6ebf0;
+    --muted: #9aa7b4;
+    --card: #1f2730;
+    --accent: #5aa9e6;
+    --ok: #4cc27f;
+    --warn: #ff6b5b;
+    --border: #2e3945;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #14191f;
+  --fg: #e6ebf0;
+  --muted: #9aa7b4;
+  --card: #1f2730;
+  --accent: #5aa9e6;
+  --ok: #4cc27f;
+  --warn: #ff6b5b;
+  --border: #2e3945;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 16px 32px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+}
+
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+
+.conn {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.conn.online { color: var(--ok); }
+.conn.offline { color: var(--warn); }
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  display: grid;
+  gap: 12px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.card, .panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.value {
+  font-size: 1.8rem;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.bar {
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.bar > div {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.4s;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  margin: 0;
+}
+dt { color: var(--muted); }
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+.toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.toggle button {
+  padding: 10px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.toggle button.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.2rem;
+}
+.slider-row input { flex: 1; width: 100%; }
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}

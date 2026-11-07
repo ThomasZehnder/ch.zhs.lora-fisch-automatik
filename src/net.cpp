@@ -1,0 +1,146 @@
+#include "net.h"
+#include <WiFi.h>
+#include <ESPmDNS.h>
+#include <LittleFS.h>
+#include <ESPAsyncWebServer.h>
+#include <ArduinoJson.h>
+#include "config.h"
+
+namespace {
+
+AsyncWebServer server(80);
+AsyncWebSocket ws("/ws");
+uint32_t lastActivity = 0;
+
+void onCommand(uint8_t* data, size_t len) {
+  JsonDocument doc;
+  if (deserializeJson(doc, data, len)) return;
+
+  const char* type = doc["type"] | "";
+  if (strcmp(type, "mode") == 0) {
+    const char* value = doc["value"] | "auto";
+    hw::setMode(strcmp(value, "manual") == 0 ? Mode::Manual : Mode::Auto);
+  } else if (strcmp(type, "servo") == 0) {
+    if (doc["angle"].is<int>()) {
+      hw::servoRequest(doc["angle"].as<int>());
+    }
+  }
+}
+
+void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventType type,
+             void* arg, uint8_t* data, size_t len) {
+  switch (type) {
+    case WS_EVT_CONNECT:
+      lastActivity = millis();
+      Serial.printf("WS-Client %u verbunden\n", client->id());
+      break;
+
+    case WS_EVT_DISCONNECT:
+      Serial.printf("WS-Client %u getrennt\n", client->id());
+      if (ws.count() == 0) {
+        // Letzter Client weg: Manuell-Modus verlassen, Servo nach 3 s stromlos
+        hw::setMode(Mode::Auto);
+      }
+      break;
+
+    case WS_EVT_DATA: {
+      lastActivity = millis();
+      AwsFrameInfo* info = (AwsFrameInfo*)arg;
+      // Nur vollständige Textnachrichten in einem Frame auswerten
+      if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT) {
+        onCommand(data, len);
+      }
+      break;
+    }
+
+    default:
+      break;
+  }
+}
+
+}  // namespace
+
+namespace net {
+
+bool connect(const char* ssid, const char* pass, uint32_t timeoutMs) {
+  WiFi.mode(WIFI_STA);
+  WiFi.setHostname(MDNS_NAME);
+  WiFi.begin(ssid, pass);
+
+  uint32_t t0 = millis();
+  while (WiFi.status() != WL_CONNECTED) {
+    if (millis() - t0 > timeoutMs) {
+      Serial.println("WLAN nicht erreichbar (Timeout), WLAN wird abgeschaltet");
+      WiFi.disconnect(true, true);
+      WiFi.mode(WIFI_OFF);
+      return false;
+    }
+    delay(100);
+  }
+  Serial.print("WLAN verbunden, IP: ");
+  Serial.println(WiFi.localIP());
+  return true;
+}
+
+bool begin() {
+  if (!LittleFS.begin(true)) {
+    Serial.println("LittleFS konnte nicht geladen werden");
+    return false;
+  }
+  server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
+  ws.onEvent(onEvent);
+  server.addHandler(&ws);
+  server.begin();
+
+  if (MDNS.begin(MDNS_NAME)) {
+    MDNS.addService("http", "tcp", 80);
+  }
+  lastActivity = millis();
+  Serial.printf("Webfrontend: http://%s.local/ oder http://%s/\n", MDNS_NAME,
+                WiFi.localIP().toString().c_str());
+  return true;
+}
+
+void stop() {
+  ws.closeAll();
+  server.end();
+  MDNS.end();
+  WiFi.disconnect(true, true);
+  WiFi.mode(WIFI_OFF);
+}
+
+void loop() {
+  ws.cleanupClients();
+  if (ws.count() > 0) lastActivity = millis();
+}
+
+uint32_t clients() {
+  return ws.count();
+}
+
+uint32_t idleMs() {
+  return millis() - lastActivity;
+}
+
+void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const char* lora) {
+  if (ws.count() == 0) return;
+
+  JsonDocument doc;
+  doc["type"] = "telemetry";
+  // NaN wird von ArduinoJson als null serialisiert
+  doc["vbat"] = (double)t.vbat;
+  doc["temp_air"] = (double)t.tempAir;
+  doc["temp_water"] = (double)t.tempWater;
+  doc["tilt_count"] = tiltCount;
+  doc["tilt_last_s"] = tiltLastS;
+  doc["lora"] = lora;
+  doc["mode"] = hw::mode() == Mode::Manual ? "manual" : "auto";
+  int angle = hw::servoAngle();
+  doc["servo"] = angle;  // -1 = stromlos
+
+  String out;
+  serializeJson(doc, out);
+  ws.textAll(out);
+}
+
+}  // namespace net

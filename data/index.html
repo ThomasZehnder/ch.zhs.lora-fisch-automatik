@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fischautomatik</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Fischautomatik</h1>
+    <span id="conn" class="conn">verbinde …</span>
+  </header>
+
+  <main>
+    <section class="cards">
+      <div class="card">
+        <div class="label">Batterie</div>
+        <div class="value"><span id="vbat">–</span> V</div>
+        <div class="bar"><div id="vbatBar"></div></div>
+      </div>
+      <div class="card">
+        <div class="label">Lufttemperatur</div>
+        <div class="value"><span id="tempAir">–</span> °C</div>
+      </div>
+      <div class="card">
+        <div class="label">Wassertemperatur</div>
+        <div class="value"><span id="tempWater">–</span> °C</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Signale</h2>
+      <dl>
+        <dt>Neigungs-Ereignisse</dt><dd id="tiltCount">–</dd>
+        <dt>Letztes Ereignis</dt><dd id="tiltLast">–</dd>
+        <dt>LoRa letzter Sendevorgang</dt><dd id="lora">–</dd>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>Modus</h2>
+      <div class="toggle">
+        <button id="modeAuto" class="active">Auto</button>
+        <button id="modeManual">Manuell</button>
+      </div>
+      <p class="hint" id="modeHint">Automatik: Servo ist gesperrt.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Servo</h2>
+      <div class="slider-row">
+        <input type="range" id="servo" min="0" max="180" step="1" value="90" disabled>
+        <span id="servoVal">–</span>°
+      </div>
+      <p class="hint" id="servoHint">Stromlos. Nur im Manuell-Modus bedienbar.</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

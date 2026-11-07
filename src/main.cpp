@@ -1,18 +1,120 @@
 #include <Arduino.h>
+#include <esp_sleep.h>
+#include <driver/rtc_io.h>
+#include "config.h"
+#include "credentials.h"
+#include "hw.h"
+#include "net.h"
 
-// Onboard-LED des LOLIN32 Lite liegt auf GPIO 22
-// (bei Bedarf anpassen, falls eine andere Version verwendet wird)
-constexpr uint8_t LED_PIN = 22;
+// Bleibt über Deep-Sleep erhalten
+RTC_DATA_ATTR uint32_t rtcTiltCount = 0;
+
+namespace {
+
+Telemetry tel;
+char loraStatus[12] = "-";
+
+uint32_t lastSensorMs = 0;
+uint32_t lastTelemetryMs = 0;
+uint32_t lastTiltMs = 0;
+bool haveTiltThisSession = false;
+bool tiltPrev = false;
+
+// Wartet, bis der Neigungsschalter losgelassen ist (sonst weckt ext0 sofort wieder)
+void waitTiltReleased() {
+  uint32_t t0 = millis();
+  while (hw::tiltLow() && millis() - t0 < 10000) delay(10);
+}
+
+[[noreturn]] void goSleep() {
+  hw::shutdownForSleep();
+  net::stop();
+  waitTiltReleased();
+
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_TILT, 0);  // wecken bei LOW
+  Serial.println("Deep-Sleep");
+  Serial.flush();
+  esp_deep_sleep_start();
+  while (true) {}  // nie erreicht
+}
+
+// Automatik-Zyklus nach Neigungs-Ereignis (PLAN.md Phase 2)
+void runAutoCycle() {
+  hw::loraNormal();
+  hw::readTelemetry(tel);
+  hw::servoSequence();
+
+  char msg[96];
+  snprintf(msg, sizeof(msg), "T:%.1f,%.1f,V:%.2f,E:%lu",
+           isnan(tel.tempAir) ? -127.0f : tel.tempAir,
+           isnan(tel.tempWater) ? -127.0f : tel.tempWater,
+           isnan(tel.vbat) ? 0.0f : tel.vbat,
+           (unsigned long)rtcTiltCount);
+  bool ok = hw::loraSend(msg);
+  strlcpy(loraStatus, ok ? "ok" : "fehler", sizeof(loraStatus));
+  Serial.printf("LoRa: %s (%s)\n", loraStatus, msg);
+
+  hw::loraSleep();
+}
+
+}  // namespace
 
 void setup() {
   Serial.begin(115200);
-  pinMode(LED_PIN, OUTPUT);
-  Serial.println("LOLIN32 Lite gestartet");
+  hw::initPins();
+  hw::initSensors();
+  Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
+
+  esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
+  if (cause == ESP_SLEEP_WAKEUP_EXT0) {
+    // Neigungs-Ereignis: kein WLAN, nur Automatik-Zyklus
+    delay(TILT_DEBOUNCE_MS);
+    if (hw::tiltLow()) {
+      rtcTiltCount++;
+      Serial.println("Neigungs-Ereignis");
+      runAutoCycle();
+    }
+    goSleep();
+  }
+
+  // Kaltstart: einmalige WLAN-Suche (30 s), bei Erfolg Wartungsmodus
+  Serial.println("Kaltstart: WLAN-Suche");
+  if (!net::connect(WIFI_SSID, WIFI_PASSWORD, WIFI_SCAN_TIMEOUT_MS) || !net::begin()) {
+    goSleep();
+  }
+
+  hw::readTelemetry(tel);
+  lastSensorMs = lastTelemetryMs = millis();
+  tiltPrev = hw::tiltLow();
 }
 
 void loop() {
-  digitalWrite(LED_PIN, HIGH);
-  delay(500);
-  digitalWrite(LED_PIN, LOW);
-  delay(500);
+  hw::servoUpdate();
+  net::loop();
+
+  // Neigungs-Ereignisse in der Wartung zählen (keine Automatik-Sequenz)
+  bool low = hw::tiltLow();
+  if (low && !tiltPrev) {
+    rtcTiltCount++;
+    lastTiltMs = millis();
+    haveTiltThisSession = true;
+  }
+  tiltPrev = low;
+
+  if (millis() - lastSensorMs >= SENSOR_MS) {
+    hw::readTelemetry(tel);
+    lastSensorMs = millis();
+  }
+
+  if (millis() - lastTelemetryMs >= TELEMETRY_MS) {
+    int32_t tiltLastS = haveTiltThisSession ? (int32_t)((millis() - lastTiltMs) / 1000) : -1;
+    net::broadcast(tel, rtcTiltCount, tiltLastS, loraStatus);
+    lastTelemetryMs = millis();
+  }
+
+  // Keine Client-Aktivität über Timeout: zurück in den Deep-Sleep
+  if (net::idleMs() > WEB_INACTIVITY_MS) {
+    Serial.println("Inaktivität, Wartung beendet");
+    goSleep();
+  }
 }
