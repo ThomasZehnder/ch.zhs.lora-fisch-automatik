@@ -178,6 +178,43 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   font-size: 1rem;
   cursor: pointer;
 }
+.dialog {
+  width: min(360px, calc(100vw - 32px));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--fg);
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.dialog h2 {
+  margin: 0 0 8px;
+}
+.dialog p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.dialog .danger-btn {
+  margin-top: 0;
+}
+.btn-secondary {
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
 .danger-btn:disabled {
   opacity: 0.5;
   cursor: default;

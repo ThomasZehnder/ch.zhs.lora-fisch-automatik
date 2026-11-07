@@ -124,12 +124,27 @@
     ws.onerror = () => ws.close();
   }
 
+  const dialog = $("wlanDialog");
+
   $("wlanOff").addEventListener("click", () => {
-    if (!confirm("WLAN jetzt ausschalten? Das Gerät geht danach in den Deep-Sleep.")) return;
+    dialog.showModal();
+  });
+
+  $("wlanCancel").addEventListener("click", () => {
+    dialog.close();
+  });
+
+  $("wlanConfirm").addEventListener("click", () => {
+    dialog.close();
     wlanOffRequested = true;
     $("wlanOff").disabled = true;
     $("wlanHint").textContent = "WLAN wird ausgeschaltet …";
     send({ type: "wlan_off" });
+  });
+
+  // Klick auf den abgedunkelten Hintergrund schliesst den Dialog
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) dialog.close();
   });
 
   $("modeAuto").addEventListener("click", () => {
