@@ -2,7 +2,7 @@
 
 ## Ziel
 
-Ein Master sammelt die Daten von bis zu drei Slave-Stationen über LoRa und zeigt die Zustände per WLAN auf dem Handy an. Meldet ein Slave einen Neigungsalarm oder unterschreitet die Spannung einen kritischen Wert, alarmiert der Master akustisch: am Gerät selbst und im Frontend auf dem Handy.
+Ein Master sammelt die Daten von bis zu drei Slave-Stationen über LoRa und zeigt die Zustände per WLAN auf dem Handy an. Meldet ein Slave einen Neigungsalarm oder ist ein Slave offline, alarmiert der Master akustisch: am Gerät selbst und im Frontend auf dem Handy.
 
 ## Annahmen (bitte prüfen)
 
@@ -16,7 +16,7 @@ Ein Master sammelt die Daten von bis zu drei Slave-Stationen über LoRa und zeig
 Das Projekt ist bereits eine Slave-Station. Die folgenden Punkte stammen aus dem Code und den Plänen `PLAN.md` und `PLAN_Webmonitoring.md`.
 
 - **Hardware:** ESP32 Lolin32 Lite, Ebyte E220-900T22D (868 MHz, UART, Steuerpins M0 = GPIO 4, M1 = GPIO 2, AUX = GPIO 15, Serial2 an GPIO 16/17).
-- **Sensorik:** Neigungsschalter SW-520D an GPIO 27 (Schalter, kein Winkelsensor), zwei DS18B20 (Luft und Wasser) am Bus an GPIO 14, Batteriemessung über Teiler an GPIO 34.
+- **Sensorik:** Neigungsschalter SW-520D an GPIO 27 (Schalter, kein Winkelsensor), zwei DS18B20 (Luft und Wasser) am Bus an GPIO 14. Keine Spannungsmessung, siehe Abschnitt „Spannungsmessung entfernt“.
 - **Versorgung (Entscheidung):** Powerbank LiPo 10 000 mAh mit 5-V-Ausgang, direkt an den 5V-Pin des Lolin32 Lite. Kein Boost nötig. Begründung: günstigste kompakte Lösung. Der bisherige Einzelbetrieb mit 4 × NiMH und Boost (`PLAN.md`) ist damit für die Slaves ersetzt.
 - **Betrieb:** Deep-Sleep. Der Timer weckt alle 30 s für einen Jigging-Zyklus mit anschliessender LoRa-Sendung (ca. alle 38 s). Eine Neigung löst sofort eine LoRa-Sendung aus.
 - **Aktuelles LoRa-Paket:** Klartext im Format `T:<Luft>,<Wasser>,V:<Spannung>,E:<Neigungszähler>`, ohne MAC, Nummer, Sequenz oder Quittung. Fehlende Temperaturen werden als -127 gesendet.
@@ -45,7 +45,6 @@ Eine Datei, die Master und Slaves gemeinsam nutzen. Sie liegt im Repo und wird b
     { "number": 3, "mac": "AA:BB:CC:DD:EE:03", "name": "Slave 3" }
   ],
   "thresholds": {
-    "voltageMinV": 210.0,
     "telemetryIntervalS": 30,
     "offlineAfterS": 120
   }
@@ -69,7 +68,7 @@ Kleine Binärpakete mit festem Kopf:
 | Sequenz | 2 Bytes | Zählt pro Slave hoch, erkennt verlorene Pakete |
 | Nutzdaten | variabel | Messwerte bzw. Alarmgrund |
 
-- **Telemetrie:** alle 30 s (aus der JSON). Enthält Spannung, Strom, Neigung und Status. Im Projekt: derzeit ca. alle 38 s über den Timer-Zyklus, ohne Strom-Messung. 
+- **Telemetrie:** alle 30 s (aus der JSON). Enthält Neigung und Status, keine Spannung. Im Projekt: derzeit ca. alle 38 s über den Timer-Zyklus.
 
 - **Alarm:** wird sofort gesendet und bis zur Quittung durch den Master wiederholt (z. B. alle 2 s, maximal 5 Mal).
 - **Quittung:** Der Master bestätigt jeden Alarm. Ohne Quittung wiederholt der Slave.
@@ -79,22 +78,39 @@ Entschieden: Kein Schlüssel und kein HMAC. Die MAC im Paket dient als Erkennung
 
 ## Alarmierung
 
-- **Auslöser:** Neigungsmeldung eines Slaves, Spannung unter `voltageMinV`, Slave offline.
+- **Auslöser:** Neigungsmeldung eines Slaves, Slave offline.
 - **Am Master:** Summer dauerhaft, bis quittiert.
 - **Im Frontend:** Der Alarm wird per WebSocket gemeldet und mit einem Ton im Browser abgespielt. Browser erlauben Ton erst nach einer Interaktion. Deshalb gibt es einen Knopf „Alarmton aktivieren“, den man einmal nach dem Öffnen drückt.
 - **Quittieren:** Ein Knopf im Frontend und einer am Master stoppen den Alarm. Ein neuer Alarm nach dem Quittieren startet wieder.
 
 ## Master: Frontend
 
-- Kacheln pro Slave: Name, Nummer, online/offline, Spannung, Strom, Neigung, Zeitpunkt der letzten Meldung.
+- Kacheln pro Slave: Name, Nummer, online/offline, Neigung, Zeitpunkt der letzten Meldung.
 - Alarmbereich oben, wenn ein Alarm offen ist.
 - Keine Installation nötig: einfache Webseite, die der Master ausliefert, Aktualisierung per WebSocket.
 
 ## Slave
 
-- Misst Spannung (Spannungsteiler auf ADC) und Neigung (Sensor oder Schalter).
+- Misst Neigung (Schalter SW-520D) und Temperaturen. Keine Spannungsmessung.
 - Sendet Telemetrie und Alarme über LoRa.
 - Schlafmodus: Mit der Powerbank ist der Deep-Sleep nur sinnvoll, wenn die Powerbank bei dem sehr kleinen Strom nicht selbst abschaltet. Viele Powerbanks tun das bei wenigen Milliampere, je nach Modell. Das muss am Slave gemessen werden, bevor die Schlafphasen festgelegt werden.
+
+## Spannungsmessung entfernt
+
+Der Slave misst keine Spannung mehr, und der Master löst keinen Spannungsalarm aus.
+
+**Begründung:**
+- Die Powerbank liefert eine geregelte 5-V-Ausgangsspannung. Diese bleibt bis kurz vor dem Ende konstant und sagt deshalb nichts über den Ladezustand aus.
+- Der Ladezustand der Powerbank ist über die Ausgangsspannung nicht messbar. Zellspannungen sind von aussen nicht zugänglich.
+- Ein Spannungsgrenzwert wäre damit willkürlich und würde im Feld falsche Sicherheit oder Fehlalarme erzeugen.
+- Ein leerer Slave wird über die Offline-Erkennung des Masters erkannt (`offlineAfterS`). Das deckt den wichtigsten Fall ab.
+
+**Folgen:**
+- Die JSON enthält keinen Spannungsgrenzwert mehr.
+- Die Telemetrie überträgt keine Spannung mehr.
+- Das Frontend zeigt keine Spannung mehr.
+
+**Offen im Projekt-Code:** Die aktuelle Firmware misst die Batteriespannung über GPIO 34 und sendet sie im Paket als `V:`. Diese Messung ist mit der Powerbank nicht mehr sinnvoll. Die Entfernung aus dem Code ist noch nicht umgesetzt.
 
 ## Offene Fragen
 
@@ -102,8 +118,7 @@ Entschieden: Kein Schlüssel und kein HMAC. Die MAC im Paket dient als Erkennung
    → Projektstand: Slave-Prototyp mit Lolin32 Lite und E220-900T22D ist in Arbeit. Für den Master ist nichts festgelegt.
 2. **Neigungssensor:** Schalter (ja/nein) oder Messsensor (Winkel)? Welcher Typ?
    → Projektstand: Schalter SW-520D (ja), kein Winkel.
-3. **Spannung:** Welche Spannung wird gemessen, und welcher Wert gilt als kritisch? Der Wert 210 V in der JSON ist nur ein Platzhalter.
-   → Projektstand: Die bisherige Messung (Teiler an GPIO 34) galt für 4 × NiMH mit 4.0 bis 5.8 V. Mit der Powerbank misst der Slave die 5-V-Ausgangsspannung. Diese fällt erst kurz vor dem Ende ab und zeigt den Ladezustand nur grob. Messstelle und Grenzwert sind offen, der Platzhalter 210 V muss ersetzt werden.
+3. **Spannungsmessung:** entfällt. Begründung siehe Abschnitt „Spannungsmessung entfernt“.
 4. **Stromversorgung:** Netzteil oder Batterie bei den Slaves? --> Powerbank Lipo mit 10'000mAh
    → Entscheidung: Powerbank LiPo 10 000 mAh mit 5-V-Ausgang für die Slaves. Begründung: günstigste kompakte Lösung, 5 V vorhanden.
 5. **Reichweite und Umgebung:** Wie weit liegen Master und Slaves auseinander, und gibt es Hindernisse?
