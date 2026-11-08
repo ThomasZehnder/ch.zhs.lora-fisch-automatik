@@ -7,15 +7,14 @@
 - **Noch offen vor dem Test am Gerät:**
   - DS18B20-Adressen: beim ersten Start im Seriellen Monitor ausgeben und in `include/config.h` eintragen (`DS_ADDR_AIR`, `DS_ADDR_WATER`). Bis dahin gilt die Busreihenfolge.
   - E220-Modul: Werkseinstellung 9600 Baud 8N1 wird angenommen. Transparent-Modus und Adresse vorher prüfen.
-  - Servo-MOSFET-Logik: LOW schaltet ein (`SERVO_POWER_ON` in `config.h`). Bei anderer Beschaltung anpassen.
-  - Strapping-Pins: GPIO 12 und 2 beeinflussen den Boot. Bei Problemen beim Start Schaltung prüfen.
+  - Strapping-Pins: GPIO 2 und 15 beeinflussen den Boot. Bei Problemen beim Start Schaltung prüfen.
   - Dateisystem: `pio run -t uploadfs`, danach `pio run -t upload`.
 
 ## Ziel
 Ein einfaches Webfrontend auf dem ESP32 (Lolin32 Lite), das im Feld ohne Internet funktioniert. Es zeigt:
 - Signale: Neigungsschalter-Ereignisse (GPIO 27), letzter LoRa-Sendestatus, Lufttemperatur und Wassertemperatur (je ein DS18B20 am 1-Wire-Bus, GPIO 14)
 
-Es bietet einen Slider, um das Modellservo (GPIO 13, MOSFET an GPIO 12) im **Manuell-Modus** zu steuern.
+Es bietet einen Slider, um das Modellservo (GPIO 13) im **Manuell-Modus** zu steuern.
 
 Die Kommunikation läuft über WebSocket. Die Werte werden live aktualisiert, ohne die Seite neu zu laden.
 
@@ -25,7 +24,7 @@ Die Kommunikation läuft über WebSocket. Die Werte werden live aktualisiert, oh
 - **Stromverbrauch:** Das System schläft normalerweise im Deep-Sleep. WLAN ist im Schlafmodus aus. Das Webfrontend darf nur in einem **Wartungsfenster** aktiv sein, damit das Gerät nicht unnötig Strom verbraucht.
 - **Netzwerk:** Der ESP32 loggt sich als Station in das bestehende WLAN `zhs_22_wil` ein. SSID und Passwort kommen aus `include/credentials.h` (nicht im Git, Vorlage: `include/credentials.example.h`).
 - **WLAN-Suche nur nach dem Booten:** Nach jedem Boot wird einmal nach `zhs_22_wil` gesucht (Timeout 30 s). Ist das Netz sichtbar, bleibt das Gerät wach und verbindet sich. Ist es nicht sichtbar, wird WLAN ausgeschaltet und der Deep-Sleep gestartet. Während der Wartung besteht kein Deep-Sleep.
-- **Pins bleiben unverändert:** Servo GPIO 13, MOSFET GPIO 12, Neigung GPIO 27, DS18B20 GPIO 14, LoRa UART2 (16/17), M0/M1 (4/2), AUX (15).
+- **Pins bleiben unverändert:** Servo GPIO 13, Neigung GPIO 27, DS18B20 GPIO 14, LoRa UART2 (16/17), M0/M1 (4/2), AUX (15).
 
 ---
 
@@ -77,7 +76,7 @@ Die Kommunikation läuft über WebSocket. Die Werte werden live aktualisiert, oh
 3. **Nachrichtenformat Server → Browser** (1 Hz oder bei Ereignis):
    ```json
    {"type":"telemetry","temp_air":8.5,"temp_water":6.1,"tilt_count":3,"tilt_last_s":42,"lora":"ok","mode":"manual","servo":90}
-   (`tilt_last_s` = Sekunden seit dem letzten Ereignis in dieser Wartung, -1 wenn keines; `servo` = -1 wenn stromlos)
+   (`tilt_last_s` = Sekunden seit dem letzten Ereignis in dieser Wartung, -1 wenn keines; `servo` = letzter Winkel, -1 wenn noch keiner gefahren wurde; `servo_on` = true, solange das PWM-Signal anliegt)
    ```
 4. Frontend: Werte mit Zeitstempel "vor X s" aktualisieren, Verbindungsstatus anzeigen (verbunden / getrennt, automatische Wiederverbindung).
 
@@ -93,13 +92,13 @@ Die Kommunikation läuft über WebSocket. Die Werte werden live aktualisiert, oh
    {"type":"servo","angle":45}
    ```
 4. **Sicherheitsregeln (Pflicht):**
-   - Servo nur bei aktivem Manuell-Modus. Bei Moduswechsel oder Verbindungsabbruch wird das Servo nach ca. 3 s über den MOSFET stromlos geschaltet.
+   - Servo nur bei aktivem Manuell-Modus. Bei Moduswechsel oder Verbindungsabbruch wird das PWM-Signal nach ca. 3 s abgeschaltet.
    - Winkel auf `SERVO_MIN`..`SERVO_MAX` begrenzen, auch serverseitig.
    - Befehle mit max. ca. 20 Hz, Slider sendet nur bei Änderung (Debounce ca. 50 ms).
-   - Der MOSFET wird erst eingeschaltet, kurz bevor das Servo bewegt wird (z. B. 200 ms Vorlauf wie in PLAN.md 1.2).
+   - Das PWM-Signal startet kurz vor der ersten Bewegung (200 ms Vorlauf wie in PLAN.md 1.2).
 5. Rückmeldung an Browser: aktueller Winkel und Modus.
 
-**Abnahme:** Slider bewegt das Servo flüssig. Nach Verbindungsabbruch geht das Servo nach ca. 3 s stromlos. Winkel ausserhalb des Bereichs wird abgefangen.
+**Abnahme:** Slider bewegt das Servo flüssig. Nach Verbindungsabbruch wird das PWM-Signal nach ca. 3 s abgeschaltet. Winkel ausserhalb des Bereichs wird abgefangen.
 
 ---
 

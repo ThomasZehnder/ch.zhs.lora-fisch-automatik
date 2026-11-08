@@ -43,7 +43,7 @@ Dieser Abschnitt beschreibt, wie der Ablauf aktuell im Code umgesetzt ist. Die W
 | 1 Sprung | Servo fährt schnell von 0° auf `JIG_ANGLE_UP` (aktuell 120°) | 1 s |
 | 2 Absinken | Zehn gleiche Schritte von `JIG_ANGLE_UP` auf 0° | 2 s, je Schritt 200 ms |
 | 3 Zittern | Wechsel zwischen 0° und `JIG_TREMBLE_DEG` (aktuell 15°) im 100-ms-Takt | 5 s |
-| 4 Ruhe | Im WLAN-Betrieb sofort stromlos. Im Deep-Sleep drei kurze Hübe um 5° im 10-s-Takt, zwischen den Hüben stromlos | 30 s |
+| 4 Ruhe | Im WLAN-Betrieb sofort ohne PWM-Signal. Im Deep-Sleep drei kurze Hübe um 5° im 10-s-Takt, zwischen den Hüben ohne Signal | 30 s |
 
 **Abweichungen vom Konzept:**
 - **Gesamtdauer:** Im Deep-Sleep dauert ein Durchlauf (Wachphase ca. 8 s plus Ruhe-Hübe) etwa 50 s, nicht 20 bis 30 s. Der Ablauf wiederholt sich dauerhaft.

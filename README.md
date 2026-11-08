@@ -38,9 +38,9 @@ PlatformIO-Projekt für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino).
   1. **Sprung:** Der Servo fährt schnell nach oben.
   2. **Absinken:** Der Servo fährt zurück in die Ausgangslage.
   3. **Zittern:** Der Servo bewegt sich wenige Sekunden lang leicht hin und her.
-  4. **Ruhe:** Danach ist der Servo sofort stromlos. Ein neuer Befehl ist direkt danach möglich.
+  4. **Ruhe:** Danach wird das Servo sofort ohne Signal gelassen. Ein neuer Befehl ist direkt danach möglich.
 - Ein laufender Jigging-Zyklus lässt sich nicht mit dem Slider unterbrechen. Ein Wechsel zu Auto oder das Schliessen der Seite bricht ihn ab.
-- Wird die Seite geschlossen oder die Verbindung unterbrochen, wechselt das Gerät nach 3 Sekunden zurück in den Auto-Modus. Das Servo wird dabei stromlos.
+- Wird die Seite geschlossen oder die Verbindung unterbrochen, wechselt das Gerät nach 3 Sekunden zurück in den Auto-Modus. Das Servo bekommt dabei kein Signal mehr.
 - Die aktuelle Position des Servos wird auf der Seite angezeigt.
 
 ### Anzeige

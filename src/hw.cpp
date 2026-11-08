@@ -35,18 +35,17 @@ void servoWriteAngle(int angle) {
   servoCurrent = angle;
 }
 
+// Servo ist dauerhaft am 5-V-Netz. "Aktiv" bedeutet: PWM-Signal liegt an.
 void servoPowerOn() {
   if (servoPowered) return;
-  digitalWrite(PIN_SERVO_POWER, SERVO_POWER_ON);
   servoPowered = true;
   servoPowerOnAt = millis();
 }
 
 void servoPowerOff() {
-  ledcWrite(SERVO_LEDC_CH, 0);  // Signal aus, bevor Strom wegfällt
-  digitalWrite(PIN_SERVO_POWER, !SERVO_POWER_ON);
+  ledcWrite(SERVO_LEDC_CH, 0);  // PWM-Signal aus, Servo ohne Signal
   servoPowered = false;
-  // servoCurrent bleibt: letzter Winkel bleibt bekannt, auch wenn stromlos
+  // servoCurrent bleibt: letzter Winkel bleibt bekannt, auch ohne Signal
   servoPending = -1;
   servoOffScheduled = false;
 }
@@ -106,9 +105,9 @@ void jigStep() {
       break;
     }
     case JigPhase::Tremble:
-      if (el >= JIG_TREMBLE_MS) {    // Phase 3 beendet: Phase 4 sofort, Servo stromlos
+      if (el >= JIG_TREMBLE_MS) {    // Phase 3 beendet: Phase 4 sofort, Servo ohne Signal
         servoWriteAngle(SERVO_MIN);
-        Serial.println("Jigging Phase 4: Servo stromlos");
+        Serial.println("Jigging Phase 4: Servo ohne Signal");
         jigPhase = JigPhase::Idle;
         servoPowerOff();
         Serial.println("Jigging: Zyklus beendet");
@@ -155,8 +154,6 @@ void initPins() {
   rtc_gpio_pullup_en((gpio_num_t)PIN_TILT);
   rtc_gpio_pulldown_dis((gpio_num_t)PIN_TILT);
 
-  pinMode(PIN_SERVO_POWER, OUTPUT);
-  digitalWrite(PIN_SERVO_POWER, !SERVO_POWER_ON);  // Servo stromlos
   // Arduino-ESP32 2.x API: Kanal konfigurieren, dann Pin zuweisen
   ledcSetup(SERVO_LEDC_CH, 50, 16);
   ledcAttachPin(PIN_SERVO_PWM, SERVO_LEDC_CH);
@@ -224,7 +221,7 @@ Mode mode() {
 void setMode(Mode m) {
   currentMode = m;
   if (m == Mode::Auto) {
-    // Moduswechsel zu Auto: laufenden Jigging-Zyklus abbrechen, Servo nach 3 s stromlos
+    // Moduswechsel zu Auto: laufenden Jigging-Zyklus abbrechen, Servo nach 3 s ohne Signal
     jigAbort();
     servoScheduleOff(SERVO_OFF_DELAY_MS);
   }
@@ -305,11 +302,11 @@ void servoJiggingAwake() {
   }
   servoWriteAngle(SERVO_MIN);
 
-  Serial.println("Jigging Phase 4: Ruhe mit Hüben alle 10 s, Servo zwischen den Hüben stromlos");
+  Serial.println("Jigging Phase 4: Ruhe mit Hüben alle 10 s, Servo zwischen den Hüben ohne Signal");
   servoPowerOff();
 }
 
-// Kurzer Hub um JIG_HUB_DEG und zurück, danach stromlos (Ruhe-Phase)
+// Kurzer Hub um JIG_HUB_DEG und zurück, danach ohne Signal (Ruhe-Phase)
 void servoHub() {
   servoPowerOn();
   delay(SERVO_SETTLE_MS);

@@ -65,8 +65,8 @@
       ? "Manuell: Slider steuert das Servo."
       : "Automatik: Servo ist gesperrt.";
     $("servoHint").textContent = manual
-      ? "Servo wird bei Verbindungsabbruch nach 3 s stromlos."
-      : "Stromlos. Nur im Manuell-Modus bedienbar.";
+      ? "Servo wird bei Verbindungsabbruch nach 3 s ohne Signal geschaltet."
+      : "Ohne Signal. Nur im Manuell-Modus bedienbar.";
   }
 
   function updateTelemetry(d) {
@@ -89,7 +89,7 @@
     }
 
     if (typeof d.servo === "number" && d.servo >= 0) {
-      $("servoVal").textContent = d.servo + (d.servo_on ? "" : " (stromlos)");
+      $("servoVal").textContent = d.servo + (d.servo_on ? "" : " (kein Signal)");
       if (pendingAngle === null && document.activeElement !== $("servo")) {
         $("servo").value = d.servo;
       }

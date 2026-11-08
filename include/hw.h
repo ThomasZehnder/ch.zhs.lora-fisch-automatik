@@ -9,7 +9,7 @@ struct Telemetry {
   float tempWater = NAN;
 };
 
-// Hardware-Zugriff: Sensoren, Servo (inkl. MOSFET), LoRa
+// Hardware-Zugriff: Sensoren, Servo (PWM), LoRa
 namespace hw {
 
 void initPins();
@@ -28,13 +28,13 @@ void setMode(Mode m);
 
 // Servo
 int  servoAngle();                  // letzter Winkel, -1 solange noch keiner gefahren wurde
-bool servoPoweredNow();             // true, solange das Servo bestromt ist
+bool servoPoweredNow();             // true, solange das PWM-Signal anliegt
 void servoRequest(int angle);       // nur im Manuell-Modus wirksam
-void servoScheduleOff(uint32_t ms); // stromlos nach ms
+void servoScheduleOff(uint32_t ms); // PWM-Signal aus nach ms
 void servoUpdate();                 // in loop() aufrufen
 void servoSequence();               // Auto-Sequenz 0 -> 90 -> 0 (blockierend)
 void jigStart();                    // Jigging-Zyklus (4 Phasen, nicht blockierend, nur Manuell)
-void servoJiggingAwake();           // Deep-Sleep-Variante: Phasen 1–3 blockierend, danach Servo stromlos
+void servoJiggingAwake();           // Deep-Sleep-Variante: Phasen 1–3 blockierend, danach Servo ohne Signal
 void servoHub();                    // Ruhe-Phase: kurzer Hub um JIG_HUB_DEG und zurück
 bool jigActive();                   // true, solange der Jigging-Zyklus läuft
 

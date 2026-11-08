@@ -56,7 +56,7 @@ void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventT
     case WS_EVT_DISCONNECT:
       Serial.printf("WS-Client %u getrennt\n", client->id());
       if (ws.count() == 0) {
-        // Letzter Client weg: Manuell-Modus verlassen, Servo nach 3 s stromlos
+        // Letzter Client weg: Manuell-Modus verlassen, Servo nach 3 s ohne Signal
         hw::setMode(Mode::Auto);
       }
       break;

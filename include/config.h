@@ -8,7 +8,6 @@ constexpr uint8_t PIN_LED          = 22;  // blaue Onboard-LED (Active LOW, nur 
 constexpr uint8_t PIN_TILT         = 27;  // SW-520D, gegen GND, interner Pull-Up, LOW = geneigt
 constexpr uint8_t PIN_ONEWIRE      = 14;  // 2 × DS18B20 (Luft, Wasser)
 constexpr uint8_t PIN_SERVO_PWM    = 13;  // Modellservo
-constexpr uint8_t PIN_SERVO_POWER  = 12;  // Gate des P-Kanal-MOSFET
 constexpr uint8_t PIN_LORA_RX      = 16;  // ESP32 RX2 <- E220 TXD
 constexpr uint8_t PIN_LORA_TX      = 17;  // ESP32 TX2 -> E220 RXD
 constexpr uint8_t PIN_LORA_M0      = 4;
@@ -22,8 +21,8 @@ constexpr int      SERVO_MIN          = 0;
 constexpr int      SERVO_MAX          = 180;
 constexpr int      SERVO_PULSE_MIN_US = 500;
 constexpr int      SERVO_PULSE_MAX_US = 2500;
-constexpr uint32_t SERVO_SETTLE_MS    = 200;   // Vorlauf nach MOSFET-Einschalten
-constexpr uint32_t SERVO_OFF_DELAY_MS = 3000;  // Abschalten nach Verbindungsabbruch / Moduswechsel
+constexpr uint32_t SERVO_SETTLE_MS    = 200;   // Vorlauf nach dem Start des PWM-Signals
+constexpr uint32_t SERVO_OFF_DELAY_MS = 3000;  // PWM-Signal aus nach Verbindungsabbruch / Moduswechsel
 constexpr uint32_t SERVO_STEP_MS      = 500;   // Auto-Sequenz 0 -> 90 -> 0
 constexpr uint8_t  SERVO_LEDC_CH      = 0;     // LEDC-Kanal für PWM (Arduino-ESP32 2.x API)
 
@@ -37,8 +36,6 @@ constexpr uint32_t JIG_TREMBLE_MS    = 5000;  // Phase 3: Zittern zwischen 0° u
 constexpr int      JIG_TREMBLE_DEG   = 15;
 constexpr uint32_t JIG_TREMBLE_STEP_MS = 100;
 constexpr uint32_t JIG_PAUSE_MS      = 30000; // Phase 4: Todes-Pause, Servo steht still
-// P-Kanal-MOSFET am Pluspol: GPIO LOW schaltet das Servo ein
-constexpr uint8_t  SERVO_POWER_ON     = LOW;
 
 // ---------------------------------------------------------------
 // LoRa (E220)
