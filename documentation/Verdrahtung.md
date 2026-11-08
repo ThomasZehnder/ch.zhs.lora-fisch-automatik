@@ -13,7 +13,7 @@ Powerbank LiPo 10 000 mAh, 5-V-Ausgang (USB)
         │
         ├──► 5-V-Pad des Lolin32 Lite (VBUS / 5V)   [prüfen: Pad-Bezeichnung]
         │         │
-        │         └──► Servo (+5 V, über P-MOSFET geschaltet)
+        │         └──► Servo (+5 V, dauerhaft)
         │
         └──► GND (Sternpunkt)
 
@@ -21,7 +21,7 @@ Lade-Eingang: Powerbank über USB-C laden (nicht über den Lolin32-Lader).
 ```
 
 **Regeln:**
-- Die Powerbank hängt am 5-V-Pad. Der Servo wird über den P-MOSFET an GPIO 12 geschaltet und zieht seinen Strom aus derselben 5-V-Leitung.
+- Die Powerbank hängt am 5-V-Pad. Der Servo hängt dauerhaft an derselben 5-V-Leitung. Es gibt keinen Schalt-MOSFET. Ohne PWM-Signal zieht das Servo kaum Strom.
 - Kein Boost-Regler nötig. Keine NiMH-Zellen im Aufbau.
 - Der JST-Stecker des Lolin32 Lite bleibt frei. Er gehört zum Lithium-Lader des Boards, und die Powerbank wird nicht darüber angeschlossen.
 - Der Servo wird **nicht** über den 3.3-V-Regler des ESP32 versorgt (Stromspitzen beim Anfahren).
@@ -39,14 +39,11 @@ Ein gemeinsamer Sternpunkt für GND: Powerbank-Minus, Servo-GND, ESP32-GND, DS18
 
 | Anschluss | Verbindung |
 |---|---|
-| Servo +5 V | 5-V-Leitung über P-MOSFET (Source an 5 V, Drain am Servo) |
+| Servo +5 V | 5-V-Leitung (dauerhaft) |
 | Servo Signal | GPIO 13 (PWM, 50 Hz) |
 | Servo GND | Sternpunkt-GND |
-| MOSFET Gate | GPIO 12 über Widerstand 10 kΩ nach +5 V (Pull-Up) |
 
-**Logik:** GPIO 12 = LOW schaltet das Servo ein (P-Kanal). Im Code: `SERVO_POWER_ON = LOW`.
-
-**Hinweis:** GPIO 12 ist ein Strapping-Pin. Der Pull-Up gegen +5 V verhindert, dass der Pin beim Start den Flash-Spannungsmodus umschaltet. [prüfen beim ersten Start]
+**Logik:** Das Servo wird über das PWM-Signal angesteuert. Ohne Signal bleibt es ohne Ansteuerung.
 
 ---
 
@@ -101,7 +98,6 @@ Beide Sensoren am selben Bus:
 |---|---|---|---|
 | 2 | LoRa M1 | Ausgang | Strapping-Pin |
 | 4 | LoRa M0 | Ausgang | |
-| 12 | Servo-MOSFET | Ausgang | Strapping-Pin, Pull-Up gegen 5 V |
 | 13 | Servo PWM | Ausgang | |
 | 14 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ |
 | 15 | LoRa AUX | Eingang | Strapping-Pin |
