@@ -75,7 +75,7 @@ Kleine Binärpakete mit festem Kopf:
 - **Quittung:** Der Master bestätigt jeden Alarm. Ohne Quittung wiederholt der Slave.
 - **Offline:** Meldet sich ein Slave länger als `offlineAfterS` nicht, zeigt der Master „offline“ und alarmiert.
 
-Optional: einen kurzen Schlüssel oder HMAC anhängen, damit fremde Sender nicht einfach Alarme auslösen können. Das ist eine offene Entscheidung, siehe unten.
+Entschieden: Kein Schlüssel und kein HMAC. Die MAC im Paket dient als Erkennung, siehe Frage 7.
 
 ## Alarmierung
 
@@ -107,9 +107,14 @@ Optional: einen kurzen Schlüssel oder HMAC anhängen, damit fremde Sender nicht
 4. **Stromversorgung:** Netzteil oder Batterie bei den Slaves? --> Powerbank Lipo mit 10'000mAh
    → Entscheidung: Powerbank LiPo 10 000 mAh mit 5-V-Ausgang für die Slaves. Begründung: günstigste kompakte Lösung, 5 V vorhanden.
 5. **Reichweite und Umgebung:** Wie weit liegen Master und Slaves auseinander, und gibt es Hindernisse?
+   → Einsatzort: offenes Gelände auf einem zugefrorenen See, freie Sicht ohne Hindernisse.
+   → Ziel-Reichweite: 1 bis 2 km zwischen Master und Slave. Die Herstellerangaben des E220 gelten nur unter Idealbedingungen. Der Reichweitentest in Umsetzungsschritt 1 muss deshalb auf dem Eis erfolgen.
+   → Auslegung für 1 bis 2 km: Eine Antenne mit mehr Gewinn und eine erhöhte Montage (Master am Ufer oder in der Hütte) verbessern die Reichweite. Die Datenrate des E220 sollte auf den langsamen, robusten Modus gesetzt werden. Beides ist im Test zu prüfen.
+   → Hinweis Kälte: Eine LiPo-Powerbank verliert bei Frost deutlich an Kapazität und kann sich bei Kälte abschalten. Das betrifft die Slaves draussen (Einsatz bei Frost, siehe Projekt -10 °C). Das muss im Test bei Kälte geprüft werden.
 6. **Netzwerk:** Soll der Master einen eigenen Access Point aufspannen oder ins bestehende WLAN?
    → Projektstand: Die Slaves sind Stationen im Netz `zhs_22_wil`. Ein Fallback auf einen eigenen AP wäre neu und müsste mit der 30-s-Suche abgestimmt werden.
 7. **Sicherheit:** Reicht die MAC als Erkennung, oder soll ein Schlüssel dazukommen?
+   → Entscheidung: Die MAC als Erkennung reicht. Kein Schlüssel, kein HMAC.
 8. **JSON-Verteilung:** Einbetten beim Bauen (Änderung = neu flashen) oder Änderung über den Master (Slave bekommt die Nummer per LoRa zugewiesen)?
    → Projektstand: Der E220 kann eine Adresse und einen Kanal pro Modul haben. Das wäre eine Alternative zur MAC-Erkennung im Paket. Entscheidung offen.
 
