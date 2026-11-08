@@ -31,3 +31,22 @@ Verwende Code mit Vorsicht.
 
 • Aktion: Absolute Bewegungslosigkeit. Der Köder steht komplett still im Wasser.
 • Zweck: In über 80 % der Fälle beißen die Fische beim Eisfischen in der absoluten Ruhephase. Der Fisch hat Zeit, den Köder anzuvisieren und einzusaugen. Ist die Pause zu kurz, schwimmt der Fisch frustriert weg.
+
+---
+
+## Umsetzung im Projekt (Stand Code)
+
+Dieser Abschnitt beschreibt, wie der Ablauf aktuell im Code umgesetzt ist. Die Werte stehen in `include/config.h` und können dort angepasst werden.
+
+| Phase | Umsetzung | Dauer |
+|---|---|---|
+| 1 Sprung | Servo fährt schnell von 0° auf `JIG_ANGLE_UP` (aktuell 120°) | 1 s |
+| 2 Absinken | Zehn gleiche Schritte von `JIG_ANGLE_UP` auf 0° | 2 s, je Schritt 200 ms |
+| 3 Zittern | Wechsel zwischen 0° und `JIG_TREMBLE_DEG` (aktuell 15°) im 100-ms-Takt | 5 s |
+| 4 Ruhe | Im WLAN-Betrieb sofort stromlos. Im Deep-Sleep drei kurze Hübe um 5° im 10-s-Takt, zwischen den Hüben stromlos | 30 s |
+
+**Abweichungen vom Konzept:**
+- **Gesamtdauer:** Im Deep-Sleep dauert ein Durchlauf (Wachphase ca. 8 s plus Ruhe-Hübe) etwa 50 s, nicht 20 bis 30 s. Der Ablauf wiederholt sich dauerhaft.
+- **Ruhe im Deep-Sleep:** Die Pause ist kein reiner Stillstand, sondern drei kurze Hübe um 5°. Grund: Eine Powerbank als Versorgung kann bei völliger Ruhe abschalten.
+- **Ruhe im WLAN-Betrieb:** Keine Pause, der Button kann direkt nach dem Zyklus erneut ausgelöst werden.
+- **Winkel:** Der Sprung ist mit 120° größer als im Konzept mit 60°. Das ist eine bewusste Anpassung im Code.

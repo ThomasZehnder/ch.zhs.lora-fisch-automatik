@@ -6,7 +6,6 @@
 // ---------------------------------------------------------------
 constexpr uint8_t PIN_LED          = 22;  // blaue Onboard-LED (Active LOW, nur Info)
 constexpr uint8_t PIN_TILT         = 27;  // SW-520D, gegen GND, interner Pull-Up, LOW = geneigt
-constexpr uint8_t PIN_BATT         = 34;  // Batteriespannung über Teiler 100k/100k
 constexpr uint8_t PIN_ONEWIRE      = 14;  // 2 × DS18B20 (Luft, Wasser)
 constexpr uint8_t PIN_SERVO_PWM    = 13;  // Modellservo
 constexpr uint8_t PIN_SERVO_POWER  = 12;  // Gate des P-Kanal-MOSFET

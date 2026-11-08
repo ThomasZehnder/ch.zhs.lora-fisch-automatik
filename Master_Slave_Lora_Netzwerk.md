@@ -18,8 +18,8 @@ Das Projekt ist bereits eine Slave-Station. Die folgenden Punkte stammen aus dem
 - **Hardware:** ESP32 Lolin32 Lite, Ebyte E220-900T22D (868 MHz, UART, Steuerpins M0 = GPIO 4, M1 = GPIO 2, AUX = GPIO 15, Serial2 an GPIO 16/17).
 - **Sensorik:** Neigungsschalter SW-520D an GPIO 27 (Schalter, kein Winkelsensor), zwei DS18B20 (Luft und Wasser) am Bus an GPIO 14. Keine Spannungsmessung, siehe Abschnitt „Spannungsmessung entfernt“.
 - **Versorgung (Entscheidung):** Powerbank LiPo 10 000 mAh mit 5-V-Ausgang, direkt an den 5V-Pin des Lolin32 Lite. Kein Boost nötig. Begründung: günstigste kompakte Lösung. Der bisherige Einzelbetrieb mit 4 × NiMH und Boost (`PLAN.md`) ist damit für die Slaves ersetzt.
-- **Betrieb:** Deep-Sleep. Der Timer weckt alle 30 s für einen Jigging-Zyklus mit anschliessender LoRa-Sendung (ca. alle 38 s). Eine Neigung löst sofort eine LoRa-Sendung aus.
-- **Aktuelles LoRa-Paket:** Klartext im Format `T:<Luft>,<Wasser>,V:<Spannung>,E:<Neigungszähler>`, ohne MAC, Nummer, Sequenz oder Quittung. Fehlende Temperaturen werden als -127 gesendet.
+- **Betrieb:** Deep-Sleep. Der Timer weckt alle 10 s. Jeder Zyklus beginnt mit dem Jigging-Ablauf (ca. 8 s wach) und einer LoRa-Sendung. Danach folgen drei Ruhe-Hübe um 5° im 10-s-Takt. Eine Neigung löst sofort eine LoRa-Sendung aus.
+- **Aktuelles LoRa-Paket:** Klartext im Format `T:<Luft>,<Wasser>,E:<Neigungszähler>`, ohne MAC, Nummer, Sequenz oder Quittung. Fehlende Temperaturen werden als -127 gesendet.
 - **WLAN:** Der Slave ist im Projekt eine Station am Netz `zhs_22_wil`, mit 30 s Suche nur nach dem Kaltstart. Ein eigener Access Point ist nicht vorgesehen. Das Webfrontend ist über `fischautomatik.local` erreichbar.
 - **Bekannte Lücke für das Netzwerk:** Während der WLAN-Wartung schläft der Slave nicht und sendet keinen Timer-Zyklus. Ohne Anpassung würde der Master ihn nach `offlineAfterS` als offline melden, obwohl er läuft. Entweder die Wartung im Master als Status berücksichtigen oder im Wartungsmodus periodisch senden.
 
@@ -68,7 +68,7 @@ Kleine Binärpakete mit festem Kopf:
 | Sequenz | 2 Bytes | Zählt pro Slave hoch, erkennt verlorene Pakete |
 | Nutzdaten | variabel | Messwerte bzw. Alarmgrund |
 
-- **Telemetrie:** alle 30 s (aus der JSON). Enthält Neigung und Status, keine Spannung. Im Projekt: derzeit ca. alle 38 s über den Timer-Zyklus.
+- **Telemetrie:** alle 30 s (aus der JSON). Enthält Neigung und Status, keine Spannung. Im Projekt: derzeit ca. alle 50 s, je ein Senden pro Jigging-Ablauf (Wachphase ca. 8 s plus drei Ruhe-Hübe im 10-s-Takt).
 
 - **Alarm:** wird sofort gesendet und bis zur Quittung durch den Master wiederholt (z. B. alle 2 s, maximal 5 Mal).
 - **Quittung:** Der Master bestätigt jeden Alarm. Ohne Quittung wiederholt der Slave.
@@ -110,7 +110,7 @@ Der Slave misst keine Spannung mehr, und der Master löst keinen Spannungsalarm 
 - Die Telemetrie überträgt keine Spannung mehr.
 - Das Frontend zeigt keine Spannung mehr.
 
-**Offen im Projekt-Code:** Die aktuelle Firmware misst die Batteriespannung über GPIO 34 und sendet sie im Paket als `V:`. Diese Messung ist mit der Powerbank nicht mehr sinnvoll. Die Entfernung aus dem Code ist noch nicht umgesetzt.
+**Umgesetzt im Projekt-Code:** Die Firmware misst keine Spannung mehr und sendet kein `V:` im Paket.
 
 ## Offene Fragen
 

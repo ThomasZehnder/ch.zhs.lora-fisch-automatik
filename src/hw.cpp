@@ -198,11 +198,6 @@ bool tiltLow() {
 }
 
 void readTelemetry(Telemetry& t) {
-  // Batterie: 8 Messungen mitteln, Teiler 1:2
-  uint32_t sum = 0;
-  for (int i = 0; i < 8; i++) sum += analogReadMilliVolts(PIN_BATT);
-  t.vbat = (sum / 8.0f) / 1000.0f * 2.0f;
-
   sensors.requestTemperatures();
   int count = sensors.getDeviceCount();
 

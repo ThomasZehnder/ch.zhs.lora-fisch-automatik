@@ -30,7 +30,7 @@ PlatformIO-Projekt für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino).
 
 ### Modus und Servo
 
-- **Auto:** Alle 30 Sekunden läuft der Jigging-Zyklus in verkürzter Form: Sprung, Absinken und Zittern dauern zusammen etwa 8 Sekunden, danach werden die Messwerte per LoRa gesendet. Anschliessend steht der Servo 30 Sekunden still und stromlos im Energiesparmodus. Eine Neigung bewegt den Servo nicht, sie sendet nur die Messwerte.
+- **Auto:** Alle 10 Sekunden wacht das Gerät auf. Der Zyklus beginnt mit Sprung, Absinken und Zittern (zusammen etwa 8 Sekunden), danach werden die Messwerte per LoRa gesendet. Anschliessend folgen drei kurze Hübe des Servos um 5 Grad, jeweils im 10-Sekunden-Takt. Danach beginnt der nächste Zyklus. Eine Neigung bewegt den Servo nicht, sie sendet nur die Messwerte.
 - **Manuell:** Der Slider bewegt das Servo im Bereich 0 bis 180 Grad. Der automatische 30-Sekunden-Ablauf läuft in diesem Modus nicht, weil das Gerät dann wach bleibt.
 - Eine Neigung sendet auch im Manuell-Modus die Messwerte per LoRa. Der Servo bewegt sich dabei nicht.
 - Im Manuell-Modus lässt sich mit **Servo-Zyklus starten** eine Bewegung auslösen: einmal von 0 über 90 Grad zurück auf 0 Grad.
@@ -45,7 +45,6 @@ PlatformIO-Projekt für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino).
 
 ### Anzeige
 
-- **Batterie:** Spannung in Volt mit Balken. Der Balken ist bei etwa 4.0 V leer und bei 5.8 V voll.
 - **Temperaturen:** Lufttemperatur und Wassertemperatur in Grad Celsius.
 - **Signale:** Anzahl der Neigungs-Ereignisse, Zeit seit dem letzten Ereignis und Ergebnis des letzten LoRa-Sendevorgangs.
 - **Darstellung:** Der Button oben rechts wechselt zwischen **Auto** (folgt dem Gerät), **Hell** und **Dunkel**. Die Auswahl merkt sich der Browser.

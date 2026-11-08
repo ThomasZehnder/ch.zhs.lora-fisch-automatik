@@ -70,11 +70,6 @@
   }
 
   function updateTelemetry(d) {
-    $("vbat").textContent = fmt(d.vbat, 2);
-    const pct = typeof d.vbat === "number"
-      ? Math.max(0, Math.min(100, ((d.vbat - 4.0) / (5.8 - 4.0)) * 100))
-      : 0;
-    $("vbatBar").style.width = pct + "%";
 
     $("tempAir").textContent = fmt(d.temp_air);
     $("tempWater").textContent = fmt(d.temp_water);

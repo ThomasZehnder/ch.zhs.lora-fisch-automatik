@@ -53,10 +53,9 @@ void sendLoraReport() {
   hw::readTelemetry(tel);
 
   char msg[96];
-  snprintf(msg, sizeof(msg), "T:%.1f,%.1f,V:%.2f,E:%lu",
+  snprintf(msg, sizeof(msg), "T:%.1f,%.1f,E:%lu",
            isnan(tel.tempAir) ? -127.0f : tel.tempAir,
            isnan(tel.tempWater) ? -127.0f : tel.tempWater,
-           isnan(tel.vbat) ? 0.0f : tel.vbat,
            (unsigned long)rtcTiltCount);
   bool ok = hw::loraSend(msg);
   strlcpy(loraStatus, ok ? "ok" : "fehler", sizeof(loraStatus));

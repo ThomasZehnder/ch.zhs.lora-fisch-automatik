@@ -1,6 +1,7 @@
 # Plan: Webfrontend mit WebSocket für Monitoring und Servo-Handsteuerung
 
 ## Umsetzungsstand
+- **Batteriespannung entfernt:** Die Firmware misst keine Spannung mehr. Das Frontend zeigt keine Batteriekachel. Begründung siehe `Master_Slave_Lora_Netzwerk.md`.
 - **Umgesetzt (Build erfolgreich, nicht geflasht):** WLAN-Station mit 30-s-Suche nach Kaltstart, Webfrontend (LittleFS, WebSocket `/ws`, mDNS `fischautomatik.local`), Telemetrie 1 Hz, Servo-Slider im Manuell-Modus mit 200-ms-Vorlauf und Abschaltung nach 3 s, Inaktivitäts-Timeout 5 min, Auto-Zyklus bei Neigungs-Aufwachen (LoRa, Servo-Sequenz 0→90→0).
 - **Dateien:** `src/main.cpp`, `src/hw.cpp`, `src/net.cpp`, `include/config.h`, `include/hw.h`, `include/net.h`, `data/index.html`, `data/style.css`, `data/app.js`.
 - **Noch offen vor dem Test am Gerät:**
@@ -12,7 +13,6 @@
 
 ## Ziel
 Ein einfaches Webfrontend auf dem ESP32 (Lolin32 Lite), das im Feld ohne Internet funktioniert. Es zeigt:
-- Batteriespannung (GPIO 34)
 - Signale: Neigungsschalter-Ereignisse (GPIO 27), letzter LoRa-Sendestatus, Lufttemperatur und Wassertemperatur (je ein DS18B20 am 1-Wire-Bus, GPIO 14)
 
 Es bietet einen Slider, um das Modellservo (GPIO 13, MOSFET an GPIO 12) im **Manuell-Modus** zu steuern.
@@ -22,10 +22,10 @@ Die Kommunikation läuft über WebSocket. Die Werte werden live aktualisiert, oh
 ---
 
 ## Rahmenbedingungen aus PLAN.md
-- **Stromverbrauch:** Das System schläft normalerweise im Deep-Sleep. WLAN ist im Schlafmodus aus. Das Webfrontend darf nur in einem **Wartungsfenster** aktiv sein, sonst wird die 36-h-Laufzeit gefährdet.
+- **Stromverbrauch:** Das System schläft normalerweise im Deep-Sleep. WLAN ist im Schlafmodus aus. Das Webfrontend darf nur in einem **Wartungsfenster** aktiv sein, damit das Gerät nicht unnötig Strom verbraucht.
 - **Netzwerk:** Der ESP32 loggt sich als Station in das bestehende WLAN `zhs_22_wil` ein. SSID und Passwort kommen aus `include/credentials.h` (nicht im Git, Vorlage: `include/credentials.example.h`).
 - **WLAN-Suche nur nach dem Booten:** Nach jedem Boot wird einmal nach `zhs_22_wil` gesucht (Timeout 30 s). Ist das Netz sichtbar, bleibt das Gerät wach und verbindet sich. Ist es nicht sichtbar, wird WLAN ausgeschaltet und der Deep-Sleep gestartet. Während der Wartung besteht kein Deep-Sleep.
-- **Pins bleiben unverändert:** Servo GPIO 13, MOSFET GPIO 12, Batterie GPIO 34, Neigung GPIO 27, DS18B20 GPIO 14, LoRa UART2 (16/17), M0/M1 (4/2), AUX (15).
+- **Pins bleiben unverändert:** Servo GPIO 13, MOSFET GPIO 12, Neigung GPIO 27, DS18B20 GPIO 14, LoRa UART2 (16/17), M0/M1 (4/2), AUX (15).
 
 ---
 
@@ -41,7 +41,7 @@ Die Kommunikation läuft über WebSocket. Die Werte werden live aktualisiert, oh
 [ESP32]
   ├─ Webserver (ESPAsyncWebServer)
   ├─ WebSocket-Handler
-  ├─ Telemetrie-Puffer (Spannung, Ereignisse, LoRa-Status)
+  ├─ Telemetrie-Puffer (Temperaturen, Ereignisse, LoRa-Status)
   ├─ Servo-Treiber (nur im Manuell-Modus aktiv)
   └─ Hauptlogik (Deep-Sleep-Zyklus aus PLAN.md)
 ```
@@ -70,14 +70,13 @@ Die Kommunikation läuft über WebSocket. Die Werte werden live aktualisiert, oh
 ---
 
 ## Phase 2: Telemetrie (Anzeige)
-1. **Spannung:** Messung GPIO 34 alle 5 s (Teiler 100k/100k, Umrechnung `Vbat = Vadc * 2`). Anzeige in V mit Balken (4.0 V leer bis 5.8 V voll).
-2. **Signale:**
+1. **Signale:**
    - Neigungsschalter: Zeitstempel des letzten Ereignisses und Zähler (seit Start des Wartungsfensters).
    - LoRa: Status des letzten Sendevorgangs (OK / Fehler / AUX-Timeout) und Zeitstempel.
    - Lufttemperatur und Wassertemperatur (je DS18B20). Die Sensoren werden über ihre fest hinterlegten 64-Bit-Adressen angesprochen, nicht über die Reihenfolge am Bus. Die Adressen werden einmalig ermittelt und in der Konfiguration abgelegt.
 3. **Nachrichtenformat Server → Browser** (1 Hz oder bei Ereignis):
    ```json
-   {"type":"telemetry","vbat":4.92,"temp_air":8.5,"temp_water":6.1,"tilt_count":3,"tilt_last_s":42,"lora":"ok","mode":"manual","servo":90}
+   {"type":"telemetry","temp_air":8.5,"temp_water":6.1,"tilt_count":3,"tilt_last_s":42,"lora":"ok","mode":"manual","servo":90}
    (`tilt_last_s` = Sekunden seit dem letzten Ereignis in dieser Wartung, -1 wenn keines; `servo` = -1 wenn stromlos)
    ```
 4. Frontend: Werte mit Zeitstempel "vor X s" aktualisieren, Verbindungsstatus anzeigen (verbunden / getrennt, automatische Wiederverbindung).
@@ -113,7 +112,7 @@ Das WLAN darf nicht dauerhaft laufen. Vorschlag für den Start:
   4. **Netz nicht sichtbar (30 s):** `WiFi.mode(WIFI_OFF)`, weiter mit dem normalen Deep-Sleep-Zyklus aus PLAN.md.
 - **Kein WLAN-Suche bei jedem Aufwachen:** Nur nach dem Booten. Weckt ein Neigungs-Ereignis das Gerät aus dem Deep-Sleep, wird kein WLAN gesucht.
 - **Inaktivität:** Ohne Client-Aktivität über den Timeout (Vorschlag: 5 min) WLAN aus und zurück in den Deep-Sleep.
-- **Messung:** Stromverbrauch im Wartungsmodus und während der 30-s-Suche messen und in die Strombilanz (36-h-Ziel) aufnehmen.
+- **Messung:** Stromverbrauch im Wartungsmodus und während der 30-s-Suche messen und in die Strombilanz der Powerbank aufnehmen.
 
 **Abnahme:** Netz nicht sichtbar → nach 30 s WLAN aus und Deep-Sleep. Netz sichtbar → Verbindung und Webfrontend funktionieren, kein Deep-Sleep, nach Inaktivität wieder Deep-Sleep. Neigungs-Aufwachen löst keine WLAN-Suche aus.
 

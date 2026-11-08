@@ -161,7 +161,6 @@ void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const 
   JsonDocument doc;
   doc["type"] = "telemetry";
   // NaN wird von ArduinoJson als null serialisiert
-  doc["vbat"] = (double)t.vbat;
   doc["temp_air"] = (double)t.tempAir;
   doc["temp_water"] = (double)t.tempWater;
   doc["tilt_count"] = tiltCount;

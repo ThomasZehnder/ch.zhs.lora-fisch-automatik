@@ -5,7 +5,6 @@
 enum class Mode : uint8_t { Auto, Manual };
 
 struct Telemetry {
-  float vbat = NAN;
   float tempAir = NAN;
   float tempWater = NAN;
 };
@@ -20,7 +19,7 @@ void shutdownForSleep();  // Servo aus, LoRa schlafen, LED aus
 // Neigungsschalter
 bool tiltLow();
 
-// Batterie und Temperaturen (DS18B20-Wandlung blockiert ca. 750 ms)
+// Temperaturen (DS18B20-Wandlung blockiert ca. 750 ms)
 void readTelemetry(Telemetry& t);
 
 // Modus (Auto = Servo gesperrt, Manuell = Slider aktiv)
