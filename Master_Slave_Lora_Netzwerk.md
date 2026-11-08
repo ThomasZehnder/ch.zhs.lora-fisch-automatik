@@ -17,7 +17,7 @@ Das Projekt ist bereits eine Slave-Station. Die folgenden Punkte stammen aus dem
 
 - **Hardware:** ESP32 Lolin32 Lite, Ebyte E220-900T22D (868 MHz, UART, Steuerpins M0 = GPIO 4, M1 = GPIO 2, AUX = GPIO 15, Serial2 an GPIO 16/17).
 - **Sensorik:** Neigungsschalter SW-520D an GPIO 27 (Schalter, kein Winkelsensor), zwei DS18B20 (Luft und Wasser) am Bus an GPIO 14, Batteriemessung über Teiler an GPIO 34.
-- **Versorgung:** 4 × NiMH (1.2 V, 3000 mAh), Boost auf 5 V. Zellspannung 4.0 bis 5.8 V, nicht eine Lipo-Zelle.
+- **Versorgung (Entscheidung):** Powerbank LiPo 10 000 mAh mit 5-V-Ausgang, direkt an den 5V-Pin des Lolin32 Lite. Kein Boost nötig. Begründung: günstigste kompakte Lösung. Der bisherige Einzelbetrieb mit 4 × NiMH und Boost (`PLAN.md`) ist damit für die Slaves ersetzt.
 - **Betrieb:** Deep-Sleep. Der Timer weckt alle 30 s für einen Jigging-Zyklus mit anschliessender LoRa-Sendung (ca. alle 38 s). Eine Neigung löst sofort eine LoRa-Sendung aus.
 - **Aktuelles LoRa-Paket:** Klartext im Format `T:<Luft>,<Wasser>,V:<Spannung>,E:<Neigungszähler>`, ohne MAC, Nummer, Sequenz oder Quittung. Fehlende Temperaturen werden als -127 gesendet.
 - **WLAN:** Der Slave ist im Projekt eine Station am Netz `zhs_22_wil`, mit 30 s Suche nur nach dem Kaltstart. Ein eigener Access Point ist nicht vorgesehen. Das Webfrontend ist über `fischautomatik.local` erreichbar.
@@ -94,7 +94,7 @@ Optional: einen kurzen Schlüssel oder HMAC anhängen, damit fremde Sender nicht
 
 - Misst Spannung (Spannungsteiler auf ADC) und Neigung (Sensor oder Schalter).
 - Sendet Telemetrie und Alarme über LoRa.
-- Schlafmodus nur, wenn die Versorgung das verlangt. Das ist noch offen.
+- Schlafmodus: Mit der Powerbank ist der Deep-Sleep nur sinnvoll, wenn die Powerbank bei dem sehr kleinen Strom nicht selbst abschaltet. Viele Powerbanks tun das bei wenigen Milliampere, je nach Modell. Das muss am Slave gemessen werden, bevor die Schlafphasen festgelegt werden.
 
 ## Offene Fragen
 
@@ -103,9 +103,9 @@ Optional: einen kurzen Schlüssel oder HMAC anhängen, damit fremde Sender nicht
 2. **Neigungssensor:** Schalter (ja/nein) oder Messsensor (Winkel)? Welcher Typ?
    → Projektstand: Schalter SW-520D (ja), kein Winkel.
 3. **Spannung:** Welche Spannung wird gemessen, und welcher Wert gilt als kritisch? Der Wert 210 V in der JSON ist nur ein Platzhalter.
-   → Projektstand: Akkuspannung in Volt, 4 × NiMH. Leer etwa 4.0 V, voll etwa 5.8 V. Der Platzhalter sollte auf einen Wert um 4.4 V gesetzt werden (darunter fällt der 3.3-V-Regler aus). Diesen Wert bitte bestätigen.
+   → Projektstand: Die bisherige Messung (Teiler an GPIO 34) galt für 4 × NiMH mit 4.0 bis 5.8 V. Mit der Powerbank misst der Slave die 5-V-Ausgangsspannung. Diese fällt erst kurz vor dem Ende ab und zeigt den Ladezustand nur grob. Messstelle und Grenzwert sind offen, der Platzhalter 210 V muss ersetzt werden.
 4. **Stromversorgung:** Netzteil oder Batterie bei den Slaves? --> Powerbank Lipo mit 10'000mAh
-   → Projektstand: Slaves haben 4 × NiMH 1.2 V, 3000 mAh, nicht eine Powerbank. Bitte klären, ob die Powerbank für den Master gedacht ist.
+   → Entscheidung: Powerbank LiPo 10 000 mAh mit 5-V-Ausgang für die Slaves. Begründung: günstigste kompakte Lösung, 5 V vorhanden.
 5. **Reichweite und Umgebung:** Wie weit liegen Master und Slaves auseinander, und gibt es Hindernisse?
 6. **Netzwerk:** Soll der Master einen eigenen Access Point aufspannen oder ins bestehende WLAN?
    → Projektstand: Die Slaves sind Stationen im Netz `zhs_22_wil`. Ein Fallback auf einen eigenen AP wäre neu und müsste mit der 30-s-Suche abgestimmt werden.
@@ -115,7 +115,7 @@ Optional: einen kurzen Schlüssel oder HMAC anhängen, damit fremde Sender nicht
 
 ## Umsetzungsschritte
 
-1. Hardware festlegen und LoRa-Verbindung zwischen zwei Boards testen (Reichweite, Paketverlust).
+1. Hardware festlegen und LoRa-Verbindung zwischen zwei Boards testen (Reichweite, Paketverlust). Dabei den Auto-Off der Powerbank bei Slave-Strom im Deep-Sleep prüfen.
 2. Paketformat und Zuordnungs-JSON festlegen (Schritt 1 nach Antworten auf die offenen Fragen).
 3. Slave-Firmware: Messung, Telemetrie, Alarm mit Quittung.
 4. Master-Firmware: Empfang, Prüfung über MAC, Speicherung des letzten Stands, offline-Erkennung.
