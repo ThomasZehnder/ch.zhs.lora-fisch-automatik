@@ -3,6 +3,7 @@
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include "config.h"
+#include "params.h"
 
 namespace {
 
@@ -27,8 +28,9 @@ bool addrSet(const uint8_t* a) {
 }
 
 void servoWriteAngle(int angle) {
-  int us = SERVO_PULSE_MIN_US + (angle - SERVO_MIN) * (SERVO_PULSE_MAX_US - SERVO_PULSE_MIN_US) /
-                                   (SERVO_MAX - SERVO_MIN);
+  const Params& P = params::get();
+  int us = P.pulseMinUs + (angle - SERVO_MIN) * (P.pulseMaxUs - P.pulseMinUs) /
+                              (SERVO_MAX - SERVO_MIN);
   // 50 Hz, 16 Bit: Periodendauer 20000 us
   uint32_t duty = (uint32_t)us * 65535UL / 20000UL;
   ledcWrite(SERVO_LEDC_CH, duty);
@@ -67,53 +69,56 @@ void jigSetPhase(JigPhase p) {
   jigPhaseStart = millis();
   jigLastToggle = millis();
   jigDropK = 0;
+  const Params& P = params::get();
   switch (p) {
     case JigPhase::Settle:  Serial.println("Jigging: Start (Vorlauf)"); break;
-    case JigPhase::Up:      Serial.printf("Jigging Phase 1: Sprung auf %d° (%lu ms)\n", JIG_ANGLE_UP, (unsigned long)JIG_UP_MS); break;
-    case JigPhase::Drop:    Serial.printf("Jigging Phase 2: Absinken auf %d° (%lu ms)\n", SERVO_MIN, (unsigned long)JIG_DROP_MS); break;
-    case JigPhase::Tremble: Serial.printf("Jigging Phase 3: Zittern 0-%d° (%lu ms)\n", JIG_TREMBLE_DEG, (unsigned long)JIG_TREMBLE_MS); break;
+    case JigPhase::Up:      Serial.printf("Jigging Phase 1: Sprung auf %d° (%ld ms)\n", (int)P.jigAngleUp, (long)P.jigUpMs); break;
+    case JigPhase::Drop:    Serial.printf("Jigging Phase 2: Absinken auf %d° (%ld ms)\n", SERVO_MIN, (long)P.jigDropMs); break;
+    case JigPhase::Tremble: Serial.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs); break;
     case JigPhase::Idle:    break;
   }
 }
 
 void jigStep() {
+  const Params& P = params::get();
   uint32_t el = millis() - jigPhaseStart;
   switch (jigPhase) {
     case JigPhase::Settle:
       if (el >= SERVO_SETTLE_MS) {
         servoWriteAngle(SERVO_MIN);
-        servoWriteAngle(JIG_ANGLE_UP);  // Phase 1: sehr schnell nach oben
+        servoWriteAngle(P.jigAngleUp);  // Phase 1: sehr schnell nach oben
         jigSetPhase(JigPhase::Up);
       }
       break;
     case JigPhase::Up:
-      if (el >= JIG_UP_MS) {
+      if (el >= (uint32_t)P.jigUpMs) {
         jigSetPhase(JigPhase::Drop);    // Phase 2 startet oben und fährt in Schritten auf 0°
       }
       break;
     case JigPhase::Drop: {
-      uint32_t k = el / JIG_DROP_STEP_MS;  // Schritt 0..10
+      uint32_t stepMs = (uint32_t)P.jigDropMs / JIG_DROP_STEPS;
+      uint32_t k = el / stepMs;  // Schritt 0..JIG_DROP_STEPS
       if (k >= JIG_DROP_STEPS) {
         jigToggle = false;
         servoWriteAngle(SERVO_MIN);
         jigSetPhase(JigPhase::Tremble);
       } else if (k != jigDropK) {
         jigDropK = k;
-        // 90° in 10 Schritten auf 0°: je Schritt 9°
-        servoWriteAngle(JIG_ANGLE_UP * (int)(JIG_DROP_STEPS - k) / (int)JIG_DROP_STEPS);
+        // Gleichmässig in JIG_DROP_STEPS Schritten von oben auf 0°
+        servoWriteAngle(P.jigAngleUp * (int)(JIG_DROP_STEPS - k) / (int)JIG_DROP_STEPS);
       }
       break;
     }
     case JigPhase::Tremble:
-      if (el >= JIG_TREMBLE_MS) {    // Phase 3 beendet: Phase 4 sofort, Servo ohne Signal
+      if (el >= (uint32_t)P.jigTrembleMs) {    // Phase 3 beendet: Phase 4 sofort, Servo ohne Signal
         servoWriteAngle(SERVO_MIN);
         Serial.println("Jigging Phase 4: Servo ohne Signal");
         jigPhase = JigPhase::Idle;
         servoPowerOff();
         Serial.println("Jigging: Zyklus beendet");
-      } else if (millis() - jigLastToggle >= JIG_TREMBLE_STEP_MS) {
+      } else if (millis() - jigLastToggle >= (uint32_t)P.jigTrembleStepMs) {
         jigToggle = !jigToggle;
-        servoWriteAngle(jigToggle ? JIG_TREMBLE_DEG : SERVO_MIN);
+        servoWriteAngle(jigToggle ? P.jigTrembleDeg : SERVO_MIN);
         jigLastToggle = millis();
       }
       break;
@@ -278,27 +283,29 @@ void jigStart() {
 }
 
 void servoJiggingAwake() {
+  const Params& P = params::get();
   Serial.println("Jigging (Timer): Start");
   servoPowerOn();
   delay(SERVO_SETTLE_MS);
 
-  Serial.printf("Jigging Phase 1: Sprung auf %d° (%lu ms)\n", JIG_ANGLE_UP, (unsigned long)JIG_UP_MS);
-  servoWriteAngle(JIG_ANGLE_UP);
-  delay(JIG_UP_MS);
+  Serial.printf("Jigging Phase 1: Sprung auf %d° (%ld ms)\n", (int)P.jigAngleUp, (long)P.jigUpMs);
+  servoWriteAngle(P.jigAngleUp);
+  delay(P.jigUpMs);
 
-  Serial.printf("Jigging Phase 2: Absinken auf %d° (%lu ms)\n", SERVO_MIN, (unsigned long)JIG_DROP_MS);
+  Serial.printf("Jigging Phase 2: Absinken auf %d° (%ld ms)\n", SERVO_MIN, (long)P.jigDropMs);
+  uint32_t stepMs = (uint32_t)P.jigDropMs / JIG_DROP_STEPS;
   for (uint32_t k = 1; k <= JIG_DROP_STEPS; k++) {
-    servoWriteAngle(JIG_ANGLE_UP * (int)(JIG_DROP_STEPS - k) / (int)JIG_DROP_STEPS);
-    delay(JIG_DROP_STEP_MS);
+    servoWriteAngle(P.jigAngleUp * (int)(JIG_DROP_STEPS - k) / (int)JIG_DROP_STEPS);
+    delay(stepMs);
   }
 
-  Serial.printf("Jigging Phase 3: Zittern 0-%d° (%lu ms)\n", JIG_TREMBLE_DEG, (unsigned long)JIG_TREMBLE_MS);
+  Serial.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs);
   uint32_t t0 = millis();
   bool up = false;
-  while (millis() - t0 < JIG_TREMBLE_MS) {
+  while (millis() - t0 < (uint32_t)P.jigTrembleMs) {
     up = !up;
-    servoWriteAngle(up ? JIG_TREMBLE_DEG : SERVO_MIN);
-    delay(JIG_TREMBLE_STEP_MS);
+    servoWriteAngle(up ? P.jigTrembleDeg : SERVO_MIN);
+    delay(P.jigTrembleStepMs);
   }
   servoWriteAngle(SERVO_MIN);
 
@@ -306,13 +313,13 @@ void servoJiggingAwake() {
   servoPowerOff();
 }
 
-// Kurzer Hub um JIG_HUB_DEG und zurück, danach ohne Signal (Ruhe-Phase)
+// Kurzer Hub um hub_deg und zurück, danach ohne Signal (Ruhe-Phase)
 void servoHub() {
   servoPowerOn();
   delay(SERVO_SETTLE_MS);
   servoWriteAngle(SERVO_MIN);
   delay(JIG_HUB_MOVE_MS);
-  servoWriteAngle(JIG_HUB_DEG);
+  servoWriteAngle(params::get().hubDeg);
   delay(JIG_HUB_MOVE_MS);
   servoWriteAngle(SERVO_MIN);
   delay(JIG_HUB_MOVE_MS);

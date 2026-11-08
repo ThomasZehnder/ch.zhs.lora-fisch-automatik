@@ -5,6 +5,7 @@
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
 #include "config.h"
+#include "params.h"
 
 namespace {
 
@@ -42,6 +43,16 @@ void onCommand(uint8_t* data, size_t len) {
       Serial.printf("Servo-Befehl vom UI: %d°\n", angle);
       hw::servoRequest(angle);
     }
+  } else if (strcmp(type, "params_get") == 0) {
+    ws.textAll(params::toJson(true));
+  } else if (strcmp(type, "params_set") == 0) {
+    Serial.println("Parameter vom UI gespeichert");
+    bool ok = params::update(doc["values"].as<JsonObjectConst>());
+    ws.textAll(params::toJson(ok));
+  } else if (strcmp(type, "params_reset") == 0) {
+    Serial.println("Parameter auf Werkseinstellung zurückgesetzt");
+    bool ok = params::resetDefaults();
+    ws.textAll(params::toJson(ok));
   }
 }
 
@@ -101,8 +112,9 @@ bool connect(const char* ssid, const char* pass, uint32_t timeoutMs) {
 }
 
 bool begin() {
-  if (!LittleFS.begin(true)) {
-    Serial.println("LittleFS konnte nicht geladen werden");
+  // LittleFS ist bereits durch params::begin() gemountet
+  if (LittleFS.totalBytes() == 0) {
+    Serial.println("LittleFS nicht verfügbar");
     return false;
   }
   server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
@@ -173,7 +185,8 @@ void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const 
 
   // Restzeit bis zur automatischen Abschaltung (Inaktivität)
   uint32_t idle = idleMs();
-  doc["timeout_s"] = idle < WEB_INACTIVITY_MS ? (WEB_INACTIVITY_MS - idle) / 1000 : 0;
+  uint32_t limit = (uint32_t)params::get().webInactivityMs;
+  doc["timeout_s"] = idle < limit ? (limit - idle) / 1000 : 0;
 
   String out;
   serializeJson(doc, out);

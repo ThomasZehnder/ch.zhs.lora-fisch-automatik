@@ -5,10 +5,11 @@
 #include "credentials.h"
 #include "hw.h"
 #include "net.h"
+#include "params.h"
 
 // Bleibt über Deep-Sleep erhalten
 RTC_DATA_ATTR uint32_t rtcTiltCount = 0;
-// Position im Deep-Sleep-Zyklus: 0 = Jigging, 1..JIG_HUB_COUNT = Ruhe-Hübe
+// Position im Deep-Sleep-Zyklus: 0 = Jigging, 1..hubCount() = Ruhe-Hübe
 RTC_DATA_ATTR uint8_t rtcRestStep = 0;
 
 namespace {
@@ -40,7 +41,7 @@ void waitTiltReleased() {
   waitTiltReleased();
 
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_TILT, 0);  // wecken bei LOW
-  esp_sleep_enable_timer_wakeup(AUTO_INTERVAL_US);        // wecken nach 1 min
+  esp_sleep_enable_timer_wakeup((uint64_t)params::get().hubIntervalMs * 1000ULL);  // wecken nach hub_interval_ms
   Serial.println("Deep-Sleep");
   Serial.flush();
   esp_deep_sleep_start();
@@ -68,6 +69,7 @@ void sendLoraReport() {
 
 void setup() {
   Serial.begin(115200);
+  params::begin();  // vor allen Modulen: Servo und Zeiten hängen davon ab
   hw::initPins();
   hw::initSensors();
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
@@ -75,16 +77,17 @@ void setup() {
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
     // Schritt 0: Jigging-Phasen 1–3, dann LoRa.
-    // Schritte 1 bis JIG_HUB_COUNT: Ruhe mit Hub alle 10 s.
+    // Schritte 1 bis hubCount(): Ruhe mit Hub alle hub_interval_ms.
+    uint8_t hubs = params::hubCount();
     if (rtcRestStep == 0) {
       Serial.println("Timer: Jigging-Zyklus");
       hw::servoJiggingAwake();
       sendLoraReport();
       rtcRestStep = 1;
     } else {
-      Serial.printf("Timer: Ruhe-Hub %u/%u\n", rtcRestStep, JIG_HUB_COUNT);
+      Serial.printf("Timer: Ruhe-Hub %u/%u\n", rtcRestStep, hubs);
       hw::servoHub();
-      rtcRestStep = (rtcRestStep >= JIG_HUB_COUNT) ? 0 : rtcRestStep + 1;
+      rtcRestStep = (rtcRestStep >= hubs) ? 0 : rtcRestStep + 1;
     }
     goSleep();
   }
@@ -126,7 +129,7 @@ void loop() {
   // Neigungs-Ereignis in der Wartung: zählen und Messwerte per LoRa senden.
   // Kein Servo-Zyklus (der läuft nur beim Timer).
   bool low = hw::tiltLow();
-  if (low && !tiltPrev && millis() - lastTiltMs > TILT_DEBOUNCE_MS) {
+  if (low && !tiltPrev && millis() - lastTiltMs > (uint32_t)params::get().tiltDebounceMs) {
     rtcTiltCount++;
     lastTiltMs = millis();
     haveTiltThisSession = true;
@@ -165,7 +168,7 @@ void loop() {
   }
 
   // Keine Bedienung über Timeout: zurück in den Deep-Sleep
-  if (net::idleMs() > WEB_INACTIVITY_MS) {
+  if (net::idleMs() > (uint32_t)params::get().webInactivityMs) {
     Serial.println("Inaktivität, Wartung beendet");
     goSleep();
   }

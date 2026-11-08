@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fischautomatik – Parameter</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Parameter</h1>
+    <div class="header-right">
+      <a class="nav-link" href="index.html">Übersicht</a>
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Jigging-Zyklus</h2>
+      <div class="param-grid" id="grpJig"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Ruhe-Phase</h2>
+      <div class="param-grid" id="grpRest"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Technik</h2>
+      <div class="param-grid" id="grpTech"></div>
+    </section>
+
+    <section class="panel">
+      <div class="actions">
+        <button id="save" class="btn-primary" type="button" disabled>Speichern</button>
+        <button id="reset" class="danger-btn" type="button" disabled>Auf Werkseinstellung zurücksetzen</button>
+      </div>
+      <p class="hint" id="status">Verbinde mit dem Gerät …</p>
+      <p class="hint">Änderungen wirken sofort und werden auf dem Gerät gespeichert. Werte ausserhalb des zulässigen Bereichs werden begrenzt.</p>
+    </section>
+  </main>
+
+  <script src="params.js"></script>
+</body>
+</html>
