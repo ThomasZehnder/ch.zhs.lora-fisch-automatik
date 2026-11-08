@@ -2,7 +2,20 @@
 
 ![Logo: Hecht unter dem Eis mit Angelrute](data/favicon.svg)
 
-PlatformIO-Projekt für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino).
+Das Repository enthält zwei PlatformIO-Projekte für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino):
+
+| Ordner | Projekt | Inhalt |
+|---|---|---|
+| `slave/` | Slave-Station | Sensoren, Servo, Neigung, LoRa-Sender, WLAN-Webfrontend |
+| `master/` | Master | LoRa-Empfänger (Grundgerüst), Webfrontend und Alarm folgen laut `Master_Slave_Lora_Netzwerk.md` |
+
+Jedes Projekt wird in seinem eigenen Ordner gebaut:
+
+```bash
+cd slave   && pio run -t upload    # bzw. master
+```
+
+Die WLAN-Zugangsdaten des Slaves stehen in `slave/include/credentials.h` (nicht im Git, Vorlage: `slave/include/credentials.example.h`).
 
 ![WEMOS LOLIN32 Lite](Documentation/WEMOS_LOLIN32_Lite_klein.png)
 
