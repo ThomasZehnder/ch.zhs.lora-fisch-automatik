@@ -55,8 +55,8 @@ constexpr uint32_t WEB_INACTIVITY_MS     = 300000;  // 5 min ohne Client -> Deep
 constexpr uint32_t TILT_DEBOUNCE_MS      = 50;
 // Ruhe-Phase: alle 10 s ein kurzer Hub um ca. 5° statt 30 s Stillstand
 constexpr uint32_t JIG_HUB_INTERVAL_MS = 10000;
-constexpr int      JIG_HUB_DEG         = 5;
-constexpr uint32_t JIG_HUB_MOVE_MS     = 200;   // Dauer je Richtung
+constexpr int      JIG_HUB_DEG         = 15;
+constexpr uint32_t JIG_HUB_MOVE_MS     = 500;   // Dauer je Richtung
 constexpr uint8_t  JIG_HUB_COUNT       = JIG_PAUSE_MS / JIG_HUB_INTERVAL_MS;  // 3 Hübe in 30 s
 
 constexpr uint64_t AUTO_INTERVAL_US      = JIG_HUB_INTERVAL_MS * 1000ULL;  // Timer-Aufwachen: alle 10 s
