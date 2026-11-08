@@ -9,28 +9,29 @@ Zur Einordnung: Das Foto in diesem Ordner zeigt die Platine von oben. Die Pin-Be
 ## 1. Stromversorgung
 
 ```
-4 × NiMH (1.2 V, 3000 mAh) in Serie  →  4.8 V nominal (4.0–5.8 V)
+Powerbank LiPo 10 000 mAh, 5-V-Ausgang (USB)
         │
-        ├──► Boost-Regler 5 V (Enable-Pin, geringer Ruhestrom)
+        ├──► 5-V-Pad des Lolin32 Lite (VBUS / 5V)   [prüfen: Pad-Bezeichnung]
         │         │
-        │         ├──► 5 V-Pad des Lolin32 Lite (VBUS / 5V)   [prüfen: Pad-Bezeichnung]
         │         └──► Servo (+5 V, über P-MOSFET geschaltet)
         │
-        └──► Spannungsteiler 100 kΩ / 100 kΩ → GPIO 34 (Batteriemessung)
+        └──► GND (Sternpunkt)
 
-Lade-Eingang: externes NiMH-Ladegerät (nicht über den Lolin32-Lader)
+Lade-Eingang: Powerbank über USB-C laden (nicht über den Lolin32-Lader).
 ```
 
 **Regeln:**
-- Die NiMh-Zellen gehen **nicht** an den JST-Stecker des Lolin32 Lite. Dieser gehört zum Lithium-Lader.
+- Die Powerbank hängt am 5-V-Pad. Der Servo wird über den P-MOSFET an GPIO 12 geschaltet und zieht seinen Strom aus derselben 5-V-Leitung.
+- Kein Boost-Regler nötig. Keine NiMH-Zellen im Aufbau.
+- Der JST-Stecker des Lolin32 Lite bleibt frei. Er gehört zum Lithium-Lader des Boards, und die Powerbank wird nicht darüber angeschlossen.
 - Der Servo wird **nicht** über den 3.3-V-Regler des ESP32 versorgt (Stromspitzen beim Anfahren).
-- Der Boost-Enable-Pin sitzt am Boost-Regler (nicht am Lolin32). Die Leitung geht zu GPIO 25 (Vorschlag). EN braucht einen Pull-Down (100 kΩ nach GND), damit der Boost im Deep-Sleep sicher aus ist.
+- **Auto-Off:** Viele Powerbanks schalten bei sehr kleinem Strom ab. Die Firmware hält den Strom durch kurze Servo-Hübe im 10-s-Takt über der Schwelle. Das Verhalten muss mit der konkreten Powerbank gemessen werden.
 
 ---
 
 ## 2. Masse (GND)
 
-Ein gemeinsamer Sternpunkt für GND: Akku-Minus, Boost-GND, Servo-GND, ESP32-GND, DS18B20-GND, E220-GND, Spannungsteiler-GND, Neigungsschalter-GND.
+Ein gemeinsamer Sternpunkt für GND: Powerbank-Minus, Servo-GND, ESP32-GND, DS18B20-GND, E220-GND, Neigungsschalter-GND.
 
 ---
 
@@ -38,7 +39,7 @@ Ein gemeinsamer Sternpunkt für GND: Akku-Minus, Boost-GND, Servo-GND, ESP32-GND
 
 | Anschluss | Verbindung |
 |---|---|
-| Servo +5 V | Boost-Ausgang über P-MOSFET (Source am Boost, Drain am Servo) |
+| Servo +5 V | 5-V-Leitung über P-MOSFET (Source an 5 V, Drain am Servo) |
 | Servo Signal | GPIO 13 (PWM, 50 Hz) |
 | Servo GND | Sternpunkt-GND |
 | MOSFET Gate | GPIO 12 über Widerstand 10 kΩ nach +5 V (Pull-Up) |
@@ -94,19 +95,7 @@ Beide Sensoren am selben Bus:
 
 ---
 
-## 7. Batteriemessung
-
-```
-Akku+ ──[ 100 kΩ ]──┬──[ 100 kΩ ]── GND
-                    │
-                  GPIO 34
-```
-
-Teilerverhältnis 1:2. Bei 5.8 V liegen am Pin ca. 2.9 V (ADC-Bereich bei 11 dB ca. 3.1 V). Umrechnung im Code: `Vbat = Vadc × 2`. GPIO 34 ist ein reiner Eingang, das ist für die Messung ausreichend.
-
----
-
-## 8. Übersicht Pin-Belegung
+## 7. Übersicht Pin-Belegung
 
 | GPIO | Funktion | Richtung | Hinweis |
 |---|---|---|---|
@@ -120,16 +109,14 @@ Teilerverhältnis 1:2. Bei 5.8 V liegen am Pin ca. 2.9 V (ADC-Bereich bei 11 dB 
 | 17 | LoRa TX (TX2) | Ausgang | |
 | 22 | Onboard-LED | Ausgang | Active LOW |
 | 27 | Neigungsschalter | Eingang | RTC, Pull-Up, weckt |
-| 34 | Batteriemessung | Eingang | Nur Eingang, Teiler 1:2 |
-| 25 | Boost-Enable (EN) | Ausgang | Vorschlag, Pull-Down 100 kΩ nach GND |
 
 ---
 
-## 9. Vor dem ersten Einschalten
+## 8. Vor dem ersten Einschalten
 
 1. Sichtprüfung auf Kurzschlüsse zwischen +5 V, 3.3 V und GND (Multimeter, Durchgang).
-2. Nur USB anschliessen, Boost noch ohne Akku: Servo darf nicht zucken, LoRa-LED-Verhalten prüfen.
-3. Erst danach Akku und Boost anschliessen, Stromaufnahme im Wartungsmodus messen.
+2. Nur USB anschliessen, Powerbank noch nicht aufstecken: Servo darf nicht zucken, LoRa-Verhalten prüfen.
+3. Danach Powerbank anschliessen und Auto-Off im Deep-Sleep prüfen (Strommessgerät, Dauer bis zur Abschaltung).
 4. DS18B20-Adressen auslesen und in `include/config.h` eintragen.
 
 ---
@@ -138,4 +125,6 @@ Teilerverhältnis 1:2. Bei 5.8 V liegen am Pin ca. 2.9 V (ADC-Bereich bei 11 dB 
 
 - Pad-Bezeichnung für 5 V am Lolin32 Lite [prüfen]
 - Versorgungsspannung E220 (3.3 V oder 5 V) [prüfen]
+- Auto-Off-Verhalten der gewählten Powerbank bei dem Strom im Deep-Sleep und den Hüben
+- Verhalten bei Frost (Kapazität und Abschaltung der LiPo-Powerbank)
 - Gehäuse und Wasserdichtigkeit der Sensoren und Steckverbindungen
