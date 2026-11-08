@@ -310,7 +310,20 @@ void servoJiggingAwake() {
   }
   servoWriteAngle(SERVO_MIN);
 
-  Serial.printf("Jigging Phase 4: Ruhe im Deep-Sleep (%lu ms), Servo stromlos\n", (unsigned long)JIG_PAUSE_MS);
+  Serial.println("Jigging Phase 4: Ruhe mit Hüben alle 10 s, Servo zwischen den Hüben stromlos");
+  servoPowerOff();
+}
+
+// Kurzer Hub um JIG_HUB_DEG und zurück, danach stromlos (Ruhe-Phase)
+void servoHub() {
+  servoPowerOn();
+  delay(SERVO_SETTLE_MS);
+  servoWriteAngle(SERVO_MIN);
+  delay(JIG_HUB_MOVE_MS);
+  servoWriteAngle(JIG_HUB_DEG);
+  delay(JIG_HUB_MOVE_MS);
+  servoWriteAngle(SERVO_MIN);
+  delay(JIG_HUB_MOVE_MS);
   servoPowerOff();
 }
 

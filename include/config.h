@@ -54,7 +54,13 @@ constexpr uint32_t LORA_TX_TIMEOUT  = 3000;
 constexpr uint32_t WIFI_SCAN_TIMEOUT_MS  = 30000;   // WLAN nur nach Kaltstart, 30 s
 constexpr uint32_t WEB_INACTIVITY_MS     = 300000;  // 5 min ohne Client -> Deep-Sleep
 constexpr uint32_t TILT_DEBOUNCE_MS      = 50;
-constexpr uint64_t AUTO_INTERVAL_US      = JIG_PAUSE_MS * 1000ULL;  // Timer-Aufwachen: alle 30 s (Ruhe-Phase des Jigging-Zyklus)
+// Ruhe-Phase: alle 10 s ein kurzer Hub um ca. 5° statt 30 s Stillstand
+constexpr uint32_t JIG_HUB_INTERVAL_MS = 10000;
+constexpr int      JIG_HUB_DEG         = 5;
+constexpr uint32_t JIG_HUB_MOVE_MS     = 200;   // Dauer je Richtung
+constexpr uint8_t  JIG_HUB_COUNT       = JIG_PAUSE_MS / JIG_HUB_INTERVAL_MS;  // 3 Hübe in 30 s
+
+constexpr uint64_t AUTO_INTERVAL_US      = JIG_HUB_INTERVAL_MS * 1000ULL;  // Timer-Aufwachen: alle 10 s
 constexpr uint32_t TELEMETRY_MS          = 1000;
 constexpr uint32_t SENSOR_MS             = 5000;
 constexpr char     MDNS_NAME[]           = "fischautomatik";

@@ -8,6 +8,8 @@
 
 // Bleibt über Deep-Sleep erhalten
 RTC_DATA_ATTR uint32_t rtcTiltCount = 0;
+// Position im Deep-Sleep-Zyklus: 0 = Jigging, 1..JIG_HUB_COUNT = Ruhe-Hübe
+RTC_DATA_ATTR uint8_t rtcRestStep = 0;
 
 namespace {
 
@@ -73,11 +75,18 @@ void setup() {
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
-    // Jigging-Zyklus im Deep-Sleep: Phasen 1–3 wach, dann LoRa,
-    // Phase 4 (Ruhe, 30 s) als Deep-Sleep bis zum nächsten Timer
-    Serial.println("Timer: Jigging-Zyklus");
-    hw::servoJiggingAwake();
-    sendLoraReport();
+    // Schritt 0: Jigging-Phasen 1–3, dann LoRa.
+    // Schritte 1 bis JIG_HUB_COUNT: Ruhe mit Hub alle 10 s.
+    if (rtcRestStep == 0) {
+      Serial.println("Timer: Jigging-Zyklus");
+      hw::servoJiggingAwake();
+      sendLoraReport();
+      rtcRestStep = 1;
+    } else {
+      Serial.printf("Timer: Ruhe-Hub %u/%u\n", rtcRestStep, JIG_HUB_COUNT);
+      hw::servoHub();
+      rtcRestStep = (rtcRestStep >= JIG_HUB_COUNT) ? 0 : rtcRestStep + 1;
+    }
     goSleep();
   }
 
