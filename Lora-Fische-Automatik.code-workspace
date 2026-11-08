@@ -1,8 +1,0 @@
-{
-  "folders": [
-    { "name": "Slave", "path": "slave" },
-    { "name": "Master", "path": "master" },
-    { "name": "Dokumentation", "path": "." }
-  ],
-  "settings": {}
-}
