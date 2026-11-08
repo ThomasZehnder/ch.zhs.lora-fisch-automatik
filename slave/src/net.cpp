@@ -117,7 +117,8 @@ bool begin() {
     Serial.println("LittleFS nicht verfügbar");
     return false;
   }
-  server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
+  // Webfrontend liegt in data/slave/ (auf LittleFS unter /slave/)
+  server.serveStatic("/", LittleFS, "/slave/").setDefaultFile("index.html");
   ws.onEvent(onEvent);
   server.addHandler(&ws);
   server.begin();
