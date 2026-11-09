@@ -1,25 +1,38 @@
 #include <Arduino.h>
 #include <esp_sleep.h>
+#include <esp_mac.h>
 #include <driver/rtc_io.h>
 #include "config.h"
 #include "credentials.h"
 #include "hw.h"
 #include "net.h"
 #include "params.h"
+#include "../../shared/protocol.h"
+#include "../../shared/devices.h"
 
 // Bleibt über Deep-Sleep erhalten
 RTC_DATA_ATTR uint32_t rtcTiltCount = 0;
 // Position im Deep-Sleep-Zyklus: 0 = Jigging, 1..hubCount() = Ruhe-Hübe
 RTC_DATA_ATTR uint8_t rtcRestStep = 0;
+// Sequenznummer der LoRa-Pakete, über Deep-Sleep erhalten
+RTC_DATA_ATTR uint16_t rtcSeq = 0;
 
 namespace {
+
+constexpr uint32_t ALARM_RETRY_MS = 2000;  // Wartezeit auf Quittung je Versuch
+constexpr uint8_t  ALARM_MAX_TRIES = 5;
 
 Telemetry tel;
 char loraStatus[12] = "-";
 
+uint8_t ownMac[6] = {0};
+uint8_t ownNumber = 0;  // 0 = MAC nicht in devices.json
+proto::Receiver loraRx;
+
 uint32_t lastSensorMs = 0;
 uint32_t lastTelemetryMs = 0;
 uint32_t lastTiltMs = 0;
+uint32_t lastLoraTeleMs = 0;
 bool haveTiltThisSession = false;
 bool tiltPrev = false;
 bool webActive = false;  // WLAN und Webfrontend laufen
@@ -48,21 +61,64 @@ void waitTiltReleased() {
   while (true) {}  // nie erreicht
 }
 
-// Messwerte per LoRa senden (ohne Servo)
-void sendLoraReport() {
+int16_t toTenth(float t) {
+  if (isnan(t)) return proto::TEMP_NONE;
+  return (int16_t)lroundf(t * 10.0f);
+}
+
+proto::Packet makePacket(uint8_t type, uint8_t flags) {
+  proto::Packet p{};
+  p.version = proto::VERSION;
+  p.type = type;
+  memcpy(p.mac, ownMac, 6);
+  p.number = ownNumber;
+  p.seq = ++rtcSeq;
+  p.tempAir = toTenth(tel.tempAir);
+  p.tempWater = toTenth(tel.tempWater);
+  p.tiltCount = rtcTiltCount;
+  p.flags = flags;
+  return p;
+}
+
+// Wartet auf die Quittung des Masters für genau diese Sequenz
+bool waitAck(uint16_t seq, uint32_t timeoutMs) {
+  uint32_t t0 = millis();
+  proto::Packet r;
+  while (millis() - t0 < timeoutMs) {
+    if (loraRx.poll(Serial2, r) && r.type == proto::ACK && r.number == ownNumber && r.seq == seq) {
+      return true;
+    }
+    delay(1);
+  }
+  return false;
+}
+
+// Telemetrie senden (ohne Quittung)
+void sendTelemetry() {
   hw::loraNormal();
   hw::readTelemetry(tel);
-
-  char msg[96];
-  snprintf(msg, sizeof(msg), "T:%.1f,%.1f,E:%lu",
-           isnan(tel.tempAir) ? -127.0f : tel.tempAir,
-           isnan(tel.tempWater) ? -127.0f : tel.tempWater,
-           (unsigned long)rtcTiltCount);
-  bool ok = hw::loraSend(msg);
+  proto::Packet p = makePacket(proto::TELE, 0);
+  bool ok = hw::loraSend(&p, sizeof(p));
   strlcpy(loraStatus, ok ? "ok" : "fehler", sizeof(loraStatus));
-  Serial.printf("LoRa: %s (%s)\n", loraStatus, msg);
-
+  Serial.printf("LoRa Telemetrie: %s (Seq %u, Nr %u)\n", loraStatus, p.seq, p.number);
   hw::loraSleep();
+  lastLoraTeleMs = millis();
+}
+
+// Neigungsalarm senden, bis der Master quittiert oder die Versuche aufgebraucht sind
+void sendAlarm() {
+  hw::loraNormal();
+  hw::readTelemetry(tel);
+  proto::Packet p = makePacket(proto::ALARM, proto::FLAG_TILT);
+  bool acked = false;
+  for (uint8_t attempt = 1; attempt <= ALARM_MAX_TRIES && !acked; attempt++) {
+    hw::loraSend(&p, sizeof(p));
+    acked = waitAck(p.seq, ALARM_RETRY_MS);
+    Serial.printf("LoRa Alarm Versuch %u/%u: %s\n", attempt, ALARM_MAX_TRIES, acked ? "quittiert" : "keine Quittung");
+  }
+  strlcpy(loraStatus, acked ? "ok" : "fehler", sizeof(loraStatus));
+  hw::loraSleep();
+  lastLoraTeleMs = millis();
 }
 
 }  // namespace
@@ -74,6 +130,12 @@ void setup() {
   hw::initSensors();
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
 
+  esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
+  ownNumber = devices::numberFor(ownMac);
+  Serial.printf("MAC %02X:%02X:%02X:%02X:%02X:%02X, Slave-Nummer %u\n",
+                ownMac[0], ownMac[1], ownMac[2], ownMac[3], ownMac[4], ownMac[5], ownNumber);
+  if (ownNumber == 0) Serial.println("Hinweis: MAC nicht in shared/devices.json, Master verwirft die Pakete");
+
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
     // Schritt 0: Jigging-Phasen 1–3, dann LoRa.
@@ -82,7 +144,7 @@ void setup() {
     if (rtcRestStep == 0) {
       Serial.println("Timer: Jigging-Zyklus");
       hw::servoJiggingAwake();
-      sendLoraReport();
+      sendTelemetry();
       rtcRestStep = 1;
     } else {
       Serial.printf("Timer: Ruhe-Hub %u/%u\n", rtcRestStep, hubs);
@@ -99,7 +161,7 @@ void setup() {
     rtcTiltCount++;
     Serial.println("Neigungs-Ereignis");
     digitalWrite(PIN_LED, LOW);  // LED an beim Aufwachen
-    sendLoraReport();  // kein Servo-Zyklus bei Neigung
+    sendAlarm();
     delay(250); //minimum 250ms LED ansteuern
     digitalWrite(PIN_LED, HIGH); // LED aus nach dem LoRa-Senden
     goSleep();
@@ -113,7 +175,7 @@ void setup() {
 
   webActive = true;
   hw::readTelemetry(tel);
-  lastSensorMs = lastTelemetryMs = millis();
+  lastSensorMs = lastTelemetryMs = lastLoraTeleMs = millis();
   tiltPrev = hw::tiltLow();
 }
 
@@ -126,7 +188,7 @@ void loop() {
     digitalWrite(PIN_LED, (millis() % 1000) < 250 ? LOW : HIGH);
   }
 
-  // Neigungs-Ereignis in der Wartung: zählen und Messwerte per LoRa senden.
+  // Neigungs-Ereignis in der Wartung: zählen und Alarm per LoRa senden.
   // Kein Servo-Zyklus (der läuft nur beim Timer).
   bool low = hw::tiltLow();
   if (low && !tiltPrev && millis() - lastTiltMs > (uint32_t)params::get().tiltDebounceMs) {
@@ -134,9 +196,14 @@ void loop() {
     lastTiltMs = millis();
     haveTiltThisSession = true;
     Serial.println("Neigungs-Ereignis (Wartung)");
-    sendLoraReport();
+    sendAlarm();
   }
   tiltPrev = low;
+
+  // Wartung hält den Slave wach, damit der Master ihn als online sieht
+  if (millis() - lastLoraTeleMs >= (uint32_t)devices::get().telemetryIntervalS * 1000UL) {
+    sendTelemetry();
+  }
 
   if (millis() - lastSensorMs >= SENSOR_MS) {
     hw::readTelemetry(tel);

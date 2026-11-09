@@ -1,0 +1,11 @@
+{
+  "slaves": [
+    { "number": 1, "mac": "AA:BB:CC:DD:EE:01", "name": "Slave 1" },
+    { "number": 2, "mac": "AA:BB:CC:DD:EE:02", "name": "Slave 2" },
+    { "number": 3, "mac": "AA:BB:CC:DD:EE:03", "name": "Slave 3" }
+  ],
+  "thresholds": {
+    "telemetryIntervalS": 30,
+    "offlineAfterS": 120
+  }
+}

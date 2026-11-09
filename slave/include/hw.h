@@ -41,6 +41,6 @@ bool jigActive();                   // true, solange der Jigging-Zyklus läuft
 // LoRa (E220)
 void loraNormal();
 void loraSleep();
-bool loraSend(const char* msg);
+bool loraSend(const void* data, size_t len);  // Bytes senden, true wenn AUX wieder frei
 
 }  // namespace hw

@@ -8,3 +8,17 @@ constexpr uint8_t  PIN_LORA_M0  = 4;
 constexpr uint8_t  PIN_LORA_M1  = 2;
 constexpr uint8_t  PIN_LORA_AUX = 15;
 constexpr uint32_t LORA_BAUD    = 9600;
+constexpr uint32_t LORA_AUX_TIMEOUT = 2000;
+
+// Alarm
+constexpr uint8_t  PIN_SUMMER   = 25;  // Summer (aktiver Piezo, HIGH = an)
+constexpr uint8_t  PIN_ACK_BTN  = 26;  // Quittier-Taster gegen GND, interner Pull-Up
+constexpr uint32_t ACK_DEBOUNCE_MS = 50;
+
+// WLAN: erst Client, nach Timeout Access Point
+constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS = 30000;
+constexpr char     AP_SSID[]  = "Fish-master";
+constexpr char     MDNS_NAME[] = "fischmaster";
+
+// Zustand an das Frontend senden
+constexpr uint32_t STATE_INTERVAL_MS = 1000;

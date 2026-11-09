@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fischautomatik – Master</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .alarm-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--warn);
+      color: #fff;
+      font-weight: 600;
+    }
+    .alarm-banner[hidden] { display: none; }
+    .alarm-banner button {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--warn);
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .slaves { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .slave .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .slave .name { font-weight: 600; font-size: 1.1rem; }
+    .badge {
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.online { color: var(--ok); border-color: var(--ok); }
+    .badge.offline { color: var(--warn); border-color: var(--warn); }
+    .slave.alarm { border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn) inset; }
+    .slave dl { margin-top: 10px; }
+    .alarm-text { color: var(--warn); font-weight: 600; margin: 8px 0 0; }
+    .sound-btn {
+      margin-top: 8px;
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--fg);
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .sound-btn.on { border-color: var(--ok); color: var(--ok); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fischautomatik Master</h1>
+    <div class="header-right">
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="alarmBanner" class="alarm-banner" hidden>
+      <span>ALARM: Neigung oder Slave offline</span>
+      <button id="ackBtn" type="button">Quittieren</button>
+    </section>
+
+    <section class="panel">
+      <button id="soundBtn" class="sound-btn" type="button">Alarmton aktivieren</button>
+      <p class="hint" id="soundHint">Der Browser spielt den Ton erst nach einem Klick ab.</p>
+    </section>
+
+    <section id="slaves" class="slaves"></section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

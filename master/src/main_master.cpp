@@ -1,46 +1,100 @@
 #include <Arduino.h>
+#include <esp_mac.h>
 #include "config.h"
-
-// Master-Grundgerüst: empfängt Pakete der Slaves über LoRa und gibt sie aus.
-// Noch offen (siehe Master_Slave_Lora_Netzwerk.md): Zuordnung über MAC/JSON,
-// Webfrontend, Alarm (Summer), Quittungen.
-//
-// Der Slave sendet ohne Zeilenende. Ein Paket gilt als vollständig,
-// wenn danach eine kurze Pause (PACKET_GAP_MS) ohne neue Zeichen kommt.
+#include "fleet.h"
+#include "web.h"
+#include "../../shared/protocol.h"
 
 namespace {
 
-constexpr uint32_t PACKET_GAP_MS = 100;
-
-String rxBuf;
-uint32_t lastRxMs = 0;
+proto::Receiver loraRx;
+uint8_t ownMac[6] = {0};
+uint32_t lastTickMs = 0;
+bool buttonPrev = true;   // Pull-Up: HIGH = nicht gedrückt
+uint32_t buttonChangedMs = 0;
 
 void loraNormalMode() {
   digitalWrite(PIN_LORA_M0, LOW);
   digitalWrite(PIN_LORA_M1, LOW);
-  delay(10);
+}
+
+bool waitAux(uint32_t timeoutMs) {
+  uint32_t t0 = millis();
+  while (digitalRead(PIN_LORA_AUX) == LOW) {
+    if (millis() - t0 > timeoutMs) return false;
+    delay(1);
+  }
+  return true;
+}
+
+// Quittung an den Slave, der den Alarm gesendet hat
+void sendAck(const proto::Packet& alarm) {
+  proto::Packet a{};
+  a.version = proto::VERSION;
+  a.type = proto::ACK;
+  memcpy(a.mac, ownMac, 6);
+  a.number = alarm.number;
+  a.seq = alarm.seq;
+  if (!waitAux(LORA_AUX_TIMEOUT)) {
+    Serial.println("ACK nicht gesendet: LoRa belegt");
+    return;
+  }
+  Serial2.write((const uint8_t*)&a, sizeof(a));
+  Serial2.flush();
+  Serial.printf("ACK an Slave %u (Seq %u)\n", alarm.number, alarm.seq);
+}
+
+void handleButton(uint32_t nowMs) {
+  bool pressed = digitalRead(PIN_ACK_BTN) == LOW;
+  bool prev = buttonPrev;
+  buttonPrev = !pressed;
+  if (nowMs - buttonChangedMs < ACK_DEBOUNCE_MS) return;
+  if (pressed && prev == HIGH) {  // Flanke: gedrückt
+    buttonChangedMs = nowMs;
+    fleet::ackAll();
+  }
 }
 
 }  // namespace
 
 void setup() {
   Serial.begin(115200);
+  pinMode(PIN_SUMMER, OUTPUT);
+  digitalWrite(PIN_SUMMER, LOW);
+  pinMode(PIN_ACK_BTN, INPUT_PULLUP);
+
   pinMode(PIN_LORA_M0, OUTPUT);
   pinMode(PIN_LORA_M1, OUTPUT);
   pinMode(PIN_LORA_AUX, INPUT);
   loraNormalMode();
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
-  Serial.println("Master gestartet, warte auf LoRa-Pakete");
+
+  esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
+  fleet::begin();
+  web::begin();
+  Serial.println("Master bereit");
 }
 
 void loop() {
-  while (Serial2.available()) {
-    rxBuf += (char)Serial2.read();
-    lastRxMs = millis();
+  uint32_t now = millis();
+
+  // LoRa-Pakete der Slaves
+  proto::Packet p;
+  while (loraRx.poll(Serial2, p)) {
+    if (fleet::onPacket(p, now) && p.type == proto::ALARM) {
+      sendAck(p);
+    }
   }
 
-  if (rxBuf.length() > 0 && millis() - lastRxMs >= PACKET_GAP_MS) {
-    Serial.printf("[%lu ms] %s\n", (unsigned long)millis(), rxBuf.c_str());
-    rxBuf = "";
+  web::loop(now);
+
+  if (now - lastTickMs >= 1000) {
+    lastTickMs = now;
+    fleet::tick(now);
   }
+
+  // Summer dauerhaft, solange ein Alarm offen ist
+  digitalWrite(PIN_SUMMER, fleet::alarmOpen() ? HIGH : LOW);
+
+  handleButton(now);
 }

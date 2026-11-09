@@ -350,9 +350,9 @@ void loraSleep() {
   digitalWrite(PIN_LORA_M1, HIGH);
 }
 
-bool loraSend(const char* msg) {
+bool loraSend(const void* data, size_t len) {
   if (!waitAux(LORA_AUX_TIMEOUT)) return false;
-  Serial2.print(msg);
+  Serial2.write((const uint8_t*)data, len);
   Serial2.flush();
   delay(5);  // AUX geht während der Übertragung LOW
   return waitAux(LORA_TX_TIMEOUT);
