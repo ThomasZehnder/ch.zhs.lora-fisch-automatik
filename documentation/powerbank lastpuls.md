@@ -9,7 +9,7 @@ Powerbank 5 V ───────────[ Lastwiderstand 39 oder 47 Ω ]
                                       │
                                   ┌───┘ Kollektor (Pin 1)
                                   │
-ESP32 GPIO ──[ R_Basis 270 Ω ]────┤  BC337 (NPN)
+ESP32 GPIO 18 ─[ R_Basis 270 Ω ]──┤  BC337 (NPN)
                                   │
                                   └───┐ Emitter (Pin 3)
                                       │
