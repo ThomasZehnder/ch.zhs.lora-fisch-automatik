@@ -5,8 +5,9 @@
 // WLAN (Station) und Webfrontend (HTTP + WebSocket)
 namespace net {
 
-// Verbindet mit WLAN. Gibt false zurück, wenn das Netz nicht innerhalb timeoutMs erreichbar ist.
-bool connect(const char* ssid, const char* pass, uint32_t timeoutMs);
+// Verbindet mit WLAN und setzt den Hostnamen (mDNS, z. B. fischautomatik-slave-1).
+// Gibt false zurück, wenn das Netz nicht innerhalb timeoutMs erreichbar ist.
+bool connect(const char* ssid, const char* pass, uint32_t timeoutMs, const char* hostname);
 
 // Startet LittleFS, Webserver, WebSocket und mDNS. Nur nach erfolgreichem connect().
 bool begin();

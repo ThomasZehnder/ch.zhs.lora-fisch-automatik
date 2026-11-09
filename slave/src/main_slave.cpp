@@ -37,6 +37,15 @@ bool haveTiltThisSession = false;
 bool tiltPrev = false;
 bool webActive = false;  // WLAN und Webfrontend laufen
 
+// Eindeutiger Hostname je Slave: mit Nummer aus devices.json, sonst mit MAC-Suffix
+void makeHostname(char* out, size_t n) {
+  if (ownNumber > 0) {
+    snprintf(out, n, "fischautomatik-slave-%u", ownNumber);
+  } else {
+    snprintf(out, n, "fischautomatik-%02x%02x%02x", ownMac[3], ownMac[4], ownMac[5]);
+  }
+}
+
 // Wartet, bis der Neigungsschalter losgelassen ist (sonst weckt ext0 sofort wieder)
 void waitTiltReleased() {
   uint32_t t0 = millis();
@@ -170,7 +179,10 @@ void setup() {
 
   // Kaltstart: einmalige WLAN-Suche (30 s), bei Erfolg Wartungsmodus
   Serial.println("Kaltstart: WLAN-Suche");
-  if (!net::connect(WIFI_SSID, WIFI_PASSWORD, WIFI_SCAN_TIMEOUT_MS) || !net::begin()) {
+  char hostname[40];
+  makeHostname(hostname, sizeof(hostname));
+  Serial.printf("Hostname: %s.local\n", hostname);
+  if (!net::connect(WIFI_SSID, WIFI_PASSWORD, WIFI_SCAN_TIMEOUT_MS, hostname) || !net::begin()) {
     goSleep();
   }
 

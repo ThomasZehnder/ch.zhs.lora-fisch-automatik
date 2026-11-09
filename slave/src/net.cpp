@@ -15,6 +15,7 @@ uint32_t lastActivity = 0;
 bool shutdownReq = false;
 bool servoCycleReq = false;
 bool jigCycleReq = false;
+char hostName[40] = "fischautomatik";  // wird in connect() gesetzt
 
 void onCommand(uint8_t* data, size_t len) {
   JsonDocument doc;
@@ -91,9 +92,10 @@ void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventT
 
 namespace net {
 
-bool connect(const char* ssid, const char* pass, uint32_t timeoutMs) {
+bool connect(const char* ssid, const char* pass, uint32_t timeoutMs, const char* hostname) {
+  strlcpy(hostName, hostname, sizeof(hostName));
   WiFi.mode(WIFI_STA);
-  WiFi.setHostname(MDNS_NAME);
+  WiFi.setHostname(hostName);
   WiFi.begin(ssid, pass);
 
   uint32_t t0 = millis();
@@ -123,11 +125,11 @@ bool begin() {
   server.addHandler(&ws);
   server.begin();
 
-  if (MDNS.begin(MDNS_NAME)) {
+  if (MDNS.begin(hostName)) {
     MDNS.addService("http", "tcp", 80);
   }
   lastActivity = millis();
-  Serial.printf("Webfrontend: http://%s.local/ oder http://%s/\n", MDNS_NAME,
+  Serial.printf("Webfrontend: http://%s.local/ oder http://%s/\n", hostName,
                 WiFi.localIP().toString().c_str());
   return true;
 }

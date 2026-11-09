@@ -61,7 +61,6 @@ constexpr uint8_t  JIG_HUB_COUNT       = JIG_PAUSE_MS / JIG_HUB_INTERVAL_MS;  //
 constexpr uint64_t AUTO_INTERVAL_US      = JIG_HUB_INTERVAL_MS * 1000ULL;  // Timer-Aufwachen: alle 10 s
 constexpr uint32_t TELEMETRY_MS          = 1000;
 constexpr uint32_t SENSOR_MS             = 5000;
-constexpr char     MDNS_NAME[]           = "fischautomatik";
 
 // ---------------------------------------------------------------
 // DS18B20-Adressen (64 Bit)
