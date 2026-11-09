@@ -141,6 +141,7 @@ void setup() {
     // Schritt 0: Jigging-Phasen 1–3, dann LoRa.
     // Schritte 1 bis hubCount(): Ruhe mit Hub alle hub_interval_ms.
     uint8_t hubs = params::hubCount();
+    hw::loadPulse();  // Lastpuls im Intervall (Powerbank)
     if (rtcRestStep == 0) {
       Serial.println("Timer: Jigging-Zyklus");
       hw::servoJiggingAwake();

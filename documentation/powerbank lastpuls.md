@@ -35,3 +35,20 @@ Ansicht von vorne auf die flache Seite mit der Beschriftung, Beinchen nach unten
 | 1 | links | Kollektor, zum Lastwiderstand |
 | 2 | Mitte | Basis, über 270 Ω zum ESP32 |
 | 3 | rechts | Emitter, direkt an GND |
+
+## Timing des Lastpulses
+
+Der Lastausgang schaltet im Intervall `JIG_HUB_INTERVAL_MS` (`slave/include/config.h`, aktuell 10 s = 10 000 ms).
+
+| Parameter | Wert | Bedeutung |
+|---|---|---|
+| Intervall | `JIG_HUB_INTERVAL_MS` = 10 s | Abstand zwischen zwei Lastpulsen |
+| Last-Pulsdauer | 50 ms (Standard), parametrierbar 10 bis 500 ms | Lastwiderstand (39 oder 47 Ω) ist für diese Zeit zugeschaltet. Parameter `load_pulse_ms` in `params.json`, einstellbar auf der Parameterseite. |
+| Pin | `PIN_LOAD_PULSE` = GPIO 18 | Steuert die Basis des BC337 über 270 Ω |
+
+Ablauf je Intervall:
+1. GPIO 18 auf HIGH: BC337 leitet, der Lastwiderstand zieht Strom aus der Powerbank.
+2. Nach `load_pulse_ms` (Standard 50 ms) GPIO 18 auf LOW: Last abgeschaltet.
+3. Nächster Puls nach `JIG_HUB_INTERVAL_MS`.
+
+Umsetzung: `hw::loadPulse()` wird bei jedem Timer-Aufwachen aufgerufen. Im Deep-Sleep ist der Pin per Pulldown auf GND gezogen.

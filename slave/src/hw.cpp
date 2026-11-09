@@ -169,7 +169,19 @@ void initPins() {
   pinMode(PIN_LORA_AUX, INPUT);
   loraSleep();
 
+  // Lastpuls: Ausgang aus, im Deep-Sleep nach GND gezogen (BC337 bleibt sicher gesperrt)
+  pinMode(PIN_LOAD_PULSE, OUTPUT);
+  digitalWrite(PIN_LOAD_PULSE, LOW);
+  rtc_gpio_pulldown_en((gpio_num_t)PIN_LOAD_PULSE);
+  rtc_gpio_pullup_dis((gpio_num_t)PIN_LOAD_PULSE);
+
   analogReadResolution(12);
+}
+
+void loadPulse() {
+  digitalWrite(PIN_LOAD_PULSE, HIGH);
+  delay(params::get().loadPulseMs);
+  digitalWrite(PIN_LOAD_PULSE, LOW);
 }
 
 void initSensors() {

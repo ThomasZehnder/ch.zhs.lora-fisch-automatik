@@ -13,6 +13,7 @@ struct Telemetry {
 namespace hw {
 
 void initPins();
+void loadPulse();                   // Lastpuls für die Powerbank: PIN_LOAD_PULSE für load_pulse_ms HIGH (blockierend)
 void initSensors();
 void shutdownForSleep();  // Servo aus, LoRa schlafen, LED aus
 
