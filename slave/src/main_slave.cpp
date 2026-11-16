@@ -130,6 +130,107 @@ void sendAlarm() {
   lastLoraTeleMs = millis();
 }
 
+// ---------- LoRa im Wartungsmodus: nicht blockierend ----------
+// Die blockierenden Varianten oben würden die loop() mehrere Sekunden anhalten.
+// Dann kommt keine Telemetrie über den WebSocket, und die Weboberfläche
+// zeigt „getrennt“. Im Wartungsmodus läuft das Senden deshalb als Zustandsautomat.
+
+enum class TxState : uint8_t { Idle, WakeWait, Settle, TxWait, AckWait };
+TxState txState = TxState::Idle;
+proto::Packet txPacket{};
+bool txIsAlarm = false;
+uint8_t txAttempt = 0;
+uint32_t txT0 = 0;
+bool alarmPending = false;  // Neigung erkannt, Alarm noch nicht gestartet
+
+constexpr uint32_t LORA_SETTLE_MS = 5;  // Modul nach Moduswechsel / Sendebeginn
+
+void txEnter(TxState st) {
+  txState = st;
+  txT0 = millis();
+}
+
+void txStart(bool alarm) {
+  txIsAlarm = alarm;
+  txPacket = makePacket(alarm ? proto::ALARM : proto::TELE, alarm ? proto::FLAG_TILT : 0);
+  txAttempt = 1;
+  hw::loraWake();
+  txEnter(TxState::WakeWait);
+}
+
+void txFinish(bool ok) {
+  strlcpy(loraStatus, ok ? "ok" : "fehler", sizeof(loraStatus));
+  if (!txIsAlarm) {
+    Serial.printf("LoRa Telemetrie: %s (Seq %u, Nr %u)\n", loraStatus, txPacket.seq, txPacket.number);
+  }
+  hw::loraSleep();
+  txState = TxState::Idle;
+  lastLoraTeleMs = millis();
+}
+
+// Alarm: nächster Versuch oder Abbruch. Telemetrie: Fehler.
+void txFailAttempt(const char* why) {
+  if (!txIsAlarm) {
+    txFinish(false);
+    return;
+  }
+  Serial.printf("LoRa Alarm Versuch %u/%u: %s\n", txAttempt, ALARM_MAX_TRIES, why);
+  if (txAttempt >= ALARM_MAX_TRIES) {
+    txFinish(false);
+  } else {
+    txAttempt++;
+    txEnter(TxState::WakeWait);
+  }
+}
+
+void txUpdate() {
+  uint32_t el = millis() - txT0;
+  switch (txState) {
+    case TxState::Idle:
+      break;
+    case TxState::WakeWait:  // warten, bis AUX frei ist
+      if (hw::loraAuxHigh()) {
+        txEnter(TxState::Settle);
+      } else if (el > LORA_AUX_TIMEOUT) {
+        txFailAttempt("Modul nicht bereit");
+      }
+      break;
+    case TxState::Settle:
+      if (el >= LORA_SETTLE_MS) {
+        hw::loraWrite(&txPacket, sizeof(txPacket));
+        txEnter(TxState::TxWait);
+      }
+      break;
+    case TxState::TxWait:  // AUX geht während der Übertragung LOW
+      if (el < LORA_SETTLE_MS) break;
+      if (hw::loraAuxHigh()) {
+        if (txIsAlarm) {
+          txEnter(TxState::AckWait);
+        } else {
+          txFinish(true);
+        }
+      } else if (el > LORA_TX_TIMEOUT) {
+        txFailAttempt("Senden nicht abgeschlossen");
+      }
+      break;
+    case TxState::AckWait: {  // Quittung des Masters für genau diese Sequenz
+      proto::Packet r;
+      if (loraRx.poll(Serial2, r) && r.type == proto::ACK && r.number == ownNumber &&
+          r.seq == txPacket.seq) {
+        Serial.printf("LoRa Alarm Versuch %u/%u: quittiert\n", txAttempt, ALARM_MAX_TRIES);
+        txFinish(true);
+      } else if (el > ALARM_RETRY_MS) {
+        txFailAttempt("keine Quittung");
+      }
+      break;
+    }
+  }
+}
+
+bool txIdle() {
+  return txState == TxState::Idle && !alarmPending;
+}
+
 }  // namespace
 
 void setup() {
@@ -209,19 +310,28 @@ void loop() {
     lastTiltMs = millis();
     haveTiltThisSession = true;
     Serial.println("Neigungs-Ereignis (Wartung)");
-    sendAlarm();
+    alarmPending = true;
   }
   tiltPrev = low;
 
-  // Wartung hält den Slave wach, damit der Master ihn als online sieht
-  if (millis() - lastLoraTeleMs >= (uint32_t)devices::get().telemetryIntervalS * 1000UL) {
-    sendTelemetry();
+  // LoRa nicht blockierend: Alarm hat Vorrang vor der Telemetrie.
+  // Wartung hält den Slave wach, damit der Master ihn als online sieht.
+  if (txState == TxState::Idle) {
+    if (alarmPending) {
+      alarmPending = false;
+      txStart(true);
+    } else if (millis() - lastLoraTeleMs >= (uint32_t)devices::get().telemetryIntervalS * 1000UL) {
+      txStart(false);
+    }
   }
+  txUpdate();
 
+  // Temperaturen nicht blockierend: Wandlung anstossen, Werte später abholen
   if (millis() - lastSensorMs >= SENSOR_MS) {
-    hw::readTelemetry(tel);
+    hw::sensorsStart();
     lastSensorMs = millis();
   }
+  hw::sensorsPoll(tel);
 
   if (millis() - lastTelemetryMs >= TELEMETRY_MS) {
     int32_t tiltLastS = haveTiltThisSession ? (int32_t)((millis() - lastTiltMs) / 1000) : -1;
@@ -241,14 +351,14 @@ void loop() {
     hw::jigStart();
   }
 
-  // Benutzer hat „WLAN aus“ gewählt
-  if (net::shutdownRequested()) {
+  // Benutzer hat „WLAN aus“ gewählt (laufendes LoRa-Senden erst abschliessen)
+  if (net::shutdownRequested() && txIdle()) {
     Serial.println("WLAN durch Benutzer ausgeschaltet");
     goSleep();
   }
 
   // Keine Bedienung über Timeout: zurück in den Deep-Sleep
-  if (net::idleMs() > (uint32_t)params::get().webInactivityMs) {
+  if (net::idleMs() > (uint32_t)params::get().webInactivityMs && txIdle()) {
     Serial.println("Inaktivität, Wartung beendet");
     goSleep();
   }

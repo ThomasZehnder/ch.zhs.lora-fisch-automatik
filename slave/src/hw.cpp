@@ -137,6 +137,30 @@ void jigAbort() {
   }
 }
 
+// Laufende DS18B20-Wandlung (nicht blockierender Ablauf)
+bool converting = false;
+uint32_t convStart = 0;
+uint32_t convWaitMs = 0;
+
+// Ergebnisse der letzten Wandlung abholen
+void fetchTemps(Telemetry& t) {
+  int count = sensors.getDeviceCount();
+  float air = NAN;
+  float water = NAN;
+  if (addrSet(DS_ADDR_AIR)) {
+    air = sensors.getTempC(DS_ADDR_AIR);
+  } else if (count > 0) {
+    air = sensors.getTempCByIndex(0);
+  }
+  if (addrSet(DS_ADDR_WATER)) {
+    water = sensors.getTempC(DS_ADDR_WATER);
+  } else if (count > 1) {
+    water = sensors.getTempCByIndex(1);
+  }
+  t.tempAir = (air == DEVICE_DISCONNECTED_C) ? NAN : air;
+  t.tempWater = (water == DEVICE_DISCONNECTED_C) ? NAN : water;
+}
+
 bool waitAux(uint32_t timeoutMs) {
   uint32_t t0 = millis();
   while (digitalRead(PIN_LORA_AUX) == LOW) {
@@ -212,23 +236,25 @@ bool tiltLow() {
 }
 
 void readTelemetry(Telemetry& t) {
-  sensors.requestTemperatures();
-  int count = sensors.getDeviceCount();
+  sensors.requestTemperatures();  // blockiert bis zum Ende der Wandlung
+  converting = false;
+  fetchTemps(t);
+}
 
-  float air = NAN;
-  float water = NAN;
-  if (addrSet(DS_ADDR_AIR)) {
-    air = sensors.getTempC(DS_ADDR_AIR);
-  } else if (count > 0) {
-    air = sensors.getTempCByIndex(0);
-  }
-  if (addrSet(DS_ADDR_WATER)) {
-    water = sensors.getTempC(DS_ADDR_WATER);
-  } else if (count > 1) {
-    water = sensors.getTempCByIndex(1);
-  }
-  t.tempAir = (air == DEVICE_DISCONNECTED_C) ? NAN : air;
-  t.tempWater = (water == DEVICE_DISCONNECTED_C) ? NAN : water;
+void sensorsStart() {
+  sensors.setWaitForConversion(false);
+  sensors.requestTemperatures();  // kehrt sofort zurück
+  sensors.setWaitForConversion(true);
+  convStart = millis();
+  convWaitMs = sensors.millisToWaitForConversion();
+  converting = true;
+}
+
+bool sensorsPoll(Telemetry& t) {
+  if (!converting || millis() - convStart < convWaitMs) return false;
+  converting = false;
+  fetchTemps(t);
+  return true;
 }
 
 Mode mode() {
@@ -355,6 +381,20 @@ void loraNormal() {
   digitalWrite(PIN_LORA_M1, LOW);
   waitAux(LORA_AUX_TIMEOUT);
   delay(5);
+}
+
+void loraWake() {
+  digitalWrite(PIN_LORA_M0, LOW);
+  digitalWrite(PIN_LORA_M1, LOW);
+}
+
+bool loraAuxHigh() {
+  return digitalRead(PIN_LORA_AUX) == HIGH;
+}
+
+void loraWrite(const void* data, size_t len) {
+  Serial2.write((const uint8_t*)data, len);
+  Serial2.flush();  // ca. 20 ms bei 9600 Baud
 }
 
 void loraSleep() {

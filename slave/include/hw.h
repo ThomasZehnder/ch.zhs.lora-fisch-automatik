@@ -20,8 +20,11 @@ void shutdownForSleep();  // Servo aus, LoRa schlafen, LED aus
 // Neigungsschalter
 bool tiltLow();
 
-// Temperaturen (DS18B20-Wandlung blockiert ca. 750 ms)
+// Temperaturen blockierend (DS18B20-Wandlung ca. 750 ms), für die Deep-Sleep-Abläufe
 void readTelemetry(Telemetry& t);
+// Temperaturen nicht blockierend, für den Wartungsmodus
+void sensorsStart();                // Wandlung anstossen, kehrt sofort zurück
+bool sensorsPoll(Telemetry& t);     // true, sobald die Werte abgeholt sind
 
 // Modus (Auto = Servo gesperrt, Manuell = Slider aktiv)
 Mode mode();
@@ -42,6 +45,10 @@ bool jigActive();                   // true, solange der Jigging-Zyklus läuft
 // LoRa (E220)
 void loraNormal();
 void loraSleep();
-bool loraSend(const void* data, size_t len);  // Bytes senden, true wenn AUX wieder frei
+bool loraSend(const void* data, size_t len);  // Bytes senden, true wenn AUX wieder frei (blockierend)
+// Bausteine für den nicht blockierenden Ablauf im Wartungsmodus
+void loraWake();                               // M0/M1 auf Normalbetrieb, kehrt sofort zurück
+bool loraAuxHigh();                            // true, wenn das Modul bereit ist
+void loraWrite(const void* data, size_t len);  // Paket in die UART schreiben (ca. 20 ms)
 
 }  // namespace hw
