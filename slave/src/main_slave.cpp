@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <esp_sleep.h>
+#include <esp_timer.h>
 #include <esp_mac.h>
 #include <driver/rtc_io.h>
 #include "config.h"
@@ -33,6 +34,7 @@ proto::Receiver loraRx;
 uint32_t lastSensorMs = 0;
 uint32_t lastTelemetryMs = 0;
 uint32_t lastTiltMs = 0;
+int64_t wakeStartUs = 0;  // esp_timer-Zeit beim Aufwachen
 uint32_t lastLoraTeleMs = 0;
 bool haveTiltThisSession = false;
 bool tiltPrev = false;
@@ -65,8 +67,16 @@ void waitTiltReleased() {
   waitTiltReleased();
 
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_TILT, 0);  // wecken bei LOW
-  esp_sleep_enable_timer_wakeup((uint64_t)LOAD_PULSE_INTERVAL_MS * 1000ULL);  // wecken alle 10 s
-  Serial.println("Deep-Sleep");
+  // Schlafzeit so bemessen, dass der nächste Timer-Aufwachen genau LOAD_PULSE_INTERVAL_MS
+  // nach dem letzten Aufwachen liegt. Die Wachzeit (z. B. Jigging) wird abgezogen.
+  // Ohne Timer-Bezug (z. B. Wartung) gilt die volle Intervallzeit.
+  const int64_t intervalUs = (int64_t)LOAD_PULSE_INTERVAL_MS * 1000LL;
+  const int64_t awakeUs = esp_timer_get_time() - wakeStartUs;
+  int64_t sleepUs = intervalUs;
+  if (awakeUs < intervalUs) sleepUs = intervalUs - awakeUs;
+  esp_sleep_enable_timer_wakeup((uint64_t)sleepUs);
+  Serial.printf("Deep-Sleep: %lld ms (Wachzeit %lld ms)\n", (long long)(sleepUs / 1000),
+                (long long)(awakeUs / 1000));
   Serial.flush();
   esp_deep_sleep_start();
   while (true) {}  // nie erreicht
@@ -236,6 +246,14 @@ bool txIdle() {
 }  // namespace
 
 void setup() {
+  wakeStartUs = esp_timer_get_time();  // Beginn dieses Aufwachens (Basis für die Schlafzeit)
+
+  // Lastpuls sofort beim Aufwachen: Puls = Wachbeginn, danach direkt wieder schlafen
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) {
+    pinMode(PIN_LOAD_PULSE, OUTPUT);
+    hw::loadPulse();
+  }
+
   Serial.begin(115200);
   params::begin();  // vor allen Modulen: Servo und Zeiten hängen davon ab
   powertest::begin();
@@ -253,7 +271,6 @@ void setup() {
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
     // Jeder Timer-Aufwachen gibt einen Lastpuls aus.
     // Schritt 0: zusätzlich Jigging-Phasen 1–3 und LoRa-Telemetrie.
-    hw::loadPulse();
     if (rtcCycleStep == 0) {
       Serial.println("Timer: Jigging-Zyklus");
       hw::servoJiggingAwake();
