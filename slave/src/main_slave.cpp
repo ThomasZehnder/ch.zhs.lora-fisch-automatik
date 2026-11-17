@@ -3,6 +3,8 @@
 #include <esp_timer.h>
 #include <esp_mac.h>
 #include <driver/rtc_io.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include "config.h"
 #include "credentials.h"
 #include "hw.h"
@@ -35,6 +37,8 @@ uint32_t lastSensorMs = 0;
 uint32_t lastTelemetryMs = 0;
 uint32_t lastTiltMs = 0;
 int64_t wakeStartUs = 0;  // esp_timer-Zeit beim Aufwachen
+int64_t lastPulseUs = 0;  // esp_timer-Zeit des letzten Lastpulses (Bezug für die Schlafzeit)
+volatile bool alarmRunning = false;  // Alarm-Task läuft
 uint32_t lastCyclePulseMs = 0;  // letzter Lastpuls im WLAN-Betrieb
 uint32_t lastLoraTeleMs = 0;
 bool haveTiltThisSession = false;
@@ -71,17 +75,19 @@ void waitTiltReleased() {
   // Schlafzeit so bemessen, dass der nächste Timer-Aufwachen genau load_pulse_interval_ms
   // nach dem letzten Aufwachen liegt. Die Wachzeit (z. B. Jigging) wird abgezogen.
   // Ohne Timer-Bezug (z. B. Wartung) gilt die volle Intervallzeit.
+  // Bezug ist der letzte Lastpuls: so bleibt der Puls-Takt auch dann regelmässig,
+  // wenn zwischen den Pulsen länger gearbeitet wurde (z. B. Alarm oder Jigging).
   const int64_t intervalUs = (int64_t)powertest::loadPulseIntervalMs() * 1000LL;
-  const int64_t awakeUs = esp_timer_get_time() - wakeStartUs;
+  const int64_t sinceLastPulseUs = esp_timer_get_time() - lastPulseUs;
   int64_t sleepUs = intervalUs;
-  const char* reason = "volles Intervall (Wachzeit länger als Intervall, z. B. WLAN-Suche oder Wartung)";
-  if (awakeUs < intervalUs) {
-    sleepUs = intervalUs - awakeUs;
-    reason = "Intervall minus Wachzeit";
+  const char* reason = "volles Intervall (letzter Puls liegt länger zurück, z. B. Wartung)";
+  if (sinceLastPulseUs < intervalUs) {
+    sleepUs = intervalUs - sinceLastPulseUs;
+    reason = "Intervall minus Zeit seit letztem Puls";
   }
   esp_sleep_enable_timer_wakeup((uint64_t)sleepUs);
-  Serial.printf("Deep-Sleep: %lld ms (Wachzeit %lld ms, %s)\n", (long long)(sleepUs / 1000),
-                (long long)(awakeUs / 1000), reason);
+  Serial.printf("Deep-Sleep: %lld ms (seit letztem Puls %lld ms, %s)\n", (long long)(sleepUs / 1000),
+                (long long)(sinceLastPulseUs / 1000), reason);
   Serial.flush();
   esp_deep_sleep_start();
   while (true) {}  // nie erreicht
@@ -153,6 +159,25 @@ void sendAlarm() {
   strlcpy(loraStatus, acked ? "ok" : "fehler", sizeof(loraStatus));
   hw::loraSleep();
   lastLoraTeleMs = millis();
+}
+
+// Lastpuls ausgeben und Zeitpunkt merken
+void pulseLoad() {
+  hw::loadPulse();
+  lastPulseUs = esp_timer_get_time();
+}
+
+// Alarm im Deep-Sleep-Aufwachen als eigene Task. Die Schleife kann dadurch
+// weiter den Lastpuls-Takt bedienen.
+void alarmTask(void*) {
+  sendAlarm();
+  alarmRunning = false;
+  vTaskDelete(nullptr);
+}
+
+void startAlarmTask() {
+  alarmRunning = true;
+  xTaskCreatePinnedToCore(alarmTask, "alarm", 4096, nullptr, 1, nullptr, 0);
 }
 
 // ---------- LoRa im Wartungsmodus: nicht blockierend ----------
@@ -265,7 +290,7 @@ void setup() {
   // Lastpuls sofort beim Aufwachen: Puls = Wachbeginn, danach direkt wieder schlafen
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) {
     pinMode(PIN_LOAD_PULSE, OUTPUT);
-    hw::loadPulse();
+    pulseLoad();
   }
 
   params::begin();  // vor allen Modulen: Servo und Zeiten hängen davon ab
@@ -302,7 +327,14 @@ void setup() {
     rtcTiltCount++;
     Serial.println("Neigungs-Ereignis");
     digitalWrite(PIN_LED, LOW);  // LED an beim Aufwachen
-    sendAlarm();
+    startAlarmTask();
+    // Während der Alarm läuft, Lastpuls-Takt weiter bedienen
+    while (alarmRunning) {
+      if (esp_timer_get_time() - lastPulseUs >= (int64_t)powertest::loadPulseIntervalMs() * 1000LL) {
+        pulseLoad();
+      }
+      delay(5);
+    }
     delay(250); //minimum 250ms LED ansteuern
     digitalWrite(PIN_LED, HIGH); // LED aus nach dem LoRa-Senden
     goSleep();
@@ -332,7 +364,7 @@ void loop() {
   // Lastpuls-Takt auch im WLAN-Betrieb. Der Lasttest hat Vorrang.
   if (!powertest::active() && millis() - lastCyclePulseMs >= powertest::loadPulseIntervalMs()) {
     lastCyclePulseMs = millis();
-    hw::loadPulse();
+    pulseLoad();
   }
 
   // LED-Takt bei aktivem WLAN: 250 ms ein, 750 ms aus (Active LOW)
