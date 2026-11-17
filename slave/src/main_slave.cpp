@@ -35,6 +35,7 @@ uint32_t lastSensorMs = 0;
 uint32_t lastTelemetryMs = 0;
 uint32_t lastTiltMs = 0;
 int64_t wakeStartUs = 0;  // esp_timer-Zeit beim Aufwachen
+uint32_t lastCyclePulseMs = 0;  // letzter Lastpuls im WLAN-Betrieb
 uint32_t lastLoraTeleMs = 0;
 bool haveTiltThisSession = false;
 bool tiltPrev = false;
@@ -312,6 +313,7 @@ void setup() {
   }
 
   webActive = true;
+  lastCyclePulseMs = millis();  // erster Puls im WLAN-Betrieb nach einem Intervall
   hw::readTelemetry(tel);
   lastSensorMs = lastTelemetryMs = lastLoraTeleMs = millis();
   tiltPrev = hw::tiltLow();
@@ -321,6 +323,12 @@ void loop() {
   hw::servoUpdate();
   net::loop();
   powertest::loop(millis());
+
+  // Lastpuls-Takt auch im WLAN-Betrieb. Der Lasttest hat Vorrang.
+  if (!powertest::active() && millis() - lastCyclePulseMs >= LOAD_PULSE_INTERVAL_MS) {
+    lastCyclePulseMs = millis();
+    hw::loadPulse();
+  }
 
   // LED-Takt bei aktivem WLAN: 250 ms ein, 750 ms aus (Active LOW)
   if (webActive) {

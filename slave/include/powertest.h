@@ -18,4 +18,7 @@ void loop(uint32_t nowMs);
 // Ausgang sofort AUS und Test beenden (vor dem Deep-Sleep)
 void stop();
 
+// true, solange der Lasttest EIN oder Pulsmuster aktiv ist
+bool active();
+
 }  // namespace powertest

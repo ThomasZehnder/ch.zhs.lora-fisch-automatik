@@ -219,6 +219,10 @@ void loop(uint32_t nowMs) {
   }
 }
 
+bool active() {
+  return cfg.mode != Mode::Off;
+}
+
 void stop() {
   cfg.mode = Mode::Off;
   setOutput(false);
