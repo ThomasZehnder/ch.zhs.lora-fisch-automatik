@@ -6,6 +6,7 @@
 #include <ArduinoJson.h>
 #include "config.h"
 #include "params.h"
+#include "powertest.h"
 
 namespace {
 
@@ -119,6 +120,8 @@ bool begin() {
     Serial.println("LittleFS nicht verfügbar");
     return false;
   }
+  // Lasttest zuerst registrieren, damit /powertest/ nicht vom Slave-Frontend verdeckt wird
+  powertest::attach(server);
   // Webfrontend liegt in data/slave/ (auf LittleFS unter /slave/)
   server.serveStatic("/", LittleFS, "/slave/").setDefaultFile("index.html");
   ws.onEvent(onEvent);

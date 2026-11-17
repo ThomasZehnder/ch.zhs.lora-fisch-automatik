@@ -55,9 +55,9 @@ Jigging-Zyklus: Alle 4 Aufwachen (40 s) läuft zusätzlich der Jigging-Ablauf (`
 
 Umsetzung: `hw::loadPulse()` wird bei jedem Timer-Aufwachen aufgerufen. Im Deep-Sleep ist der Pin per Pulldown auf GND gezogen.
 
-## Test-Firmware Powerbank
+## Lasttest-Seite im Slave
 
-Eigene Firmware (Umgebung `lolin32_powertest`) nur für den Lastausgang an GPIO 18. Webseite unter `http://powertest.local/`, Hostname `powertest`.
+Die Seite ist in die Slave-Firmware integriert. Aufruf in der Wartung (WLAN an): `http://fischautomatik-slave-<n>.local/powertest/`, über den Link „Lasttest“ auf der Slave-Startseite. Der Ausgang wird nur in der Wartung gesteuert. Vor dem Deep-Sleep geht er aus. Nach dem Start ist er immer AUS, auch wenn ein Modus gespeichert ist.
 
 - **Modus:** AUS (0), EIN (1) dauerhaft oder Pulsmuster
 - **Pulsmuster:** Pulslänge 10 bis 60 000 ms, Pausendauer 10 bis 600 000 ms

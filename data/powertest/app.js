@@ -100,7 +100,7 @@
       try { ws.close(); } catch { /* bereits geschlossen */ }
     }
     connectStart = Date.now();
-    const sock = new WebSocket(`ws://${location.host}/ws`);
+    const sock = new WebSocket(`ws://${location.host}/powertest/ws`);
     ws = sock;
 
     sock.onopen = () => {

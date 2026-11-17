@@ -7,6 +7,7 @@
 #include "hw.h"
 #include "net.h"
 #include "params.h"
+#include "powertest.h"
 #include "../../shared/protocol.h"
 #include "../../shared/devices.h"
 
@@ -58,6 +59,7 @@ void waitTiltReleased() {
     digitalWrite(PIN_LED, LOW);  // Active LOW
     delay(250);
   }
+  powertest::stop();  // Lastausgang AUS vor dem Schlafen
   hw::shutdownForSleep();
   net::stop();
   waitTiltReleased();
@@ -236,6 +238,7 @@ bool txIdle() {
 void setup() {
   Serial.begin(115200);
   params::begin();  // vor allen Modulen: Servo und Zeiten hängen davon ab
+  powertest::begin();
   hw::initPins();
   hw::initSensors();
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
@@ -293,6 +296,7 @@ void setup() {
 void loop() {
   hw::servoUpdate();
   net::loop();
+  powertest::loop(millis());
 
   // LED-Takt bei aktivem WLAN: 250 ms ein, 750 ms aus (Active LOW)
   if (webActive) {
