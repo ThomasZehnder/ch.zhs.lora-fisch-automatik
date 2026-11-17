@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Powerbank-Lasttest</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .out-state {
+      font-size: 1.8rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .out-state.on { background: var(--warn); color: #fff; border-color: var(--warn); }
+    .radios { display: grid; gap: 8px; }
+    .radios label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .radios input { width: 18px; height: 18px; }
+    .fields { display: grid; gap: 12px; margin-top: 12px; }
+    .field { display: grid; gap: 4px; }
+    .field label { font-weight: 600; }
+    .field input {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .field input:disabled { opacity: 0.5; }
+    .field .range { font-size: 0.8rem; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .btn-primary {
+      padding: 10px 16px;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .btn-primary:disabled, .danger-btn:disabled { opacity: 0.5; cursor: default; }
+    .actions .danger-btn { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Powerbank-Lasttest</h1>
+    <div class="header-right">
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div id="outState" class="out-state">Ausgang: –</div>
+      <p class="hint">Ausgang: GPIO 18, BC337 mit Lastwiderstand 39 oder 47 Ω. Dauerhaft EIN zieht ca. 128 mA aus der Powerbank.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Modus</h2>
+      <div class="radios">
+        <label><input type="radio" name="mode" value="off"> AUS (0)</label>
+        <label><input type="radio" name="mode" value="on"> EIN (1), dauerhaft</label>
+        <label><input type="radio" name="mode" value="pulse"> Pulsmuster</label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Pulsmuster</h2>
+      <div class="fields">
+        <div class="field">
+          <label for="pulse">Pulslänge</label>
+          <input type="number" id="pulse" min="10" max="60000" step="1" inputmode="numeric">
+          <span class="range">10 – 60000 ms, EIN-Zeit je Puls</span>
+        </div>
+        <div class="field">
+          <label for="pause">Pausendauer</label>
+          <input type="number" id="pause" min="10" max="600000" step="1" inputmode="numeric">
+          <span class="range">10 – 600000 ms, AUS-Zeit zwischen den Pulsen</span>
+        </div>
+      </div>
+      <p class="hint">Die Werte wirken im Modus Pulsmuster. Änderungen gelten sofort, bleiben aber erst nach „Speichern“ nach dem Neustart erhalten.</p>
+    </section>
+
+    <section class="panel">
+      <div class="actions">
+        <button id="save" class="btn-primary" type="button" disabled>Speichern</button>
+        <button id="factory" class="danger-btn" type="button" disabled>Werkseinstellung</button>
+      </div>
+      <p class="hint" id="status">Verbinde mit dem Gerät …</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

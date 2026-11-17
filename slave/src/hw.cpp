@@ -204,7 +204,7 @@ void initPins() {
 
 void loadPulse() {
   digitalWrite(PIN_LOAD_PULSE, HIGH);
-  delay(params::get().loadPulseMs);
+  delay(LOAD_PULSE_MS);
   digitalWrite(PIN_LOAD_PULSE, LOW);
 }
 

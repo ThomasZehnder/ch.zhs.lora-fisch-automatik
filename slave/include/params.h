@@ -17,7 +17,6 @@ struct Params {
   int32_t tiltDebounceMs;    // Entprellzeit Neigungsschalter (Wartung), ms
   int32_t pulseMinUs;        // PWM-Puls bei 0 Grad, us
   int32_t pulseMaxUs;        // PWM-Puls bei 180 Grad, us
-  int32_t loadPulseMs;       // Dauer des Lastpulses für die Powerbank, ms
 };
 
 namespace params {

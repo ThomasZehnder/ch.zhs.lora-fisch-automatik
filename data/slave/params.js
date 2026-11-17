@@ -20,7 +20,6 @@
       { key: "tilt_debounce_ms",  label: "Entprellzeit Neigung",       unit: "ms", min: 0,     max: 1000 },
       { key: "pulse_min_us",      label: "PWM-Puls bei 0°",            unit: "µs", min: 300,   max: 1400 },
       { key: "pulse_max_us",      label: "PWM-Puls bei 180°",          unit: "µs", min: 1600,  max: 2700 },
-      { key: "load_pulse_ms",     label: "Last-Pulsdauer",             unit: "ms", min: 1,    max: 100 },
     ]},
   ];
 

@@ -31,7 +31,6 @@ const Field FIELDS[] = {
   // Puls-Bereiche so gewählt, dass min < max immer gilt
   {"pulse_min_us",        &current.pulseMinUs,        300, 1400, SERVO_PULSE_MIN_US},
   {"pulse_max_us",        &current.pulseMaxUs,        1600, 2700, SERVO_PULSE_MAX_US},
-  {"load_pulse_ms",       &current.loadPulseMs,       10,   500,  LOAD_PULSE_MS_DEFAULT},
 };
 constexpr size_t FIELD_COUNT = sizeof(FIELDS) / sizeof(FIELDS[0]);
 

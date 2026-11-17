@@ -21,7 +21,7 @@ GND ─────────────────────────�
 | Bauteil | Wert | Hinweis |
 |---|---|---|
 | Transistor | BC337 | NPN |
-| Lastwiderstand | 39 Ω oder 47 Ω | 39 Ω zieht ca. 128 mA, 47 Ω ca. 106 mA. Belastung nur ca. 50 ms, daher ist ein Standardwiderstand ausreichend. |
+| Lastwiderstand | 39 Ω | 39 Ω zieht ca. 128 mA bei 5V, 47 Ω ca. 106 mA. Belastung nur ca. 50 ms, daher ist ein Standardwiderstand ausreichend. |
 | Basiswiderstand R_Basis | 270 Ω | Zulässig sind 220 bis 330 Ω. Bei 270 Ω fliessen knapp 10 mA aus dem GPIO. |
 
 Der Basiswiderstand begrenzt den Strom aus dem GPIO. Der Transistor wird damit voll in die Sättigung gesteuert. Das schont den Pin des Lolin32 Lite, dessen Grenze bei 20 mA liegt.
@@ -43,12 +43,23 @@ Der Lastausgang schaltet im Intervall `JIG_HUB_INTERVAL_MS` (`slave/include/conf
 | Parameter | Wert | Bedeutung |
 |---|---|---|
 | Intervall | `JIG_HUB_INTERVAL_MS` = 10 s | Abstand zwischen zwei Lastpulsen |
-| Last-Pulsdauer | 50 ms (Standard), parametrierbar 10 bis 500 ms | Lastwiderstand (39 oder 47 Ω) ist für diese Zeit zugeschaltet. Parameter `load_pulse_ms` in `params.json`, einstellbar auf der Parameterseite. |
+| Last-Pulsdauer | 50 ms (fest, `LOAD_PULSE_MS`) | Lastwiderstand (39 oder 47 Ω) ist für diese Zeit zugeschaltet. |
 | Pin | `PIN_LOAD_PULSE` = GPIO 18 | Steuert die Basis des BC337 über 270 Ω |
 
 Ablauf je Intervall:
 1. GPIO 18 auf HIGH: BC337 leitet, der Lastwiderstand zieht Strom aus der Powerbank.
-2. Nach `load_pulse_ms` (Standard 50 ms) GPIO 18 auf LOW: Last abgeschaltet.
+2. Nach 50 ms GPIO 18 auf LOW: Last abgeschaltet.
 3. Nächster Puls nach `JIG_HUB_INTERVAL_MS`.
 
 Umsetzung: `hw::loadPulse()` wird bei jedem Timer-Aufwachen aufgerufen. Im Deep-Sleep ist der Pin per Pulldown auf GND gezogen.
+
+## Test-Firmware Powerbank
+
+Eigene Firmware (Umgebung `lolin32_powertest`) nur für den Lastausgang an GPIO 18. Webseite unter `http://powertest.local/`, Hostname `powertest`.
+
+- **Modus:** AUS (0), EIN (1) dauerhaft oder Pulsmuster
+- **Pulsmuster:** Pulslänge 10 bis 60 000 ms, Pausendauer 10 bis 600 000 ms
+- **Speichern:** sichert Modus und Pulsmuster nach `/powertest.json`, wird beim Start geladen
+- **Werkseinstellung:** AUS, Pulslänge 50 ms, Pausendauer 10 s
+
+Die Test-Firmware hat keine Slave-Funktionen. Sie dient nur zum Prüfen des Lastausgangs.

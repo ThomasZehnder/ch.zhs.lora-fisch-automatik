@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f6fb4"/>
+      <stop offset="1" stop-color="#0d3d66"/>
+    </linearGradient>
+    <clipPath id="frame">
+      <rect width="64" height="64" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <!-- Wasser unter dem Eis -->
+    <rect width="64" height="64" fill="url(#water)"/>
+
+    <!-- Eisdecke oben -->
+    <path d="M0 0 H64 V20 Q48 23 32 21 Q16 19 0 22 Z" fill="#dff3fb"/>
+    <!-- Eisrisse -->
+    <path d="M9 4 L15 11 L13 18" fill="none" stroke="#9fd0e8" stroke-width="0.9" stroke-linejoin="round"/>
+    <path d="M44 3 L49 9 L58 11" fill="none" stroke="#9fd0e8" stroke-width="0.9" stroke-linejoin="round"/>
+    <path d="M24 6 L27 12" fill="none" stroke="#9fd0e8" stroke-width="0.7"/>
+
+    <!-- Eisloch -->
+    <ellipse cx="36" cy="22" rx="7" ry="2.4" fill="#0b2e4f"/>
+    <ellipse cx="36" cy="22" rx="7" ry="2.4" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.8"/>
+  </g>
+
+  <!-- Angelrute, Stock über dem Eis -->
+  <path d="M8 58 Q30 22 56 10" fill="none" stroke="#f4f6f8" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Schnur durch das Loch zum Haken -->
+  <path d="M56 10 L37 35" fill="none" stroke="#f4f6f8" stroke-width="1.2"/>
+  <path d="M37 35 q0 3 -2.5 3.2 q-1.8 0 -1.8 -1.8" fill="none" stroke="#f4f6f8" stroke-width="1.2" stroke-linecap="round"/>
+
+  <!-- Hecht unter dem Eis -->
+  <g transform="translate(0 6)">
+    <!-- Schwanzflosse (gegabelt) -->
+    <path d="M46 36 L59 25 L53 36 L59 47 L46 41 Z" fill="#5f7f2e"/>
+    <!-- Rückenflosse -->
+    <path d="M34 32 L41 22 L46 34 Z" fill="#4a6523"/>
+    <!-- Afterflosse -->
+    <path d="M35 45 L42 50 L44 42 Z" fill="#4a6523"/>
+    <!-- Körper -->
+    <path d="M7 38 Q16 30 32 31 Q44 32 46 37 Q44 44 32 46 Q16 47 7 38 Z" fill="#6b8e35"/>
+    <!-- Heller Bauch -->
+    <path d="M10 41 Q26 47 44 41 Q30 48 10 42 Z" fill="#dfe9b8"/>
+    <!-- Flecken -->
+    <circle cx="25" cy="37" r="1.1" fill="#34491c"/>
+    <circle cx="30" cy="35" r="1.1" fill="#34491c"/>
+    <circle cx="35" cy="38" r="1.1" fill="#34491c"/>
+    <circle cx="40" cy="36" r="1.1" fill="#34491c"/>
+    <circle cx="28" cy="41" r="1" fill="#34491c"/>
+    <!-- Kiemendeckel -->
+    <path d="M22 33 Q23 38 22 43" fill="none" stroke="#34491c" stroke-width="1" stroke-linecap="round"/>
+    <!-- Auge -->
+    <circle cx="16" cy="36" r="2.6" fill="#f2c230"/>
+    <circle cx="16.5" cy="36" r="1.3" fill="#1d2630"/>
+    <!-- Maul mit Zähnen -->
+    <path d="M7 38 L13 39.5" fill="none" stroke="#34491c" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M9 39 L10 41 L11.2 39.2 L12.4 41 L13.4 39.4" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/>
+  </g>
+</svg>

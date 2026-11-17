@@ -1,0 +1,164 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  let ws = null;
+  let connectStart = 0;
+  let online = false;
+  let lastMsg = 0;
+
+  const RANGES = {
+    pulse: { min: 10, max: 60000 },
+    pause: { min: 10, max: 600000 },
+  };
+
+  function setStatus(text, cls) {
+    const el = $("status");
+    el.textContent = text;
+    el.className = "hint " + (cls || "");
+  }
+
+  function setOnline(v) {
+    online = v;
+    const el = $("conn");
+    el.textContent = v ? "verbunden" : "getrennt";
+    el.className = "conn " + (v ? "online" : "offline");
+    const enabled = v;
+    document.querySelectorAll('input[name="mode"]').forEach((r) => { r.disabled = !enabled; });
+    $("pulse").disabled = !enabled;
+    $("pause").disabled = !enabled;
+    $("save").disabled = !enabled;
+    $("factory").disabled = !enabled;
+  }
+
+  function send(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  }
+
+  // Werte aus dem Formular lesen, nur gültige Zahlen
+  function readForm() {
+    const mode = document.querySelector('input[name="mode"]:checked');
+    const pulse = parseInt($("pulse").value, 10);
+    const pause = parseInt($("pause").value, 10);
+    return {
+      mode: mode ? mode.value : "off",
+      pulse_ms: Number.isNaN(pulse) ? undefined : pulse,
+      pause_ms: Number.isNaN(pause) ? undefined : pause,
+    };
+  }
+
+  // Formular mit dem Gerätezustand füllen. Das gerade bearbeitete Feld bleibt unverändert.
+  function fillForm(s) {
+    document.querySelectorAll('input[name="mode"]').forEach((r) => {
+      r.checked = r.value === s.mode;
+    });
+    if (document.activeElement !== $("pulse")) $("pulse").value = s.pulse_ms;
+    if (document.activeElement !== $("pause")) $("pause").value = s.pause_ms;
+  }
+
+  function renderState(s) {
+    const box = $("outState");
+    box.textContent = s.out ? "Ausgang: EIN" : "Ausgang: AUS";
+    box.classList.toggle("on", !!s.out);
+    fillForm(s);
+  }
+
+  // Jede Änderung wirkt sofort auf dem Gerät. Zahlen werden vorher geprüft.
+  // Liefert false, wenn ein Wert ungültig ist und nichts gesendet wurde.
+  function sendLive() {
+    const v = readForm();
+    if (v.pulse_ms === undefined || v.pulse_ms < RANGES.pulse.min || v.pulse_ms > RANGES.pulse.max) {
+      setStatus(`Pulslänge muss zwischen ${RANGES.pulse.min} und ${RANGES.pulse.max} ms liegen.`, "warn");
+      return false;
+    }
+    if (v.pause_ms === undefined || v.pause_ms < RANGES.pause.min || v.pause_ms > RANGES.pause.max) {
+      setStatus(`Pausendauer muss zwischen ${RANGES.pause.min} und ${RANGES.pause.max} ms liegen.`, "warn");
+      return false;
+    }
+    send({ type: "set", ...v });
+    setStatus("Änderung wirkt, noch nicht gespeichert.", "");
+    return true;
+  }
+
+  function onResult(d) {
+    if (d.what === "save") {
+      setStatus(d.ok ? "Gespeichert." : "Speichern fehlgeschlagen (Filesystem).", d.ok ? "ok" : "warn");
+    } else if (d.what === "factory") {
+      setStatus(d.ok ? "Werkseinstellung geladen und gespeichert." : "Zurücksetzen fehlgeschlagen.", d.ok ? "ok" : "warn");
+    }
+  }
+
+  function detach(sock) {
+    sock.onopen = null;
+    sock.onmessage = null;
+    sock.onclose = null;
+    sock.onerror = null;
+  }
+
+  function connect() {
+    if (ws) {
+      detach(ws);
+      try { ws.close(); } catch { /* bereits geschlossen */ }
+    }
+    connectStart = Date.now();
+    const sock = new WebSocket(`ws://${location.host}/ws`);
+    ws = sock;
+
+    sock.onopen = () => {
+      lastMsg = Date.now();
+      setOnline(true);
+      send({ type: "get" });
+    };
+
+    sock.onmessage = (ev) => {
+      let d;
+      try { d = JSON.parse(ev.data); } catch { return; }
+      lastMsg = Date.now();
+      if (!online) setOnline(true);
+      if (d.type === "state") renderState(d);
+      if (d.type === "result") onResult(d);
+    };
+
+    sock.onclose = () => {
+      if (online) setOnline(false);
+      setStatus("Verbindung getrennt. Das Gerät wird gesucht …", "warn");
+    };
+    sock.onerror = () => { /* onclose folgt */ };
+  }
+
+  setInterval(() => {
+    if (online) return;
+    if (!ws || ws.readyState === WebSocket.CLOSED || Date.now() - connectStart > 3000) {
+      connect();
+    }
+  }, 2000);
+
+  setInterval(() => {
+    if (online && Date.now() - lastMsg > 5000) {
+      setOnline(false);
+      setStatus("Verbindung getrennt. Das Gerät wird gesucht …", "warn");
+    }
+  }, 1000);
+
+  document.querySelectorAll('input[name="mode"]').forEach((r) => {
+    r.addEventListener("change", sendLive);
+  });
+  $("pulse").addEventListener("change", sendLive);
+  $("pause").addEventListener("change", sendLive);
+
+  $("save").addEventListener("click", () => {
+    // Vor dem Speichern die aktuellen Werte senden, dann speichern.
+    // Bei ungültigen Werten wird nichts gespeichert.
+    if (!sendLive()) return;
+    send({ type: "save" });
+    setStatus("Speichere …");
+  });
+
+  $("factory").addEventListener("click", () => {
+    if (!confirm("Modus und Pulsmuster auf Werkseinstellung zurücksetzen?")) return;
+    send({ type: "factory" });
+    setStatus("Setze zurück …");
+  });
+
+  setOnline(false);
+  connect();
+})();
