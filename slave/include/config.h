@@ -14,7 +14,6 @@ constexpr uint8_t PIN_LORA_M0      = 4;
 constexpr uint8_t PIN_LORA_M1      = 2;
 constexpr uint8_t PIN_LORA_AUX     = 15;
 constexpr uint8_t PIN_LOAD_PULSE   = 18;  // Lastpuls für Powerbank: GPIO -> R_Basis 270 Ω -> BC337 (siehe documentation/powerbank lastpuls.md)
-constexpr uint32_t LOAD_PULSE_MS = 50;  // Lastpuls im Timer-Intervall (fest, Einstellung über die Powerbank-Testseite)
 
 // ---------------------------------------------------------------
 // Servo
@@ -54,8 +53,7 @@ constexpr uint32_t WEB_INACTIVITY_MS     = 300000;  // 5 min ohne Client -> Deep
 constexpr uint32_t TILT_DEBOUNCE_MS      = 50;
 // Timer-Aufwachen: alle 10 s einen Lastpuls ausgeben
 constexpr uint32_t LOAD_PULSE_INTERVAL_MS = 10000;
-// Jigging-Zyklus alle 4 Aufwachen (4 × 10 s = 40 s), dazwischen nur Lastpuls
-constexpr uint8_t  JIG_CYCLE_WAKES       = 4;
+constexpr uint32_t LOAD_PULSE_MS = 50;  // Lastpuls im Timer-Intervall (fest, Einstellung über die Powerbank-Testseite)
 
 constexpr uint32_t TELEMETRY_MS          = 1000;
 constexpr uint32_t SENSOR_MS             = 5000;

@@ -51,7 +51,7 @@ Ablauf je Intervall:
 2. Nach 50 ms GPIO 18 auf LOW: Last abgeschaltet.
 3. Nächster Puls nach `LOAD_PULSE_INTERVAL_MS`.
 
-Jigging-Zyklus: Alle 4 Aufwachen (40 s) läuft zusätzlich der Jigging-Ablauf (`JIG_CYCLE_WAKES`). Die übrigen Aufwachen geben nur den Lastpuls aus. Ruhe-Hübe des Servos gibt es nicht mehr.
+Jigging-Zyklus: Je Zyklus gibt es ein Jigging-Aufwachen und `JIG_PAUSE_MS / LOAD_PULSE_INTERVAL_MS` Lastpuls-Aufwachen (mit 30 s Pause und 10 s Intervall also 3, Zyklus 4 Aufwachen). Ist `LOAD_PULSE_INTERVAL_MS` grösser als `JIG_PAUSE_MS`, gibt es keine Lastpuls-Aufwachen. Dann läuft bei jedem Aufwachen der Jigging-Ablauf mit einem Lastpuls. Ruhe-Hübe des Servos gibt es nicht mehr.
 
 Umsetzung: `hw::loadPulse()` wird bei jedem Timer-Aufwachen aufgerufen. Im Deep-Sleep ist der Pin per Pulldown auf GND gezogen.
 

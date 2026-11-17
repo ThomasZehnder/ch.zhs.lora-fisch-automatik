@@ -14,7 +14,7 @@
 
 // Bleibt über Deep-Sleep erhalten
 RTC_DATA_ATTR uint32_t rtcTiltCount = 0;
-// Position im Jigging-Zyklus: 0 = Jigging, 1..JIG_CYCLE_WAKES-1 = nur Lastpuls
+// Position im Jigging-Zyklus: 0 = Jigging, sonst nur Lastpuls
 RTC_DATA_ATTR uint8_t rtcCycleStep = 0;
 // Sequenznummer der LoRa-Pakete, über Deep-Sleep erhalten
 RTC_DATA_ATTR uint16_t rtcSeq = 0;
@@ -80,6 +80,13 @@ void waitTiltReleased() {
   Serial.flush();
   esp_deep_sleep_start();
   while (true) {}  // nie erreicht
+}
+
+// Aufwachen je Jigging-Zyklus: 1 Jigging-Aufwachen plus JIG_PAUSE_MS / LOAD_PULSE_INTERVAL_MS
+// Lastpuls-Aufwachen. Ist das Intervall grösser als JIG_PAUSE_MS, gibt es keine
+// Lastpuls-Aufwachen: jedes Aufwachen ist ein Jigging-Zyklus.
+uint8_t cycleLength() {
+  return (uint8_t)(JIG_PAUSE_MS / LOAD_PULSE_INTERVAL_MS + 1);
 }
 
 int16_t toTenth(float t) {
@@ -276,9 +283,9 @@ void setup() {
       hw::servoJiggingAwake();
       sendTelemetry();
     } else {
-      Serial.printf("Timer: nur Lastpuls (%u/%u)\n", rtcCycleStep, JIG_CYCLE_WAKES);
+      Serial.printf("Timer: nur Lastpuls (%u/%u)\n", rtcCycleStep, cycleLength());
     }
-    rtcCycleStep = (rtcCycleStep + 1) % JIG_CYCLE_WAKES;
+    rtcCycleStep = (rtcCycleStep + 1) % cycleLength();
     goSleep();
   }
 
