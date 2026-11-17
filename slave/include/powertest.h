@@ -3,7 +3,7 @@
 
 class AsyncWebServer;
 
-// Lasttest für den Lastausgang (GPIO 18). Webseite /powertest/, nur in der Wartung aktiv.
+// Lasttest für den Lastausgang (GPIO 25). Webseite /powertest/, nur in der Wartung aktiv.
 namespace powertest {
 
 // Registriert Webseite und WebSocket. Vor dem Start des Webservers aufrufen.

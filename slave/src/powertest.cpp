@@ -6,7 +6,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
-// Lasttest für den Lastausgang (GPIO 18, BC337). Nur in der Wartung (WLAN an) aktiv.
+// Lasttest für den Lastausgang (GPIO 25, BC337). Nur in der Wartung (WLAN an) aktiv.
 // Webseite: /powertest/ (data/powertest/), WebSocket: /powertest/ws.
 // Nach dem Start ist der Ausgang immer AUS. Gespeichert werden nur Modus und Werte,
 // der Modus wird beim Start nicht übernommen.

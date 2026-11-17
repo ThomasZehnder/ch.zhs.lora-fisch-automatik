@@ -79,10 +79,11 @@ void waitTiltReleased() {
   // wenn zwischen den Pulsen länger gearbeitet wurde (z. B. Alarm oder Jigging).
   const int64_t intervalUs = (int64_t)powertest::loadPulseIntervalMs() * 1000LL;
   const int64_t sinceLastPulseUs = esp_timer_get_time() - lastPulseUs;
-  int64_t sleepUs = intervalUs;
-  const char* reason = "volles Intervall (letzter Puls liegt länger zurück, z. B. Wartung)";
+  // Raster halten: bis zum nächsten Rasterpunkt schlafen (auch nach langer Wachzeit,
+  // z. B. Jigging mit 14 s bei 10 s Intervall, Ziel 4 s nach dem Aufwachen).
+  int64_t sleepUs = intervalUs - (sinceLastPulseUs % intervalUs);
+  const char* reason = "bis zum nächsten Rasterpunkt";
   if (sinceLastPulseUs < intervalUs) {
-    sleepUs = intervalUs - sinceLastPulseUs;
     reason = "Intervall minus Zeit seit letztem Puls";
   }
   esp_sleep_enable_timer_wakeup((uint64_t)sleepUs);

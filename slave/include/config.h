@@ -13,7 +13,7 @@ constexpr uint8_t PIN_LORA_TX      = 17;  // ESP32 TX2 -> E220 RXD
 constexpr uint8_t PIN_LORA_M0      = 4;
 constexpr uint8_t PIN_LORA_M1      = 2;
 constexpr uint8_t PIN_LORA_AUX     = 15;
-constexpr uint8_t PIN_LOAD_PULSE   = 18;  // Lastpuls für Powerbank: GPIO -> R_Basis 270 Ω -> BC337 (siehe documentation/powerbank lastpuls.md)
+constexpr uint8_t PIN_LOAD_PULSE   = 25;  // Lastpuls für Powerbank: GPIO25 (RTC-fähig) -> R_Basis 270 Ω -> BC337 (siehe documentation/powerbank lastpuls.md)
 
 // ---------------------------------------------------------------
 // Servo
