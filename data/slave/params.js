@@ -11,10 +11,6 @@
       { key: "jig_tremble_deg",     label: "Zitter-Winkel",           unit: "°",  min: 0,    max: 90 },
       { key: "jig_tremble_step_ms", label: "Zitter-Takt",             unit: "ms", min: 20,   max: 5000 },
     ]},
-    { id: "grpRest", fields: [
-      { key: "hub_deg",           label: "Hub-Winkel",            unit: "°",  min: 0,    max: 90 },
-      { key: "hub_interval_ms",   label: "Abstand der Hübe",      unit: "ms", min: 2000, max: 30000 },
-    ]},
     { id: "grpTech", fields: [
       { key: "web_inactivity_ms", label: "Inaktivität bis Deep-Sleep", unit: "ms", min: 10000, max: 3600000 },
       { key: "tilt_debounce_ms",  label: "Entprellzeit Neigung",       unit: "ms", min: 0,     max: 1000 },

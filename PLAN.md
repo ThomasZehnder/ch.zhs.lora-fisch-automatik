@@ -55,7 +55,7 @@
 
 ### Aufweck-Quellen (Stand Umsetzung)
 - **Neigungsschalter (GPIO 27):** Weckt sofort. Das Aufwachen durch LOW gilt als Ereignis. Es werden nur die Messwerte per LoRa gesendet, **kein Servo-Zyklus**. Danach wieder Deep-Sleep. Gleiches Verhalten im WLAN-Betrieb.
-- **Timer (alle 10 s):** Weckt den ESP32 im 10-s-Takt. Schritt 0 ist der Jigging-Zyklus (Phasen 1–3, ca. 8 s wach, dann LoRa). Die Schritte 1 bis 3 sind Ruhe-Hübe um 5°, jeweils im Abstand von 10 s. Danach beginnt der nächste Jigging-Zyklus. Die Intervalle stehen in `include/config.h` (`AUTO_INTERVAL_US`, `JIG_HUB_INTERVAL_MS`, `JIG_HUB_COUNT`).
+- **Timer (alle 10 s):** Weckt den ESP32 im 10-s-Takt und gibt jedes Mal einen Lastpuls aus (`LOAD_PULSE_INTERVAL_MS`). Schritt 0 ist der Jigging-Zyklus (Phasen 1–3, ca. 8 s wach, dann LoRa). Die Aufwachen 1 bis 3 geben nur den Lastpuls aus. Danach beginnt der nächste Jigging-Zyklus (`JIG_CYCLE_WAKES` = 4, also alle 40 s). Die Intervalle stehen in `include/config.h`.
 - **Kaltstart:** WLAN-Suche (30 s), ohne Erfolg Deep-Sleep. Mit Erfolg Wartungsmodus (siehe `PLAN_Webmonitoring.md`).
 
 **Strom:** Der 10-s-Takt mit Hüben verbraucht mehr als reines Warten auf die Neigung. Die Strombilanz muss mit der Powerbank gemessen werden. Eine feste Laufzeit steht noch nicht fest.

@@ -12,8 +12,8 @@
 
 // Bleibt über Deep-Sleep erhalten
 RTC_DATA_ATTR uint32_t rtcTiltCount = 0;
-// Position im Deep-Sleep-Zyklus: 0 = Jigging, 1..hubCount() = Ruhe-Hübe
-RTC_DATA_ATTR uint8_t rtcRestStep = 0;
+// Position im Jigging-Zyklus: 0 = Jigging, 1..JIG_CYCLE_WAKES-1 = nur Lastpuls
+RTC_DATA_ATTR uint8_t rtcCycleStep = 0;
 // Sequenznummer der LoRa-Pakete, über Deep-Sleep erhalten
 RTC_DATA_ATTR uint16_t rtcSeq = 0;
 
@@ -63,7 +63,7 @@ void waitTiltReleased() {
   waitTiltReleased();
 
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_TILT, 0);  // wecken bei LOW
-  esp_sleep_enable_timer_wakeup((uint64_t)params::get().hubIntervalMs * 1000ULL);  // wecken nach hub_interval_ms
+  esp_sleep_enable_timer_wakeup((uint64_t)LOAD_PULSE_INTERVAL_MS * 1000ULL);  // wecken alle 10 s
   Serial.println("Deep-Sleep");
   Serial.flush();
   esp_deep_sleep_start();
@@ -248,20 +248,17 @@ void setup() {
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
-    // Schritt 0: Jigging-Phasen 1–3, dann LoRa.
-    // Schritte 1 bis hubCount(): Ruhe mit Hub alle hub_interval_ms.
-    uint8_t hubs = params::hubCount();
-    hw::loadPulse();  // Lastpuls im Intervall (Powerbank)
-    if (rtcRestStep == 0) {
+    // Jeder Timer-Aufwachen gibt einen Lastpuls aus.
+    // Schritt 0: zusätzlich Jigging-Phasen 1–3 und LoRa-Telemetrie.
+    hw::loadPulse();
+    if (rtcCycleStep == 0) {
       Serial.println("Timer: Jigging-Zyklus");
       hw::servoJiggingAwake();
       sendTelemetry();
-      rtcRestStep = 1;
     } else {
-      Serial.printf("Timer: Ruhe-Hub %u/%u\n", rtcRestStep, hubs);
-      hw::servoHub();
-      rtcRestStep = (rtcRestStep >= hubs) ? 0 : rtcRestStep + 1;
+      Serial.printf("Timer: nur Lastpuls (%u/%u)\n", rtcCycleStep, JIG_CYCLE_WAKES);
     }
+    rtcCycleStep = (rtcCycleStep + 1) % JIG_CYCLE_WAKES;
     goSleep();
   }
 

@@ -24,8 +24,6 @@ const Field FIELDS[] = {
   {"jig_tremble_ms",      &current.jigTrembleMs,      0,   60000, JIG_TREMBLE_MS},
   {"jig_tremble_deg",     &current.jigTrembleDeg,     0,   90,   JIG_TREMBLE_DEG},
   {"jig_tremble_step_ms", &current.jigTrembleStepMs,  20,  5000, JIG_TREMBLE_STEP_MS},
-  {"hub_deg",             &current.hubDeg,            0,   90,   JIG_HUB_DEG},
-  {"hub_interval_ms",     &current.hubIntervalMs,     2000, 30000, JIG_HUB_INTERVAL_MS},
   {"web_inactivity_ms",   &current.webInactivityMs,   60000, 3600000, WEB_INACTIVITY_MS},
   {"tilt_debounce_ms",    &current.tiltDebounceMs,    0,   1000, TILT_DEBOUNCE_MS},
   // Puls-Bereiche so gewählt, dass min < max immer gilt
@@ -89,12 +87,6 @@ void begin() {
 
 const Params& get() {
   return current;
-}
-
-uint8_t hubCount() {
-  int32_t n = (int32_t)JIG_PAUSE_MS / current.hubIntervalMs;
-  if (n < 1) n = 1;
-  return (uint8_t)n;
 }
 
 bool update(JsonObjectConst values) {

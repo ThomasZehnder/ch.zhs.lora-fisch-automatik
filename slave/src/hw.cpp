@@ -351,19 +351,6 @@ void servoJiggingAwake() {
   servoPowerOff();
 }
 
-// Kurzer Hub um hub_deg und zurück, danach ohne Signal (Ruhe-Phase)
-void servoHub() {
-  servoPowerOn();
-  delay(SERVO_SETTLE_MS);
-  servoWriteAngle(SERVO_MIN);
-  delay(JIG_HUB_MOVE_MS);
-  servoWriteAngle(params::get().hubDeg);
-  delay(JIG_HUB_MOVE_MS);
-  servoWriteAngle(SERVO_MIN);
-  delay(JIG_HUB_MOVE_MS);
-  servoPowerOff();
-}
-
 void servoSequence() {
   servoPowerOn();
   delay(SERVO_SETTLE_MS);

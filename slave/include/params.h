@@ -11,8 +11,6 @@ struct Params {
   int32_t jigTrembleMs;      // Dauer Phase 3 (Zittern), ms
   int32_t jigTrembleDeg;     // Zitter-Winkel, Grad
   int32_t jigTrembleStepMs;  // Wechsel beim Zittern, ms
-  int32_t hubDeg;            // Ruhe-Hub, Grad
-  int32_t hubIntervalMs;     // Abstand der Ruhe-Hübe, ms
   int32_t webInactivityMs;   // Inaktivität bis Deep-Sleep, ms
   int32_t tiltDebounceMs;    // Entprellzeit Neigungsschalter (Wartung), ms
   int32_t pulseMinUs;        // PWM-Puls bei 0 Grad, us
@@ -26,9 +24,6 @@ void begin();
 
 // Aktuelle Werte
 const Params& get();
-
-// Anzahl Ruhe-Hübe pro Jigging-Zyklus (aus Pause und Hub-Intervall)
-uint8_t hubCount();
 
 // Werte aus JSON-Objekt übernehmen (unbekannte Schlüssel werden ignoriert,
 // Werte auf den erlaubten Bereich begrenzt) und speichern. false bei Schreibfehler.

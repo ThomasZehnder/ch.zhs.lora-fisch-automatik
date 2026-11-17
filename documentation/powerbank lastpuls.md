@@ -38,18 +38,20 @@ Ansicht von vorne auf die flache Seite mit der Beschriftung, Beinchen nach unten
 
 ## Timing des Lastpulses
 
-Der Lastausgang schaltet im Intervall `JIG_HUB_INTERVAL_MS` (`slave/include/config.h`, aktuell 10 s = 10 000 ms).
+Der Lastausgang schaltet im Intervall `LOAD_PULSE_INTERVAL_MS` (`slave/include/config.h`, 10 s = 10 000 ms).
 
 | Parameter | Wert | Bedeutung |
 |---|---|---|
-| Intervall | `JIG_HUB_INTERVAL_MS` = 10 s | Abstand zwischen zwei Lastpulsen |
+| Intervall | `LOAD_PULSE_INTERVAL_MS` = 10 s | Abstand zwischen zwei Lastpulsen |
 | Last-Pulsdauer | 50 ms (fest, `LOAD_PULSE_MS`) | Lastwiderstand (39 oder 47 Ω) ist für diese Zeit zugeschaltet. |
 | Pin | `PIN_LOAD_PULSE` = GPIO 18 | Steuert die Basis des BC337 über 270 Ω |
 
 Ablauf je Intervall:
 1. GPIO 18 auf HIGH: BC337 leitet, der Lastwiderstand zieht Strom aus der Powerbank.
 2. Nach 50 ms GPIO 18 auf LOW: Last abgeschaltet.
-3. Nächster Puls nach `JIG_HUB_INTERVAL_MS`.
+3. Nächster Puls nach `LOAD_PULSE_INTERVAL_MS`.
+
+Jigging-Zyklus: Alle 4 Aufwachen (40 s) läuft zusätzlich der Jigging-Ablauf (`JIG_CYCLE_WAKES`). Die übrigen Aufwachen geben nur den Lastpuls aus. Ruhe-Hübe des Servos gibt es nicht mehr.
 
 Umsetzung: `hw::loadPulse()` wird bei jedem Timer-Aufwachen aufgerufen. Im Deep-Sleep ist der Pin per Pulldown auf GND gezogen.
 
