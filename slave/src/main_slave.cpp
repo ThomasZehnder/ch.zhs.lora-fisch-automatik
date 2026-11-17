@@ -327,6 +327,8 @@ void setup() {
     rtcTiltCount++;
     Serial.println("Neigungs-Ereignis");
     digitalWrite(PIN_LED, LOW);  // LED an beim Aufwachen
+    // Kein Puls beim Neigungs-Aufwachen: Bezug für den Takt ist der Beginn dieses Aufwachens
+    lastPulseUs = wakeStartUs;
     startAlarmTask();
     // Während der Alarm läuft, Lastpuls-Takt weiter bedienen
     while (alarmRunning) {
