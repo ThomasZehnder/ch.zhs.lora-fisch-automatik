@@ -20,6 +20,8 @@ constexpr uint32_t PAUSE_MIN_MS = 10;
 constexpr uint32_t PAUSE_MAX_MS = 600000;
 constexpr uint32_t PULSE_DEFAULT_MS = 50;
 constexpr uint32_t PAUSE_DEFAULT_MS = 10000;
+constexpr uint32_t INTERVAL_MIN_MS = 1000;
+constexpr uint32_t INTERVAL_MAX_MS = 60000;
 constexpr uint32_t STATE_INTERVAL_MS = 500;
 
 enum class Mode : uint8_t { Off, On, Pulse };
@@ -28,6 +30,7 @@ struct Settings {
   Mode mode = Mode::Off;
   uint32_t pulseMs = PULSE_DEFAULT_MS;
   uint32_t pauseMs = PAUSE_DEFAULT_MS;
+  uint32_t intervalMs = LOAD_PULSE_INTERVAL_MS;
 };
 
 Settings cfg;
@@ -60,6 +63,9 @@ uint32_t clampU(int32_t v, uint32_t lo, uint32_t hi) {
 }
 
 void setOutput(bool on) {
+  if (on != outOn) {
+    Serial.printf("Lasttest: Lastausgang %s\n", on ? "EIN" : "AUS");
+  }
   outOn = on;
   digitalWrite(PIN_LOAD_PULSE, on ? HIGH : LOW);
 }
@@ -91,6 +97,7 @@ void readValues(JsonObjectConst o, Settings& s) {
   if (parseMode(o["mode"] | "", m)) s.mode = m;
   if (o["pulse_ms"].is<int32_t>()) s.pulseMs = clampU(o["pulse_ms"].as<int32_t>(), PULSE_MIN_MS, PULSE_MAX_MS);
   if (o["pause_ms"].is<int32_t>()) s.pauseMs = clampU(o["pause_ms"].as<int32_t>(), PAUSE_MIN_MS, PAUSE_MAX_MS);
+  if (o["interval_ms"].is<int32_t>()) s.intervalMs = clampU(o["interval_ms"].as<int32_t>(), INTERVAL_MIN_MS, INTERVAL_MAX_MS);
 }
 
 // Live-Änderung aus dem Frontend (nicht gespeichert)
@@ -107,6 +114,7 @@ bool saveSettings() {
   doc["mode"] = modeName(cfg.mode);
   doc["pulse_ms"] = cfg.pulseMs;
   doc["pause_ms"] = cfg.pauseMs;
+  doc["interval_ms"] = cfg.intervalMs;
   bool ok = serializeJson(doc, f) > 0;
   f.close();
   return ok;
@@ -118,6 +126,7 @@ String stateJson() {
   doc["mode"] = modeName(cfg.mode);
   doc["pulse_ms"] = cfg.pulseMs;
   doc["pause_ms"] = cfg.pauseMs;
+  doc["interval_ms"] = cfg.intervalMs;
   doc["out"] = outOn;
   String s;
   serializeJson(doc, s);
@@ -221,6 +230,10 @@ void loop(uint32_t nowMs) {
 
 bool active() {
   return cfg.mode != Mode::Off;
+}
+
+uint32_t loadPulseIntervalMs() {
+  return cfg.intervalMs;
 }
 
 void stop() {

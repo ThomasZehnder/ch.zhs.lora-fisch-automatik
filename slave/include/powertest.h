@@ -21,4 +21,7 @@ void stop();
 // true, solange der Lasttest EIN oder Pulsmuster aktiv ist
 bool active();
 
+// Intervall Lastpuls / Timer-Aufwachen in ms (einstellbar auf dieser Seite)
+uint32_t loadPulseIntervalMs();
+
 }  // namespace powertest

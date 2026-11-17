@@ -68,26 +68,31 @@ void waitTiltReleased() {
   waitTiltReleased();
 
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_TILT, 0);  // wecken bei LOW
-  // Schlafzeit so bemessen, dass der nächste Timer-Aufwachen genau LOAD_PULSE_INTERVAL_MS
+  // Schlafzeit so bemessen, dass der nächste Timer-Aufwachen genau load_pulse_interval_ms
   // nach dem letzten Aufwachen liegt. Die Wachzeit (z. B. Jigging) wird abgezogen.
   // Ohne Timer-Bezug (z. B. Wartung) gilt die volle Intervallzeit.
-  const int64_t intervalUs = (int64_t)LOAD_PULSE_INTERVAL_MS * 1000LL;
+  const int64_t intervalUs = (int64_t)powertest::loadPulseIntervalMs() * 1000LL;
   const int64_t awakeUs = esp_timer_get_time() - wakeStartUs;
   int64_t sleepUs = intervalUs;
-  if (awakeUs < intervalUs) sleepUs = intervalUs - awakeUs;
+  const char* reason = "volles Intervall (Wachzeit länger als Intervall, z. B. WLAN-Suche oder Wartung)";
+  if (awakeUs < intervalUs) {
+    sleepUs = intervalUs - awakeUs;
+    reason = "Intervall minus Wachzeit";
+  }
   esp_sleep_enable_timer_wakeup((uint64_t)sleepUs);
-  Serial.printf("Deep-Sleep: %lld ms (Wachzeit %lld ms)\n", (long long)(sleepUs / 1000),
-                (long long)(awakeUs / 1000));
+  Serial.printf("Deep-Sleep: %lld ms (Wachzeit %lld ms, %s)\n", (long long)(sleepUs / 1000),
+                (long long)(awakeUs / 1000), reason);
   Serial.flush();
   esp_deep_sleep_start();
   while (true) {}  // nie erreicht
 }
 
-// Aufwachen je Jigging-Zyklus: 1 Jigging-Aufwachen plus JIG_PAUSE_MS / LOAD_PULSE_INTERVAL_MS
+// Aufwachen je Jigging-Zyklus: 1 Jigging-Aufwachen plus JIG_PAUSE_MS / Intervall
 // Lastpuls-Aufwachen. Ist das Intervall grösser als JIG_PAUSE_MS, gibt es keine
 // Lastpuls-Aufwachen: jedes Aufwachen ist ein Jigging-Zyklus.
 uint8_t cycleLength() {
-  return (uint8_t)(JIG_PAUSE_MS / LOAD_PULSE_INTERVAL_MS + 1);
+  uint32_t interval = powertest::loadPulseIntervalMs();
+  return (uint8_t)(JIG_PAUSE_MS / interval + 1);
 }
 
 int16_t toTenth(float t) {
@@ -255,6 +260,7 @@ bool txIdle() {
 
 void setup() {
   wakeStartUs = esp_timer_get_time();  // Beginn dieses Aufwachens (Basis für die Schlafzeit)
+  Serial.begin(115200);
 
   // Lastpuls sofort beim Aufwachen: Puls = Wachbeginn, danach direkt wieder schlafen
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) {
@@ -262,7 +268,6 @@ void setup() {
     hw::loadPulse();
   }
 
-  Serial.begin(115200);
   params::begin();  // vor allen Modulen: Servo und Zeiten hängen davon ab
   powertest::begin();
   hw::initPins();
@@ -325,7 +330,7 @@ void loop() {
   powertest::loop(millis());
 
   // Lastpuls-Takt auch im WLAN-Betrieb. Der Lasttest hat Vorrang.
-  if (!powertest::active() && millis() - lastCyclePulseMs >= LOAD_PULSE_INTERVAL_MS) {
+  if (!powertest::active() && millis() - lastCyclePulseMs >= powertest::loadPulseIntervalMs()) {
     lastCyclePulseMs = millis();
     hw::loadPulse();
   }

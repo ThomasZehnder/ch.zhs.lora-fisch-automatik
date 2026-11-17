@@ -28,8 +28,7 @@ const Field FIELDS[] = {
   {"tilt_debounce_ms",    &current.tiltDebounceMs,    0,   1000, TILT_DEBOUNCE_MS},
   // Puls-Bereiche so gewählt, dass min < max immer gilt
   {"pulse_min_us",        &current.pulseMinUs,        300, 1400, SERVO_PULSE_MIN_US},
-  {"pulse_max_us",        &current.pulseMaxUs,        1600, 2700, SERVO_PULSE_MAX_US},
-};
+  {"pulse_max_us",        &current.pulseMaxUs,        1600, 2700, SERVO_PULSE_MAX_US},};
 constexpr size_t FIELD_COUNT = sizeof(FIELDS) / sizeof(FIELDS[0]);
 
 void setDefaults() {

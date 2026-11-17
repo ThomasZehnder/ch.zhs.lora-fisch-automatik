@@ -9,6 +9,7 @@
   const RANGES = {
     pulse: { min: 10, max: 60000 },
     pause: { min: 10, max: 600000 },
+    interval: { min: 1000, max: 60000 },
   };
 
   function setStatus(text, cls) {
@@ -26,6 +27,7 @@
     document.querySelectorAll('input[name="mode"]').forEach((r) => { r.disabled = !enabled; });
     $("pulse").disabled = !enabled;
     $("pause").disabled = !enabled;
+    $("interval").disabled = !enabled;
     $("save").disabled = !enabled;
     $("factory").disabled = !enabled;
   }
@@ -39,10 +41,12 @@
     const mode = document.querySelector('input[name="mode"]:checked');
     const pulse = parseInt($("pulse").value, 10);
     const pause = parseInt($("pause").value, 10);
+    const interval = parseInt($("interval").value, 10);
     return {
       mode: mode ? mode.value : "off",
       pulse_ms: Number.isNaN(pulse) ? undefined : pulse,
       pause_ms: Number.isNaN(pause) ? undefined : pause,
+      interval_ms: Number.isNaN(interval) ? undefined : interval,
     };
   }
 
@@ -53,6 +57,7 @@
     });
     if (document.activeElement !== $("pulse")) $("pulse").value = s.pulse_ms;
     if (document.activeElement !== $("pause")) $("pause").value = s.pause_ms;
+    if (document.activeElement !== $("interval")) $("interval").value = s.interval_ms;
   }
 
   function renderState(s) {
@@ -72,6 +77,10 @@
     }
     if (v.pause_ms === undefined || v.pause_ms < RANGES.pause.min || v.pause_ms > RANGES.pause.max) {
       setStatus(`Pausendauer muss zwischen ${RANGES.pause.min} und ${RANGES.pause.max} ms liegen.`, "warn");
+      return false;
+    }
+    if (v.interval_ms === undefined || v.interval_ms < RANGES.interval.min || v.interval_ms > RANGES.interval.max) {
+      setStatus(`Lastpuls-Intervall muss zwischen ${RANGES.interval.min} und ${RANGES.interval.max} ms liegen.`, "warn");
       return false;
     }
     send({ type: "set", ...v });
@@ -150,6 +159,7 @@
   });
   $("pulse").addEventListener("change", sendLive);
   $("pause").addEventListener("change", sendLive);
+  $("interval").addEventListener("change", sendLive);
 
   $("save").addEventListener("click", () => {
     // Vor dem Speichern die aktuellen Werte senden, dann speichern.

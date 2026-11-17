@@ -203,9 +203,11 @@ void initPins() {
 }
 
 void loadPulse() {
+  Serial.printf("Lastausgang EIN (%lu ms)\n", (unsigned long)LOAD_PULSE_MS);
   digitalWrite(PIN_LOAD_PULSE, HIGH);
   delay(LOAD_PULSE_MS);
   digitalWrite(PIN_LOAD_PULSE, LOW);
+  Serial.println("Lastausgang AUS");
 }
 
 void initSensors() {

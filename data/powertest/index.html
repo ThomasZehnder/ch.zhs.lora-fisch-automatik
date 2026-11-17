@@ -94,6 +94,11 @@
           <input type="number" id="pause" min="10" max="600000" step="1" inputmode="numeric">
           <span class="range">10 – 600000 ms, AUS-Zeit zwischen den Pulsen</span>
         </div>
+        <div class="field">
+          <label for="interval">Lastpuls-Intervall (Slave-Takt)</label>
+          <input type="number" id="interval" min="1000" max="60000" step="1" inputmode="numeric">
+          <span class="range">1000 – 60000 ms, Abstand der Lastpulse im Normalbetrieb (Timer und WLAN). Wirkt auf den Jigging-Zyklus.</span>
+        </div>
       </div>
       <p class="hint">Die Werte wirken im Modus Pulsmuster. Änderungen gelten sofort, bleiben aber erst nach „Speichern“ nach dem Neustart erhalten.</p>
     </section>
