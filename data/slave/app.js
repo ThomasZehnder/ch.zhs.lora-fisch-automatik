@@ -53,6 +53,22 @@
     }
   }
 
+  // Modus im Browser speichern, damit er beim Seitenwechsel erhalten bleibt
+  const MODE_KEY = "slaveMode";
+
+  function readSavedMode() {
+    try {
+      const m = localStorage.getItem(MODE_KEY);
+      return m === "manual" ? "manual" : "auto";
+    } catch {
+      return "auto";
+    }
+  }
+
+  function saveMode(m) {
+    try { localStorage.setItem(MODE_KEY, m); } catch { /* ohne Speicher egal */ }
+  }
+
   function setMode(newMode) {
     mode = newMode;
     const manual = mode === "manual";
@@ -180,11 +196,13 @@
   });
 
   $("modeAuto").addEventListener("click", () => {
+    saveMode("auto");
     setMode("auto");
     send({ type: "mode", value: "auto" });
   });
 
   $("modeManual").addEventListener("click", () => {
+    saveMode("manual");
     setMode("manual");
     send({ type: "mode", value: "manual" });
   });
@@ -239,7 +257,8 @@
 
   applyTheme(readTheme());
 
-  setMode("auto");
+  // Gewählter Modus bleibt beim Seitenwechsel erhalten (Browser-Speicher)
+  setMode(readSavedMode());
   setConn(false);  // Start: Oberfläche bis zur ersten Verbindung gesperrt
   connect();
 })();
