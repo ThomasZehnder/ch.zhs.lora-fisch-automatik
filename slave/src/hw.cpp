@@ -347,7 +347,7 @@ void servoJiggingAwake() {
   }
   servoWriteAngle(SERVO_MIN);
 
-  Serial.println("Jigging Phase 4: Ruhe mit Hüben alle 10 s, Servo zwischen den Hüben ohne Signal");
+  Serial.println("Jigging Phase 4: Servo ohne Signal. (Im Hitergrund läuft der Lastpulstakt.)");
   servoPowerOff();
 }
 

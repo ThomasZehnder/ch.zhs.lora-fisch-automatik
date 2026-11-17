@@ -3,6 +3,8 @@
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
 #include "config.h"
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 // Lasttest für den Lastausgang (GPIO 18, BC337). Nur in der Wartung (WLAN an) aktiv.
 // Webseite: /powertest/ (data/powertest/), WebSocket: /powertest/ws.
@@ -69,7 +71,8 @@ void setMode(Mode m) {
   setOutput(m == Mode::On || m == Mode::Pulse);
 }
 
-// Nicht blockierend, in loop() aufrufen
+// Pulserzeugung. Der Ausgang läuft in einer eigenen Task, damit Messung und LoRa
+// in der Hauptschleife (DS18B20 ca. 750 ms) die Pulse nicht verzerren.
 void updateOutput() {
   if (cfg.mode != Mode::Pulse) return;
   uint32_t el = millis() - phaseStart;
@@ -184,7 +187,17 @@ void attach(AsyncWebServer& server) {
   server.serveStatic("/powertest/", LittleFS, "/powertest/").setDefaultFile("index.html");
 }
 
+void pulseTask(void*) {
+  for (;;) {
+    updateOutput();
+    vTaskDelay(pdMS_TO_TICKS(2));
+  }
+}
+
 void begin() {
+  // Pulserzeugung starten (eigene Task, unabhängig von loop())
+  xTaskCreatePinnedToCore(pulseTask, "powertest", 3072, nullptr, 2, nullptr, 0);
+
   // Werte laden, Modus bewusst auf AUS setzen
   cfg = Settings{};
   setOutput(false);
@@ -199,7 +212,6 @@ void begin() {
 }
 
 void loop(uint32_t nowMs) {
-  updateOutput();
   ws.cleanupClients();
   if (nowMs - lastStateMs >= STATE_INTERVAL_MS) {
     lastStateMs = nowMs;
@@ -210,6 +222,8 @@ void loop(uint32_t nowMs) {
 void stop() {
   cfg.mode = Mode::Off;
   setOutput(false);
+  // Verbindungen schliessen, sonst zeigt die Seite nach dem Schlafen weiter „verbunden“
+  ws.closeAll();
 }
 
 }  // namespace powertest

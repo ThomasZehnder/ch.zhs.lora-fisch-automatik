@@ -132,6 +132,12 @@
     }
   }, 2000);
 
+  // Heartbeat: Gerät antwortet auf jedes "get" mit dem Zustand.
+  // Kommt länger nichts zurück, gilt die Verbindung als getrennt.
+  setInterval(() => {
+    if (online) send({ type: "get" });
+  }, 2000);
+
   setInterval(() => {
     if (online && Date.now() - lastMsg > 5000) {
       setOnline(false);
