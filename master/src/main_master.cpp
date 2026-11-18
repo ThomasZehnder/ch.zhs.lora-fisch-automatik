@@ -44,6 +44,12 @@ void sendAck(const proto::Packet& alarm) {
   Serial.printf("ACK an Slave %u (Seq %u)\n", alarm.number, alarm.seq);
 }
 
+// Blaue LED: alle LED_PERIOD_MS für LED_ON_MS an (Active LOW). Nicht blockierend.
+void updateLed(uint32_t nowMs) {
+  bool on = (nowMs % LED_PERIOD_MS) < LED_ON_MS;
+  digitalWrite(PIN_LED, on ? LOW : HIGH);
+}
+
 void handleButton(uint32_t nowMs) {
   bool pressed = digitalRead(PIN_ACK_BTN) == LOW;
   bool prev = buttonPrev;
@@ -62,6 +68,8 @@ void setup() {
   pinMode(PIN_SUMMER, OUTPUT);
   digitalWrite(PIN_SUMMER, LOW);
   pinMode(PIN_ACK_BTN, INPUT_PULLUP);
+  pinMode(PIN_LED, OUTPUT);
+  digitalWrite(PIN_LED, HIGH);  // LED aus
 
   pinMode(PIN_LORA_M0, OUTPUT);
   pinMode(PIN_LORA_M1, OUTPUT);
@@ -97,4 +105,5 @@ void loop() {
   digitalWrite(PIN_SUMMER, fleet::alarmOpen() ? HIGH : LOW);
 
   handleButton(now);
+  updateLed(now);
 }
