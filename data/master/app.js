@@ -62,6 +62,8 @@
     const el = $("conn");
     el.textContent = v ? "verbunden" : "getrennt";
     el.className = "conn " + (v ? "online" : "offline");
+    // Graue Fläche über der Oberfläche, solange keine Verbindung steht
+    $("offline").hidden = v;
   }
 
   function send(obj) {
