@@ -22,7 +22,7 @@ constexpr char     MDNS_NAME[] = "fischmaster";
 
 // Blaue Onboard-LED: Lebenszeichen, Active LOW
 constexpr uint8_t  PIN_LED      = 22;
-constexpr uint32_t LED_PERIOD_MS = 10000;  // alle 10 s
+constexpr uint32_t LED_PERIOD_MS = 5000;  // alle 5 s
 constexpr uint32_t LED_ON_MS     = 500;    // für 500 ms an
 
 // Zustand an das Frontend senden
