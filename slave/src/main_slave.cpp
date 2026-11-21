@@ -13,6 +13,7 @@
 #include "powertest.h"
 #include "../../shared/protocol.h"
 #include "../../shared/devices.h"
+#include "../../shared/e220.h"
 
 // Bleibt über Deep-Sleep erhalten
 RTC_DATA_ATTR uint32_t rtcTiltCount = 0;
@@ -299,6 +300,12 @@ void setup() {
   hw::initPins();
   hw::initSensors();
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
+  // Nur beim Kaltstart (nicht nach Deep-Sleep): Modulkonfiguration prüfen,
+  // bei Abweichung Soll aus shared/e220.h schreiben. Danach Modul wieder schlafen.
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED) {
+    e220::ensureConfig(Serial2, {PIN_LORA_M0, PIN_LORA_M1, PIN_LORA_AUX});
+    hw::loraSleep();
+  }
 
   esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
   ownNumber = devices::numberFor(ownMac);

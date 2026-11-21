@@ -43,7 +43,7 @@ Ein gemeinsamer Sternpunkt für GND: Powerbank-Minus, Servo-GND, ESP32-GND, DS18
 | Servo Signal | GPIO 13 (PWM, 50 Hz) |
 | Servo GND | Sternpunkt-GND |
 
-**Logik:** Das Servo wird über das PWM-Signal angesteuert. Ohne Signal bleibt es ohne Ansteuerung.
+**Logik:** Das Servo wird über das PWM-Signal angesteuert. Ohne Signal bleibt es ohne Ansteuerung. Der Motor wird nicht betromt und keine Drehmoment.
 
 ---
 
@@ -88,7 +88,7 @@ Beide Sensoren am selben Bus:
 
 **Logikpegel:** Der E220 arbeitet mit 3.3 V-Logik. Die Leitungen vom ESP32 passen direkt, ein Pegelwandler ist nicht nötig.
 
-**Konfiguration vor dem Einbau:** 9600 Baud, 8N1, Transparent-Modus, Kanal und Adresse passend zum Gegenmodul. [prüfen mit Konfigurationssoftware]
+**Konfiguration vor dem Einbau:** 9600 Baud, 8N1, Transparent-Modus, Kanal und Adresse passend zum Gegenmodul. Master und Slave schreiben die Soll-Konfiguration aus `shared/e220.h` beim Start ins Modul (nur bei Abweichung). Prüfen mit dem Werkzeug `tools/e220_check` (Env `e220_check`), siehe [E220-Konfigurationscheck.md](E220-Konfigurationscheck.md).
 
 ---
 
