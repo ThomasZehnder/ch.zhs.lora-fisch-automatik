@@ -1,5 +1,6 @@
 #include "fleet.h"
 #include <ArduinoJson.h>
+#include "mlog.h"
 #include "../../shared/devices.h"
 
 namespace {
@@ -43,16 +44,16 @@ namespace fleet {
 
 void begin() {
   const devices::Data& d = devices::get();
-  Serial.printf("Slaves in devices.json: %u\n", d.count);
+  mlog::printf("Slaves in devices.json: %u\n", d.count);
   for (uint8_t i = 0; i < d.count; i++) {
-    Serial.printf("  %u: %s\n", d.slaves[i].number, d.slaves[i].name);
+    mlog::printf("  %u: %s\n", d.slaves[i].number, d.slaves[i].name);
   }
 }
 
 bool onPacket(const proto::Packet& p, uint32_t nowMs) {
   int i = indexOf(p.number, p.mac);
   if (i < 0) {
-    Serial.printf("Paket verworfen: Nummer %u nicht bekannt\n", p.number);
+    mlog::printf("Paket verworfen: Nummer %u nicht bekannt\n", p.number);
     return false;
   }
   SlaveState& s = states[i];
@@ -64,7 +65,7 @@ bool onPacket(const proto::Packet& p, uint32_t nowMs) {
       s.tiltOpen = true;
       s.hasAlarm = true;
       s.lastAlarmSeq = p.seq;
-      Serial.printf("ALARM Slave %u (Neigung, Zähler %lu)\n", p.number, (unsigned long)p.tiltCount);
+      mlog::printf("ALARM Slave %u (Neigung, Zähler %lu)\n", p.number, (unsigned long)p.tiltCount);
     }
     return true;
   }
@@ -80,7 +81,7 @@ void tick(uint32_t nowMs) {
     if (nowMs - s.lastSeenMs > limitMs) {
       s.online = false;
       s.offlineOpen = true;
-      Serial.printf("ALARM Slave %u offline\n", d.slaves[i].number);
+      mlog::printf("ALARM Slave %u offline\n", d.slaves[i].number);
     }
   }
 }
@@ -99,7 +100,7 @@ void ackAll() {
     states[i].tiltOpen = false;
     states[i].offlineOpen = false;
   }
-  Serial.println("Alarme quittiert");
+  mlog::printf("Alarme quittiert");
 }
 
 String stateJson(uint32_t nowMs) {

@@ -7,6 +7,7 @@
 #include "config.h"
 #include "credentials.h"
 #include "fleet.h"
+#include "mlog.h"
 
 namespace {
 
@@ -28,11 +29,11 @@ void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventT
              void* arg, uint8_t* data, size_t len) {
   switch (type) {
     case WS_EVT_CONNECT:
-      Serial.printf("WS-Client %u verbunden\n", client->id());
+      mlog::printf("WS-Client %u verbunden\n", client->id());
       client->text(fleet::stateJson(millis()));
       break;
     case WS_EVT_DISCONNECT:
-      Serial.printf("WS-Client %u getrennt\n", client->id());
+      mlog::printf("WS-Client %u getrennt\n", client->id());
       break;
     case WS_EVT_DATA: {
       AwsFrameInfo* info = (AwsFrameInfo*)arg;
@@ -59,8 +60,7 @@ bool connectClient() {
     }
     delay(100);
   }
-  Serial.print("WLAN verbunden, IP: ");
-  Serial.println(WiFi.localIP());
+  mlog::printf("WLAN verbunden, IP: %s", WiFi.localIP().toString().c_str());
   return true;
 }
 
@@ -68,7 +68,7 @@ void startAccessPoint() {
   WiFi.mode(WIFI_AP);
   // Leeres AP_PASSWORD = offener Access Point
   bool ok = (AP_PASSWORD[0] == '\0') ? WiFi.softAP(AP_SSID) : WiFi.softAP(AP_SSID, AP_PASSWORD);
-  Serial.printf("Access Point '%s' %s, IP: %s\n", AP_SSID, ok ? "aktiv" : "FEHLER",
+  mlog::printf("Access Point '%s' %s, IP: %s\n", AP_SSID, ok ? "aktiv" : "FEHLER",
                 WiFi.softAPIP().toString().c_str());
 }
 
@@ -78,13 +78,13 @@ namespace web {
 
 void begin() {
   if (!LittleFS.begin(true)) {
-    Serial.println("LittleFS konnte nicht geladen werden");
+    mlog::printf("LittleFS konnte nicht geladen werden");
   }
 
   if (connectClient()) {
-    Serial.println("Frontend: http://fischmaster.local/");
+    mlog::printf("Frontend: http://fischmaster.local/");
   } else {
-    Serial.println("WLAN nicht erreichbar, starte Access Point");
+    mlog::printf("WLAN nicht erreichbar, starte Access Point");
     startAccessPoint();
   }
 
@@ -92,6 +92,10 @@ void begin() {
     MDNS.addService("http", "tcp", 80);
   }
 
+  // Logger-Seite: letzte Logzeilen als JSON (vor serveStatic registrieren)
+  server.on("/log", HTTP_GET, [](AsyncWebServerRequest* req) {
+    req->send(200, "application/json", mlog::json());
+  });
   server.serveStatic("/", LittleFS, "/master/").setDefaultFile("index.html");
   ws.onEvent(onEvent);
   server.addHandler(&ws);

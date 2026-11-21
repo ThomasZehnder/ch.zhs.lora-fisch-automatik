@@ -2,6 +2,7 @@
 #include <esp_mac.h>
 #include "config.h"
 #include "fleet.h"
+#include "mlog.h"
 #include "web.h"
 #include "../../shared/protocol.h"
 #include "../../shared/e220.h"
@@ -26,7 +27,7 @@ const char* typeName(uint8_t t) {
 
 // Eine Zeile je empfangenem Paket, damit man den Empfang im Monitor sieht
 void logPacket(const proto::Packet& p, uint32_t nowMs) {
-  Serial.printf("[%8lu] RX %-5s Nr %u Seq %u MAC %02X:%02X:%02X:%02X:%02X:%02X\n",
+  mlog::printf("[%8lu] RX %-5s Nr %u Seq %u MAC %02X:%02X:%02X:%02X:%02X:%02X\n",
                 (unsigned long)nowMs, typeName(p.type), p.number, p.seq,
                 p.mac[0], p.mac[1], p.mac[2], p.mac[3], p.mac[4], p.mac[5]);
 }
@@ -67,12 +68,12 @@ void sendAck(const proto::Packet& alarm) {
   a.seq = alarm.seq;
   proto::seal(a);
   if (!waitAux(LORA_AUX_TIMEOUT)) {
-    Serial.println("ACK nicht gesendet: LoRa belegt");
+    mlog::printf("ACK nicht gesendet: LoRa belegt");
     return;
   }
   Serial2.write((const uint8_t*)&a, sizeof(a));
   Serial2.flush();
-  Serial.printf("ACK an Slave %u (Seq %u)\n", alarm.number, alarm.seq);
+  mlog::printf("ACK an Slave %u (Seq %u)\n", alarm.number, alarm.seq);
 }
 
 // Blaue LED: alle LED_PERIOD_MS für LED_ON_MS an (Active LOW). Nicht blockierend.
@@ -128,19 +129,22 @@ void setup() {
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
   delay(100);  // wie e220_check: UART und Modul nach dem Start zur Ruhe kommen lassen
   // Modulkonfiguration prüfen, bei Abweichung Soll aus shared/e220.h schreiben
-  e220::ensureConfig(Serial2, {PIN_LORA_M0, PIN_LORA_M1, PIN_LORA_AUX});
+  e220::Result cfg = e220::ensureConfig(Serial2, {PIN_LORA_M0, PIN_LORA_M1, PIN_LORA_AUX});
+  mlog::printf("E220: %s", cfg == e220::Result::Ok        ? "Konfiguration stimmt"
+                           : cfg == e220::Result::Written ? "Konfiguration geschrieben"
+                                                          : "FEHLER bei der Konfiguration");
   // Antworten aus dem Konfigurationsmodus dürfen nicht als Funkpakete gelesen werden
   while (Serial2.available()) Serial2.read();
   // Normalbetrieb: enterNormalMode wartet vor dem Wechsel, bis das Modul frei ist
   // (siehe shared/e220.h). Sonst bleibt es im Konfigurationsmodus und empfängt nichts.
   if (!e220::enterNormalMode({PIN_LORA_M0, PIN_LORA_M1, PIN_LORA_AUX})) {
-    Serial.println("E220: AUX bleibt LOW nach Wechsel in den Normalbetrieb");
+    mlog::printf("E220: AUX bleibt LOW nach Wechsel in den Normalbetrieb");
   }
 
   esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
   fleet::begin();
   web::begin();
-  Serial.println("Master bereit");
+  mlog::printf("Master bereit");
 }
 
 void loop() {
