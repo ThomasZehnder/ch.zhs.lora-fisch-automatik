@@ -8,17 +8,33 @@ Der Master empfängt die Telemetrie der Slaves über LoRa, zeigt sie im Webfront
 
 ## 1. Stromversorgung
 
-Der Master wird über die USB-C-Buchse des Lolin32 Lite mit 5 V versorgt, z. B. über ein USB-Netzteil.
+Der Master wird über ein USB-C-Kabel an der USB-C-Buchse des Lolin32 Lite von einer Powerbank LiPo 10 000 mAh mit 5-V-Ausgang versorgt. Die Powerbank wird über USB-C geladen, nicht über den Lolin32-Lader.
 
-- Das Netzteil muss genug Strom liefern. Für WLAN, LoRa-Sendespitzen und Summer ist das Netzteil entsprechend zu wählen. [prüfen: Strombedarf, Netzteil-Leistung]
-- Der Master ist ortsfest und braucht keinen Deep-Sleep, die Versorgung läuft dauerhaft.
-- Der Master hat keine Powerbank und keinen Akku. Der JST-Stecker bleibt frei.
+- Der Master hat WLAN und LoRa dauerhaft aktiv, die Stromaufnahme ist höher als beim Slave. [prüfen: Laufzeit der Powerbank mit dem Master]
+- Der Lastpuls (Abschnitt 2a) hält die Powerbank oberhalb ihrer Auto-Off-Schwelle. [prüfen: Auto-Off-Verhalten der Powerbank]
+- Der JST-Stecker des Lolin32 Lite bleibt frei.
 
 ---
 
 ## 2. Masse (GND)
 
 Ein gemeinsamer GND für: Netzteil-Minus, ESP32-GND, E220-GND, Summer-GND, Quittier-Taster (Gegenkontakt).
+
+---
+
+## 2a. Lastpuls für die Powerbank
+
+Schaltung wie beim Slave, siehe [powerbank lastpuls.md](powerbank%20lastpuls.md):
+
+```
+ESP32 GPIO 4 ─[ R_Basis 270 Ω ]──┤  BC337 (NPN)
+                                 │
+                                 └───┐ Emitter → GND
+Kollektor ─[ Lastwiderstand 39 Ω ]── 5-V-Netz (Powerbank)
+```
+
+- Ablauf: alle 10 s für 50 ms Last zuschalten (`LOAD_PULSE_INTERVAL_MS`, `LOAD_PULSE_MS` in `master/include/config.h`).
+- Der Master braucht keinen Deep-Sleep, daher keine RTC-Pull-down-Schaltung nötig. Beim Einschalten kann der Pin kurz floaten. [prüfen: ob ein Pull-down-Widerstand (z. B. 10 kΩ Basis nach GND) nötig ist]
 
 ---
 
@@ -77,6 +93,7 @@ Ein gemeinsamer GND für: Netzteil-Minus, ESP32-GND, E220-GND, Summer-GND, Quitt
 
 | GPIO | Funktion | Richtung | Hinweis |
 |---|---|---|---|
+| 4 | Lastpuls (BC337) | Ausgang | RTC-fähig, für die Powerbank |
 | 19 | Summer | Ausgang | aktiv HIGH |
 | 22 | Onboard-LED | Ausgang | Active LOW |
 | 23 | Quittier-Taster | Eingang | Pull-up, gegen GND |
