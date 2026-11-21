@@ -13,6 +13,39 @@ uint8_t ownMac[6] = {0};
 uint32_t lastTickMs = 0;
 bool buttonPrev = true;   // Pull-Up: HIGH = nicht gedrückt
 uint32_t buttonChangedMs = 0;
+uint32_t lastDiagMs = 0;
+
+const char* typeName(uint8_t t) {
+  switch (t) {
+    case proto::TELE:  return "TELE";
+    case proto::ALARM: return "ALARM";
+    case proto::ACK:   return "ACK";
+    default:           return "?";
+  }
+}
+
+// Eine Zeile je empfangenem Paket, damit man den Empfang im Monitor sieht
+void logPacket(const proto::Packet& p, uint32_t nowMs) {
+  Serial.printf("[%8lu] RX %-5s Nr %u Seq %u MAC %02X:%02X:%02X:%02X:%02X:%02X\n",
+                (unsigned long)nowMs, typeName(p.type), p.number, p.seq,
+                p.mac[0], p.mac[1], p.mac[2], p.mac[3], p.mac[4], p.mac[5]);
+}
+
+// Zusammenfassung alle 10 s: Bytes, verworfene Bytes und die letzten verworfenen Werte
+void printDiag(uint32_t nowMs) {
+  const proto::Receiver::Stats& s = loraRx.stats();
+  Serial.printf("[%8lu] LoRa-Diag: Bytes %lu, verworfen %lu, Pakete %lu, AUX %s\n",
+                (unsigned long)nowMs, (unsigned long)s.bytesIn, (unsigned long)s.bytesDropped,
+                (unsigned long)s.packetsOk, digitalRead(PIN_LORA_AUX) == HIGH ? "frei" : "belegt");
+  if (s.bytesDropped > 0) {
+    Serial.print("  zuletzt verworfen (neueste zuerst):");
+    for (size_t i = 0; i < loraRx.droppedKept(); i++) {
+      uint8_t b = 0;
+      if (loraRx.recentDropped(i, b)) Serial.printf(" %02X", b);
+    }
+    Serial.println();
+  }
+}
 
 void loraNormalMode() {
   digitalWrite(PIN_LORA_M0, LOW);
@@ -110,12 +143,18 @@ void loop() {
   // LoRa-Pakete der Slaves
   proto::Packet p;
   while (loraRx.poll(Serial2, p)) {
+    logPacket(p, now);
     if (fleet::onPacket(p, now) && p.type == proto::ALARM) {
       sendAck(p);
     }
   }
 
   web::loop(now);
+
+  if (now - lastDiagMs >= 10000) {
+    lastDiagMs = now;
+    printDiag(now);
+  }
 
   if (now - lastTickMs >= 1000) {
     lastTickMs = now;

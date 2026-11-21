@@ -43,26 +43,57 @@ inline bool valid(const uint8_t* b) {
 // Ungültige Bytes werden verworfen, bis wieder ein Paketstart passt.
 class Receiver {
  public:
+  // Zähler für die Diagnose
+  struct Stats {
+    uint32_t bytesIn = 0;       // alle empfangenen Bytes
+    uint32_t bytesDropped = 0;  // verworfene Bytes (kein gültiger Paketstart)
+    uint32_t packetsOk = 0;     // gültige Pakete
+  };
+
   bool poll(Stream& s, Packet& out) {
-    while (s.available() && len_ < sizeof(buf_)) buf_[len_++] = (uint8_t)s.read();
+    while (s.available() && len_ < sizeof(buf_)) {
+      buf_[len_++] = (uint8_t)s.read();
+      stats_.bytesIn++;
+    }
     while (len_ >= sizeof(Packet)) {
       if (valid(buf_)) {
         memcpy(&out, buf_, sizeof(Packet));
         consume(sizeof(Packet));
+        stats_.packetsOk++;
         return true;
       }
+      dropped_[dropHead_] = buf_[0];
+      dropHead_ = (dropHead_ + 1) % DROP_KEEP;
+      if (dropCount_ < DROP_KEEP) dropCount_++;
+      stats_.bytesDropped++;
       consume(1);
     }
     return false;
   }
 
+  const Stats& stats() const { return stats_; }
+
+  // Letzte verworfene Bytes, i = 0 ist das neueste. Gibt false, wenn i zu alt ist.
+  bool recentDropped(size_t i, uint8_t& out) const {
+    if (i >= dropCount_) return false;
+    size_t idx = (dropHead_ + DROP_KEEP - 1 - i) % DROP_KEEP;
+    out = dropped_[idx];
+    return true;
+  }
+  size_t droppedKept() const { return dropCount_; }
+
  private:
+  static constexpr size_t DROP_KEEP = 16;
   void consume(size_t n) {
     memmove(buf_, buf_ + n, len_ - n);
     len_ -= n;
   }
   uint8_t buf_[64];
   size_t len_ = 0;
+  Stats stats_;
+  uint8_t dropped_[DROP_KEEP] = {0};
+  size_t dropHead_ = 0;
+  size_t dropCount_ = 0;
 };
 
 }  // namespace proto
