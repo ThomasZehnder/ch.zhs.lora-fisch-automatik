@@ -12,13 +12,20 @@
   let audioCtx = null;
   let soundEnabled = false;
   let beepTimer = null;
+  // Fischalarm als WAV aus dem Webordner, in Schleife. Ohne Datei bleibt der Piepton.
+  const alarmAudio = new Audio("fischalarm.wav");
+  alarmAudio.loop = true;
 
-  function beep() {
+  // Zwei Töne: Fischalarm (hoch, schnell) und Verbindungsfehler (tief, langsam)
+  let everOnline = false;   // erst nach dem ersten Verbindungsaufbau gilt ein Abbruch als Fehler
+  let beepKind = null;      // "alarm" | "conn" | null
+
+  function beep(freq) {
     if (!audioCtx) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = "square";
-    osc.frequency.value = 880;
+    osc.frequency.value = freq;
     gain.gain.value = 0.2;
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -26,14 +33,34 @@
     osc.stop(audioCtx.currentTime + 0.35);
   }
 
+  function stopBeep() {
+    if (beepTimer) clearInterval(beepTimer);
+    beepTimer = null;
+    beepKind = null;
+    alarmAudio.pause();
+  }
+
   function updateSound() {
-    const shouldBeep = soundEnabled && alarmOn;
-    if (shouldBeep && !beepTimer) {
-      beep();
-      beepTimer = setInterval(beep, 900);
-    } else if (!shouldBeep && beepTimer) {
-      clearInterval(beepTimer);
-      beepTimer = null;
+    const connLost = everOnline && !online;
+    let kind = null;
+    if (soundEnabled && alarmOn) kind = "alarm";
+    else if (soundEnabled && connLost) kind = "conn";
+
+    if (kind === beepKind) return;
+    stopBeep();
+    if (!kind) return;
+    beepKind = kind;
+    if (kind === "alarm") {
+      alarmAudio.currentTime = 0;
+      alarmAudio.play().catch(() => {
+        // Datei fehlt oder Browser blockiert: Piepton als Ersatz
+        if (beepKind !== "alarm") return;
+        beep(880);
+        beepTimer = setInterval(() => beep(880), 900);
+      });
+    } else {
+      beep(440);
+      beepTimer = setInterval(() => beep(440), 1500);
     }
   }
 
@@ -51,7 +78,7 @@
     $("soundBtn").classList.toggle("on", soundEnabled);
     $("soundBtn").textContent = soundEnabled ? "Alarmton aktiv" : "Alarmton aktivieren";
     $("soundHint").textContent = soundEnabled
-      ? "Der Ton läuft, solange ein Alarm offen ist."
+      ? "Ton: hoch bei offenem Alarm, tief bei Verbindungsfehler."
       : "Der Browser spielt den Ton erst nach einem Klick ab.";
     updateSound();
   });
@@ -64,6 +91,8 @@
     el.className = "conn " + (v ? "online" : "offline");
     // Graue Fläche über der Oberfläche, solange keine Verbindung steht
     $("offline").hidden = v;
+    if (v) everOnline = true;
+    updateSound();  // Verbindungsfehler löst den Ton aus, Wiederverbindung stoppt ihn
   }
 
   function send(obj) {
@@ -107,9 +136,31 @@
     return card;
   }
 
+  // Banner-Text: jede offene Meldung mit Art und Slave
+  function alarmLines(slaves) {
+    const lines = [];
+    for (const s of slaves || []) {
+      const who = `Slave ${s.number} (${s.name})`;
+      if (s.tilt_open) lines.push(`Neigungsalarm: ${who}`);
+      if (s.offline_open) {
+        const seit = s.age_s >= 0 ? `keine Daten seit ${s.age_s} s` : "noch nie empfangen";
+        lines.push(`Offline: ${who}, ${seit}`);
+      }
+    }
+    return lines;
+  }
+
   function render(d) {
     alarmOn = !!d.alarm;
     $("alarmBanner").hidden = !alarmOn;
+    if (alarmOn) {
+      const lines = alarmLines(d.slaves);
+      $("alarmText").replaceChildren(...lines.map((t) => {
+        const p = document.createElement("div");
+        p.textContent = t;
+        return p;
+      }));
+    }
     const box = $("slaves");
     box.replaceChildren(...(d.slaves || []).map(renderSlave));
     updateSound();
