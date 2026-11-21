@@ -34,9 +34,10 @@ void logPacket(const proto::Packet& p, uint32_t nowMs) {
 // Zusammenfassung alle 10 s: Bytes, verworfene Bytes und die letzten verworfenen Werte
 void printDiag(uint32_t nowMs) {
   const proto::Receiver::Stats& s = loraRx.stats();
-  Serial.printf("[%8lu] LoRa-Diag: Bytes %lu, verworfen %lu, Pakete %lu, AUX %s\n",
+  Serial.printf("[%8lu] LoRa-Diag: Bytes %lu, verworfen %lu, Pakete %lu, AUX %s, M0 %d, M1 %d\n",
                 (unsigned long)nowMs, (unsigned long)s.bytesIn, (unsigned long)s.bytesDropped,
-                (unsigned long)s.packetsOk, digitalRead(PIN_LORA_AUX) == HIGH ? "frei" : "belegt");
+                (unsigned long)s.packetsOk, digitalRead(PIN_LORA_AUX) == HIGH ? "frei" : "belegt",
+                digitalRead(PIN_LORA_M0), digitalRead(PIN_LORA_M1));
   if (s.bytesDropped > 0) {
     Serial.print("  zuletzt verworfen (neueste zuerst):");
     for (size_t i = 0; i < loraRx.droppedKept(); i++) {
@@ -45,11 +46,6 @@ void printDiag(uint32_t nowMs) {
     }
     Serial.println();
   }
-}
-
-void loraNormalMode() {
-  digitalWrite(PIN_LORA_M0, LOW);
-  digitalWrite(PIN_LORA_M1, LOW);
 }
 
 bool waitAux(uint32_t timeoutMs) {
@@ -127,12 +123,19 @@ void setup() {
   pinMode(PIN_LORA_M0, OUTPUT);
   pinMode(PIN_LORA_M1, OUTPUT);
   pinMode(PIN_LORA_AUX, INPUT);
+  digitalWrite(PIN_LORA_M0, LOW);
+  digitalWrite(PIN_LORA_M1, LOW);
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
+  delay(100);  // wie e220_check: UART und Modul nach dem Start zur Ruhe kommen lassen
   // Modulkonfiguration prüfen, bei Abweichung Soll aus shared/e220.h schreiben
   e220::ensureConfig(Serial2, {PIN_LORA_M0, PIN_LORA_M1, PIN_LORA_AUX});
   // Antworten aus dem Konfigurationsmodus dürfen nicht als Funkpakete gelesen werden
   while (Serial2.available()) Serial2.read();
-  loraNormalMode();
+  // Normalbetrieb: enterNormalMode wartet vor dem Wechsel, bis das Modul frei ist
+  // (siehe shared/e220.h). Sonst bleibt es im Konfigurationsmodus und empfängt nichts.
+  if (!e220::enterNormalMode({PIN_LORA_M0, PIN_LORA_M1, PIN_LORA_AUX})) {
+    Serial.println("E220: AUX bleibt LOW nach Wechsel in den Normalbetrieb");
+  }
 
   esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
   fleet::begin();

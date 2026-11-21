@@ -76,8 +76,20 @@ inline bool waitAux(const Pins& p, uint32_t timeoutMs = AUX_TIMEOUT_MS) {
   return true;
 }
 
+// Vor jedem Moduswechsel: warten, bis das Modul frei ist (AUX = HIGH), dann 20 ms.
+// Handbuch v1.2, 5.6.4 und 6: Ein Wechsel von M0/M1, während AUX LOW ist, wird
+// nicht sicher übernommen. Das Modul bleibt dann im alten Modus, obwohl die Pins
+// schon den neuen Pegel haben. Nach dem Lesen der Konfiguration ist das Modul noch
+// kurz beschäftigt; ein sofortiger Wechsel in den Normalbetrieb ging deshalb verloren,
+// und das Modul blieb im Konfigurationsmodus (kein Funkempfang).
+inline void waitIdleBeforeSwitch(const Pins& p) {
+  waitAux(p);
+  delay(20);  // Handbuch verlangt mind. 2 ms nach AUX = HIGH, hier mit Reserve
+}
+
 // Konfigurationsmodus: M0 = M1 = HIGH. UART im Modus immer 9600 8N1.
 inline bool enterConfigMode(const Pins& p) {
+  waitIdleBeforeSwitch(p);
   digitalWrite(p.m0, HIGH);
   digitalWrite(p.m1, HIGH);
   delay(10);
@@ -88,6 +100,7 @@ inline bool enterConfigMode(const Pins& p) {
 
 // Normalbetrieb: M0 = M1 = LOW
 inline bool enterNormalMode(const Pins& p) {
+  waitIdleBeforeSwitch(p);
   digitalWrite(p.m0, LOW);
   digitalWrite(p.m1, LOW);
   delay(10);

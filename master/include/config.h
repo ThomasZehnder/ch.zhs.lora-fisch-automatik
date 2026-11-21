@@ -17,7 +17,7 @@ constexpr uint32_t ACK_DEBOUNCE_MS = 50;
 
 // WLAN: erst Client, nach Timeout Access Point
 constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS = 30000;
-constexpr char     AP_SSID[]  = "Fish-master";
+constexpr char     AP_SSID[]  = "Fish-Master";
 constexpr char     MDNS_NAME[] = "fischmaster";
 
 // Blaue Onboard-LED: Lebenszeichen, Active LOW

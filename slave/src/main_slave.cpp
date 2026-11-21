@@ -196,7 +196,15 @@ uint8_t txAttempt = 0;
 uint32_t txT0 = 0;
 bool alarmPending = false;  // Neigung erkannt, Alarm noch nicht gestartet
 
-constexpr uint32_t LORA_SETTLE_MS = 5;  // Modul nach Moduswechsel / Sendebeginn
+constexpr uint32_t LORA_SETTLE_MS = 5;   // Modul nach Sendebeginn
+// Nach dem Wechsel aus dem Schlaf (M0 = M1 = HIGH) konfiguriert sich das Modul neu.
+// AUX geht dabei erst nach kurzer Zeit auf LOW (Handbuch: steigende Flanke abwarten).
+// Ohne Mindestwartezeit wird AUX noch als HIGH gelesen, und das Paket geht verloren.
+constexpr uint32_t LORA_WAKE_MS = 100;
+
+bool txAuxLowSeen = false;     // Diagnose: AUX war während des Sendens LOW
+uint32_t txAuxLowSince = 0;
+uint32_t txAuxLowMs = 0;
 
 void txEnter(TxState st) {
   txState = st;
@@ -209,6 +217,15 @@ void txStart(bool alarm) {
   txAttempt = 1;
   hw::loraWake();
   txEnter(TxState::WakeWait);
+}
+
+// Diagnose nach jedem Sendevorgang: hat das Modul wirklich gesendet?
+void logTxAux() {
+  if (txAuxLowSeen) {
+    Serial.printf("LoRa TX: AUX %lu ms LOW (Modul hat gesendet)\n", (unsigned long)txAuxLowMs);
+  } else {
+    Serial.println("LoRa TX: AUX nie LOW (Modul hat vermutlich nicht gesendet)");
+  }
 }
 
 void txFinish(bool ok) {
@@ -242,6 +259,7 @@ void txUpdate() {
     case TxState::Idle:
       break;
     case TxState::WakeWait:  // warten, bis AUX frei ist
+      if (txAttempt == 1 && el < LORA_WAKE_MS) break;  // Moduswechsel abwarten
       if (hw::loraAuxHigh()) {
         txEnter(TxState::Settle);
       } else if (el > LORA_AUX_TIMEOUT) {
@@ -250,13 +268,21 @@ void txUpdate() {
       break;
     case TxState::Settle:
       if (el >= LORA_SETTLE_MS) {
+        txAuxLowSeen = false;
+        txAuxLowMs = 0;
         hw::loraWrite(&txPacket, sizeof(txPacket));
         txEnter(TxState::TxWait);
       }
       break;
     case TxState::TxWait:  // AUX geht während der Übertragung LOW
+      if (!hw::loraAuxHigh()) {
+        if (!txAuxLowSeen) txAuxLowSince = millis();
+        txAuxLowSeen = true;
+        txAuxLowMs = millis() - txAuxLowSince;
+      }
       if (el < LORA_SETTLE_MS) break;
       if (hw::loraAuxHigh()) {
+        logTxAux();
         if (txIsAlarm) {
           txEnter(TxState::AckWait);
         } else {
