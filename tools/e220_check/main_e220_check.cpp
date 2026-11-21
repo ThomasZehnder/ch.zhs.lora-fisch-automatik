@@ -153,7 +153,41 @@ void runCheck() {
 
   e220::enterNormalMode(PINS);
   Serial.println();
-  Serial.println("Zurück im Normalbetrieb. Enter = erneut lesen.");
+  Serial.println("Zurück im Normalbetrieb. Enter = erneut lesen, k + Enter = Schlüssel auf 00 00 setzen.");
+}
+
+// Schlüssel 06H/07H (CRYPT, nur schreibbar) dauerhaft auf 00 00 setzen.
+// Beide Module müssen denselben Schlüssel haben, sonst hören sie sich nicht.
+void writeKeyZero() {
+  Serial.println();
+  Serial.println("Schlüssel schreiben: C0 06 02 00 00");
+  if (!e220::enterConfigMode(PINS)) Serial.println("WARNUNG: AUX bleibt LOW nach Moduswechsel");
+  while (Serial2.available()) Serial2.read();
+  const uint8_t cmd[5] = {0xC0, 0x06, 0x02, 0x00, 0x00};
+  Serial2.write(cmd, sizeof(cmd));
+  Serial2.flush();
+  delay(200);
+  uint8_t resp[8] = {0};
+  size_t n = 0;
+  while (Serial2.available() && n < sizeof(resp)) resp[n++] = (uint8_t)Serial2.read();
+  while (Serial2.available()) Serial2.read();
+
+  Serial.print("Antwort vom Modul:");
+  for (size_t i = 0; i < n; i++) Serial.printf(" %02X", resp[i]);
+  Serial.println(n ? "" : " keine");
+
+  const uint8_t ok[5] = {0xC1, 0x06, 0x02, 0x00, 0x00};
+  if (n == 5 && memcmp(resp, ok, 5) == 0) {
+    Serial.println("ERGEBNIS: OK, Schlüssel ist jetzt 00 00");
+  } else if (n == 3 && resp[0] == 0xFF && resp[1] == 0xFF && resp[2] == 0xFF) {
+    Serial.println("ERGEBNIS: FEHLER, Modul hat den Befehl abgelehnt (falsches Format)");
+  } else if (n == 0) {
+    Serial.println("ERGEBNIS: FEHLER, keine Antwort (Verdrahtung, Versorgung prüfen)");
+  } else {
+    Serial.println("ERGEBNIS: FEHLER, unerwartete Antwort");
+  }
+  e220::enterNormalMode(PINS);
+  Serial.println("Zurück im Normalbetrieb.");
 }
 
 }  // namespace
@@ -180,7 +214,13 @@ void setup() {
 
 void loop() {
   if (Serial.available()) {
-    while (Serial.available()) Serial.read();
-    runCheck();
+    delay(50);  // ganze Eingabezeile abwarten
+    bool key = false;
+    while (Serial.available()) {
+      char c = (char)Serial.read();
+      if (c == 'k' || c == 'K') key = true;
+    }
+    if (key) writeKeyZero();
+    else runCheck();
   }
 }
