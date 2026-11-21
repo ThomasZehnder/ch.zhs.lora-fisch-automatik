@@ -80,8 +80,8 @@ Beide Sensoren am selben Bus:
 |---|---|
 | VCC | 3.3 V oder 5 V [prüfen: Datenblatt, Versorgungsbereich des Moduls] |
 | GND | GND |
-| TXD | GPIO 33 (RX2 am ESP32) |
-| RXD | GPIO 32 (TX2 am ESP32) |
+| TXD | GPIO 32 (RX2 am ESP32) |
+| RXD | GPIO 33 (TX2 am ESP32) |
 | M0 | GPIO 26 |
 | M1 | GPIO 25 |
 | AUX | GPIO 35 (Eingang, nur Input am ESP32) |
@@ -103,8 +103,8 @@ Beide Sensoren am selben Bus:
 | 25 | LoRa M1 | Ausgang | RTC-fähig |
 | 26 | LoRa M0 | Ausgang | |
 | 27 | Neigungsschalter | Eingang | RTC, Pull-Up, weckt |
-| 32 | LoRa TX (TX2) | Ausgang | |
-| 33 | LoRa RX (RX2) | Eingang | |
+| 32 | LoRa RX (RX2) | Eingang | |
+| 33 | LoRa TX (TX2) | Ausgang | |
 | 35 | LoRa AUX | Eingang | nur Input, kein interner Pull-up |
 
 ---

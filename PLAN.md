@@ -16,7 +16,7 @@
 ---
 
 ## Pin-Belegungs-Referenz
-- **Ebyte LoRa:** TXD -> GPIO 33 (RX2) | RXD -> GPIO 32 (TX2) | M0 -> GPIO 26 | M1 -> GPIO 25 | AUX -> GPIO 35 (nur Input)
+- **Ebyte LoRa:** TXD -> GPIO 32 (RX2) | RXD -> GPIO 33 (TX2) | M0 -> GPIO 26 | M1 -> GPIO 25 | AUX -> GPIO 35 (nur Input)
 - **Master-Alarm:** Summer -> GPIO 19 | Quittier-Taster -> GPIO 23 | Lebenszeichen-LED -> GPIO 22
 - **Modellservo:** PWM -> GPIO 13
 - **Temperatur (2 × DS18B20):** Data beider Sensoren -> GPIO 14 (ein gemeinsamer 4.7kΩ Pull-Up gegen 3.3V)
@@ -33,7 +33,7 @@
 * **KI-Prompt:** "Schreibe einen Test-Code für ein Modellservo an GPIO 13. Das Servo ist dauerhaft an 5 V angeschlossen. Warte 200 ms, fahre das Servo von 0 auf 90 Grad und wieder zurück. Danach wird das PWM-Signal abgeschaltet."
 
 ### Schritt 1.3: Ebyte LoRa-Modul initialisieren & Senden (UART2)
-* **KI-Prompt:** "Schreibe einen Code, um das Ebyte E220-Modul über Hardware-Serial2 (Pins 33 und 32) des ESP32 anzusprechen. Die Steuerpins M0 (GPIO 26) und M1 (GPIO 25) sollen im Normalbetrieb auf LOW gesetzt werden. Sende alle 5 Sekunden eine Test-Nachricht 'Hello LoRa' über die serielle Schnittstelle. Lies den AUX-Pin (GPIO 35) aus, um sicherzustellen, dass das Modul vor dem Senden nicht ausgelastet ist."
+* **KI-Prompt:** "Schreibe einen Code, um das Ebyte E220-Modul über Hardware-Serial2 (Pins 32 und 33) des ESP32 anzusprechen. Die Steuerpins M0 (GPIO 26) und M1 (GPIO 25) sollen im Normalbetrieb auf LOW gesetzt werden. Sende alle 5 Sekunden eine Test-Nachricht 'Hello LoRa' über die serielle Schnittstelle. Lies den AUX-Pin (GPIO 35) aus, um sicherzustellen, dass das Modul vor dem Senden nicht ausgelastet ist."
 
 ### Schritt 1.4: Temperaturen (2 × DS18B20) auslesen
 * **KI-Prompt:** "Schreibe einen Code, der die Temperaturen zweier DS18B20 Sensoren an GPIO 14 (Lufttemperatur und Wassertemperatur, mittels DallasTemperature-Bibliothek, Sensoren über ihre feste Adresse ansprechen) ausliest. Gib beide Werte im Seriellen Monitor aus."
