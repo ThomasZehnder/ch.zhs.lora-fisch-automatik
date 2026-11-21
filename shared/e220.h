@@ -27,26 +27,35 @@ constexpr uint8_t CHANNEL     = 18;
 // REG3: WOR-Zyklus (Bit 2–0), (n + 1) × 500 ms. Ohne WOR-Betrieb ohne Bedeutung.
 constexpr uint8_t WOR_2000MS  = 0b011;
 
+// Registerbelegung laut E22-900T22D User Manual, Kapitel 7.2:
+// 00H ADDH, 01H ADDL, 02H NETID, 03H REG0, 04H REG1, 05H REG2 (Kanal),
+// 06H REG3, 07H CRYPT_H, 08H CRYPT_L
 struct Config {
-  uint8_t addh;
-  uint8_t addl;
-  uint8_t reg0;  // Baudrate, Parität, Luft-Datenrate
-  uint8_t reg1;  // Paketgrösse, RSSI-Umgebung, Sendeleistung
-  uint8_t reg2;  // Kanal
-  uint8_t reg3;  // RSSI-Byte, Fixed/Transparent, LBT, WOR
+  uint8_t addh;     // 00H
+  uint8_t addl;     // 01H
+  uint8_t netid;    // 02H Netzwerk-Kennung, Module müssen gleich sein
+  uint8_t reg0;     // 03H Baudrate, Parität, Luft-Datenrate
+  uint8_t reg1;     // 04H Paketgrösse, RSSI-Umgebung, Sendeleistung
+  uint8_t reg2;     // 05H Kanal
+  uint8_t reg3;     // 06H RSSI-Byte, Fixed/Transparent, LBT, WOR
+  uint8_t cryptH;   // 07H Verschlüsselung, 00 = aus
+  uint8_t cryptL;   // 08H Verschlüsselung, 00 = aus
 };
 
 constexpr Config SOLL = {
   0x00,                                                   // ADDH
   0x00,                                                   // ADDL
+  0x00,                                                   // NETID
   (uint8_t)((BAUD_9600 << 5) | (PARITY_8N1 << 3) | AIR_2K4),
   (uint8_t)((SUBPKT_200 << 6) | POWER_22DBM),             // RSSI-Umgebung aus
   CHANNEL,
   (uint8_t)WOR_2000MS,                                    // RSSI-Byte aus, Transparent, LBT aus
+  0x00,                                                   // CRYPT_H
+  0x00,                                                   // CRYPT_L
 };
 
-constexpr uint8_t CFG_LEN = sizeof(Config);  // 6 Register: 00H..05H (Schlüssel 06H/07H bleibt unverändert)
-static_assert(CFG_LEN == 6, "Config muss 6 Byte haben");
+constexpr uint8_t CFG_LEN = sizeof(Config);  // 9 Register: 00H..08H
+static_assert(CFG_LEN == 9, "Config muss 9 Byte haben");
 
 inline bool equal(const Config& a, const Config& b) {
   return memcmp(&a, &b, CFG_LEN) == 0;
