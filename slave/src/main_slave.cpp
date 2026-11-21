@@ -119,6 +119,7 @@ proto::Packet makePacket(uint8_t type, uint8_t flags) {
   p.tempWater = toTenth(tel.tempWater);
   p.tiltCount = rtcTiltCount;
   p.flags = flags;
+  proto::seal(p);
   return p;
 }
 
@@ -304,6 +305,7 @@ void setup() {
   // bei Abweichung Soll aus shared/e220.h schreiben. Danach Modul wieder schlafen.
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED) {
     e220::ensureConfig(Serial2, {PIN_LORA_M0, PIN_LORA_M1, PIN_LORA_AUX});
+    while (Serial2.available()) Serial2.read();  // Konfig-Antworten nicht als Funkpakete lesen
     hw::loraSleep();
   }
 

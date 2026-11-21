@@ -1,13 +1,14 @@
 #pragma once
 // LoRa-Protokoll Slave <-> Master (gemeinsam genutzt, header-only).
-// Jedes Paket ist fest 20 Byte lang. Nicht benötigte Felder werden mit 0 gefüllt.
+// Jedes Paket ist fest 21 Byte lang, das letzte Byte ist eine CRC-8-Prüfsumme.
+// Nicht benötigte Felder werden mit 0 gefüllt.
 
 #include <Arduino.h>
 #include <string.h>
 
 namespace proto {
 
-constexpr uint8_t VERSION = 1;
+constexpr uint8_t VERSION = 2;
 
 enum Type : uint8_t {
   TELE  = 1,  // Telemetrie (periodisch)
@@ -29,14 +30,34 @@ struct Packet {
   int16_t  tempWater;  // Wassertemperatur in 1/10 °C, TEMP_NONE = keine
   uint32_t tiltCount;  // Neigungszähler des Slaves
   uint8_t  flags;      // FLAG_*
+  uint8_t  crc;        // CRC-8 über alle Bytes davor
 };
 #pragma pack(pop)
 
-static_assert(sizeof(Packet) == 20, "Paketgrösse muss 20 Byte sein");
+static_assert(sizeof(Packet) == 21, "Paketgrösse muss 21 Byte sein");
 
+// CRC-8 (Polynom 0x07, Startwert 0) über n Bytes
+inline uint8_t crc8(const uint8_t* d, size_t n) {
+  uint8_t c = 0;
+  for (size_t i = 0; i < n; i++) {
+    c ^= d[i];
+    for (uint8_t bit = 0; bit < 8; bit++) {
+      c = (c & 0x80) ? (uint8_t)((c << 1) ^ 0x07) : (uint8_t)(c << 1);
+    }
+  }
+  return c;
+}
+
+// Vor dem Senden aufrufen: setzt die Prüfsumme
+inline void seal(Packet& p) {
+  p.crc = crc8((const uint8_t*)&p, sizeof(Packet) - 1);
+}
+
+// Prüft Version, Typ und Prüfsumme. Phantombytes aus dem Modul fallen hier raus.
 inline bool valid(const uint8_t* b) {
   if (b[0] != VERSION) return false;
-  return b[1] == TELE || b[1] == ALARM || b[1] == ACK;
+  if (!(b[1] == TELE || b[1] == ALARM || b[1] == ACK)) return false;
+  return crc8(b, sizeof(Packet) - 1) == b[sizeof(Packet) - 1];
 }
 
 // Liest Bytes aus einem Stream und liefert vollständige, gültige Pakete.

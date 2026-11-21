@@ -135,6 +135,22 @@ void runCheck() {
     Serial.println("FEHLER: keine oder fehlerhafte Antwort vom Modul (Verdrahtung, Versorgung prüfen)");
   }
 
+  // Registerauszug 00H..05H (User Manual v1.2, Tabelle 7-2)
+  uint8_t all[6] = {0};
+  size_t allRawLen = 0;
+  uint8_t allRaw[3 + 6] = {0};
+  bool okAll = e220::readRegs(Serial2, 0x00, sizeof(all), all, allRaw, &allRawLen);
+  Serial.println();
+  Serial.println("Registerauszug 00H..05H:");
+  if (okAll) {
+    const char* names[6] = {"ADDH", "ADDL", "REG0", "REG1", "REG2 (CH)", "REG3"};
+    for (uint8_t i = 0; i < 6; i++) {
+      Serial.printf("  %02XH %-8s %02X\n", i, names[i], all[i]);
+    }
+  } else {
+    Serial.println("  nicht lesbar");
+  }
+
   e220::enterNormalMode(PINS);
   Serial.println();
   Serial.println("Zurück im Normalbetrieb. Enter = erneut lesen.");

@@ -69,6 +69,7 @@ void sendAck(const proto::Packet& alarm) {
   memcpy(a.mac, ownMac, 6);
   a.number = alarm.number;
   a.seq = alarm.seq;
+  proto::seal(a);
   if (!waitAux(LORA_AUX_TIMEOUT)) {
     Serial.println("ACK nicht gesendet: LoRa belegt");
     return;
@@ -129,6 +130,8 @@ void setup() {
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
   // Modulkonfiguration prüfen, bei Abweichung Soll aus shared/e220.h schreiben
   e220::ensureConfig(Serial2, {PIN_LORA_M0, PIN_LORA_M1, PIN_LORA_AUX});
+  // Antworten aus dem Konfigurationsmodus dürfen nicht als Funkpakete gelesen werden
+  while (Serial2.available()) Serial2.read();
   loraNormalMode();
 
   esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
