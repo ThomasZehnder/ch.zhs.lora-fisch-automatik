@@ -212,15 +212,70 @@ void setup() {
   runCheck();
 }
 
+// Funktest unabhängig von Master- und Slave-Firmware:
+// s = alle 2 s ein Testpaket senden, r = alles Empfangene ausgeben.
+enum class Mode : uint8_t { Idle, Send, Receive };
+Mode mode = Mode::Idle;
+uint32_t lastSendMs = 0;
+uint32_t sendCount = 0;
+uint32_t rxBytes = 0;
+
+void printHelp() {
+  Serial.println("Tasten: Enter = Check, k = Schlüssel 00 00, s = Senden, r = Empfangen");
+}
+
 void loop() {
   if (Serial.available()) {
     delay(50);  // ganze Eingabezeile abwarten
-    bool key = false;
+    char cmd = 0;
     while (Serial.available()) {
       char c = (char)Serial.read();
-      if (c == 'k' || c == 'K') key = true;
+      if (c != '\r' && c != '\n' && cmd == 0) cmd = c;
     }
-    if (key) writeKeyZero();
-    else runCheck();
+    if (cmd == 'k' || cmd == 'K') {
+      mode = Mode::Idle;
+      writeKeyZero();
+    } else if (cmd == 's' || cmd == 'S') {
+      e220::enterNormalMode(PINS);
+      mode = Mode::Send;
+      sendCount = 0;
+      Serial.println("SENDEN: alle 2 s ein Testpaket. Enter = Stopp.");
+    } else if (cmd == 'r' || cmd == 'R') {
+      e220::enterNormalMode(PINS);
+      while (Serial2.available()) Serial2.read();
+      mode = Mode::Receive;
+      rxBytes = 0;
+      Serial.println("EMPFANGEN: alle empfangenen Bytes werden ausgegeben. Enter = Stopp.");
+    } else if (mode != Mode::Idle) {
+      mode = Mode::Idle;
+      Serial.println("Stopp.");
+      printHelp();
+    } else {
+      runCheck();
+      printHelp();
+    }
+  }
+
+  if (mode == Mode::Send && millis() - lastSendMs >= 2000) {
+    lastSendMs = millis();
+    char msg[24];
+    int n = snprintf(msg, sizeof(msg), "PING %lu\n", (unsigned long)++sendCount);
+    if (!e220::waitAux(PINS)) Serial.println("WARNUNG: AUX bleibt LOW vor dem Senden");
+    Serial2.write((const uint8_t*)msg, n);
+    Serial2.flush();
+    Serial.printf("[%8lu] gesendet: PING %lu\n", (unsigned long)millis(), (unsigned long)sendCount);
+  }
+
+  if (mode == Mode::Receive && Serial2.available()) {
+    delay(30);  // restliche Bytes des Pakets abwarten
+    Serial.printf("[%8lu] empfangen:", (unsigned long)millis());
+    String text;
+    while (Serial2.available()) {
+      uint8_t b = (uint8_t)Serial2.read();
+      rxBytes++;
+      Serial.printf(" %02X", b);
+      text += (b >= 32 && b < 127) ? (char)b : '.';
+    }
+    Serial.printf("  \"%s\"  (total %lu Byte)\n", text.c_str(), (unsigned long)rxBytes);
   }
 }
