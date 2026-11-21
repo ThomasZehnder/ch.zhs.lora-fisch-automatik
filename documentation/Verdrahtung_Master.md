@@ -8,10 +8,11 @@ Der Master empfängt die Telemetrie der Slaves über LoRa, zeigt sie im Webfront
 
 ## 1. Stromversorgung
 
-Die Versorgung des Masters ist noch nicht festgelegt. [prüfen: Netzteil oder Powerbank, Anschluss über USB-C oder 5-V-Pad]
+Der Master wird über die USB-C-Buchse des Lolin32 Lite mit 5 V versorgt, z. B. über ein USB-Netzteil.
 
-- Der Master ist ortsfest und braucht keinen Deep-Sleep. Ein Netzteil mit 5 V ist naheliegend.
-- Die Stromaufnahme von LoRa, WLAN und Summer ist beim Dimensionieren zu berücksichtigen. [prüfen]
+- Das Netzteil muss genug Strom liefern. Für WLAN, LoRa-Sendespitzen und Summer ist das Netzteil entsprechend zu wählen. [prüfen: Strombedarf, Netzteil-Leistung]
+- Der Master ist ortsfest und braucht keinen Deep-Sleep, die Versorgung läuft dauerhaft.
+- Der Master hat keine Powerbank und keinen Akku. Der JST-Stecker bleibt frei.
 
 ---
 
@@ -98,7 +99,7 @@ Ein gemeinsamer GND für: Netzteil-Minus, ESP32-GND, E220-GND, Summer-GND, Quitt
 
 ## Offene Punkte
 
-- Stromversorgung des Masters [prüfen]
+- Netzteil für den Master: Leistung und Qualität [prüfen]
 - Pad-Bezeichnung für 5 V am Lolin32 Lite [prüfen]
 - Versorgungsspannung E220 (3.3 V oder 5 V) [prüfen]
 - Stromaufnahme des Summers und ob ein Transistor nötig ist [prüfen]

@@ -51,6 +51,21 @@ void updateLed(uint32_t nowMs) {
   digitalWrite(PIN_LED, on ? LOW : HIGH);
 }
 
+// Lastpuls: alle LOAD_PULSE_INTERVAL_MS für LOAD_PULSE_MS an. Nicht blockierend.
+// Hält die Powerbank oberhalb ihrer Auto-Off-Schwelle.
+void updateLoadPulse(uint32_t nowMs) {
+  static uint32_t lastStartMs = 0;
+  static bool on = false;
+  if (!on && nowMs - lastStartMs >= LOAD_PULSE_INTERVAL_MS) {
+    lastStartMs = nowMs;
+    on = true;
+    digitalWrite(PIN_LOAD_PULSE, HIGH);
+  } else if (on && nowMs - lastStartMs >= LOAD_PULSE_MS) {
+    on = false;
+    digitalWrite(PIN_LOAD_PULSE, LOW);
+  }
+}
+
 void handleButton(uint32_t nowMs) {
   bool pressed = digitalRead(PIN_ACK_BTN) == LOW;
   bool prev = buttonPrev;
@@ -71,6 +86,9 @@ void setup() {
   pinMode(PIN_ACK_BTN, INPUT_PULLUP);
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, HIGH);  // LED aus
+
+  pinMode(PIN_LOAD_PULSE, OUTPUT);
+  digitalWrite(PIN_LOAD_PULSE, LOW);
 
   pinMode(PIN_LORA_M0, OUTPUT);
   pinMode(PIN_LORA_M1, OUTPUT);
@@ -109,4 +127,5 @@ void loop() {
 
   handleButton(now);
   updateLed(now);
+  updateLoadPulse(now);
 }
