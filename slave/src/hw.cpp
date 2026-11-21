@@ -20,6 +20,10 @@ uint32_t servoPowerOnAt = 0;  // Zeitpunkt des Einschaltens (für Vorlauf)
 uint32_t servoOffAt = 0;
 bool servoOffScheduled = false;
 
+// DS18B20-Adressen dieses Slaves (aus shared/devices.json), Null = nicht konfiguriert
+uint8_t dsAddrAir[8] = {0};
+uint8_t dsAddrWater[8] = {0};
+
 bool addrSet(const uint8_t* a) {
   for (int i = 0; i < 8; i++) {
     if (a[i] != 0) return true;
@@ -147,13 +151,13 @@ void fetchTemps(Telemetry& t) {
   int count = sensors.getDeviceCount();
   float air = NAN;
   float water = NAN;
-  if (addrSet(DS_ADDR_AIR)) {
-    air = sensors.getTempC(DS_ADDR_AIR);
+  if (addrSet(dsAddrAir)) {
+    air = sensors.getTempC(dsAddrAir);
   } else if (count > 0) {
     air = sensors.getTempCByIndex(0);
   }
-  if (addrSet(DS_ADDR_WATER)) {
-    water = sensors.getTempC(DS_ADDR_WATER);
+  if (addrSet(dsAddrWater)) {
+    water = sensors.getTempC(dsAddrWater);
   } else if (count > 1) {
     water = sensors.getTempCByIndex(1);
   }
@@ -222,8 +226,13 @@ void initSensors() {
       Serial.println();
     }
   }
-  if (!addrSet(DS_ADDR_AIR) || !addrSet(DS_ADDR_WATER)) {
-    Serial.println("Hinweis: DS18B20-Adressen nicht konfiguriert, Auswahl über Busreihenfolge.");
+}
+
+void setSensorAddrs(const uint8_t air[8], const uint8_t water[8]) {
+  memcpy(dsAddrAir, air, 8);
+  memcpy(dsAddrWater, water, 8);
+  if (!addrSet(dsAddrAir) || !addrSet(dsAddrWater)) {
+    Serial.println("Hinweis: DS18B20-Adressen nicht vollständig, Auswahl über Busreihenfolge.");
   }
 }
 

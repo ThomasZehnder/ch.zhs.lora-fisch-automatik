@@ -58,11 +58,3 @@ constexpr uint32_t LOAD_PULSE_MS = 50;  // Lastpuls im Timer-Intervall (fest, Ei
 constexpr uint32_t TELEMETRY_MS          = 1000;
 constexpr uint32_t SENSOR_MS             = 5000;
 
-// ---------------------------------------------------------------
-// DS18B20-Adressen (64 Bit)
-// Alle Nullen = nicht konfiguriert: Sensor wird über Busreihenfolge gewählt
-// (Index 0 = Luft, Index 1 = Wasser). Nach dem ersten Start die im Seriellen
-// Monitor ausgegebenen Adressen hier eintragen.
-// ---------------------------------------------------------------
-constexpr uint8_t DS_ADDR_AIR[8]   = {0, 0, 0, 0, 0, 0, 0, 0};
-constexpr uint8_t DS_ADDR_WATER[8] = {0, 0, 0, 0, 0, 0, 0, 0};

@@ -19,6 +19,8 @@ struct Entry {
   uint8_t number;
   uint8_t mac[6];
   char name[24];
+  uint8_t dsAir[8] = {0};    // DS18B20-Adresse Luft, Null = nicht konfiguriert
+  uint8_t dsWater[8] = {0};  // DS18B20-Adresse Wasser, Null = nicht konfiguriert
 };
 
 struct Data {
@@ -42,6 +44,19 @@ inline bool parseMac(const char* s, uint8_t out[6]) {
   return true;
 }
 
+// Wandelt "2874A3E3000000E6" (16 Hex-Zeichen, Bytes in Reihenfolge) in 8 Bytes.
+inline bool parseAddr(const char* s, uint8_t out[8]) {
+  if (!s || strlen(s) != 16) return false;
+  for (int i = 0; i < 8; i++) {
+    char hex[3] = {s[i * 2], s[i * 2 + 1], 0};
+    char* end = nullptr;
+    long v = strtol(hex, &end, 16);
+    if (end != hex + 2 || v < 0 || v > 255) return false;
+    out[i] = (uint8_t)v;
+  }
+  return true;
+}
+
 // Einmal beim ersten Zugriff parsen. Fehlerhafte Einträge werden übersprungen.
 inline const Data& get() {
   static Data data;
@@ -61,11 +76,22 @@ inline const Data& get() {
     e.number = s["number"] | 0;
     if (e.number == 0 || !parseMac(s["mac"] | "", e.mac)) continue;
     strlcpy(e.name, s["name"] | "", sizeof(e.name));
+    parseAddr(s["ds_air"] | "", e.dsAir);
+    parseAddr(s["ds_water"] | "", e.dsWater);
     data.count++;
   }
   data.telemetryIntervalS = doc["thresholds"]["telemetryIntervalS"] | 30;
   data.offlineAfterS = doc["thresholds"]["offlineAfterS"] | 120;
   return data;
+}
+
+// Eintrag zur Slave-Nummer, nullptr wenn unbekannt
+inline const Entry* byNumber(uint8_t number) {
+  const Data& d = get();
+  for (uint8_t i = 0; i < d.count; i++) {
+    if (d.slaves[i].number == number) return &d.slaves[i];
+  }
+  return nullptr;
 }
 
 // Slave-Nummer zur MAC, 0 wenn unbekannt
