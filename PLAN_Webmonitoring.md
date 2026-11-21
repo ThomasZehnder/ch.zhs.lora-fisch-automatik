@@ -5,9 +5,8 @@
 - **Umgesetzt (Build erfolgreich, nicht geflasht):** WLAN-Station mit 30-s-Suche nach Kaltstart, Webfrontend (LittleFS, WebSocket `/ws`, mDNS `fischautomatik.local`), Telemetrie 1 Hz, Servo-Slider im Manuell-Modus mit 200-ms-Vorlauf und Abschaltung nach 3 s, Inaktivitäts-Timeout 5 min, Auto-Zyklus bei Neigungs-Aufwachen (LoRa, Servo-Sequenz 0→90→0).
 - **Dateien:** `src/main.cpp`, `src/hw.cpp`, `src/net.cpp`, `include/config.h`, `include/hw.h`, `include/net.h`, `data/index.html`, `data/style.css`, `data/app.js`.
 - **Noch offen vor dem Test am Gerät:**
-  - DS18B20-Adressen: beim ersten Start im Seriellen Monitor ausgeben und in `include/config.h` eintragen (`DS_ADDR_AIR`, `DS_ADDR_WATER`). Bis dahin gilt die Busreihenfolge.
+  - DS18B20-Adressen: beim ersten Start im Seriellen Monitor ausgeben und pro Slave in `shared/devices.json` eintragen (`ds_air`, `ds_water`). Bis dahin gilt die Busreihenfolge.
   - E220-Modul: Werkseinstellung 9600 Baud 8N1 wird angenommen. Transparent-Modus und Adresse vorher prüfen.
-  - Strapping-Pins: GPIO 2 und 15 beeinflussen den Boot. Bei Problemen beim Start Schaltung prüfen.
   - Dateisystem: `pio run -t uploadfs`, danach `pio run -t upload`.
 
 ## Ziel

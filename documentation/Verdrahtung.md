@@ -80,11 +80,11 @@ Beide Sensoren am selben Bus:
 |---|---|
 | VCC | 3.3 V oder 5 V [prüfen: Datenblatt, Versorgungsbereich des Moduls] |
 | GND | GND |
-| TXD | GPIO 16 (RX2 am ESP32) |
-| RXD | GPIO 17 (TX2 am ESP32) |
-| M0 | GPIO 4 |
-| M1 | GPIO 2 |
-| AUX | GPIO 15 (Eingang) |
+| TXD | GPIO 33 (RX2 am ESP32) |
+| RXD | GPIO 32 (TX2 am ESP32) |
+| M0 | GPIO 26 |
+| M1 | GPIO 25 |
+| AUX | GPIO 35 (Eingang, nur Input am ESP32) |
 
 **Logikpegel:** Der E220 arbeitet mit 3.3 V-Logik. Die Leitungen vom ESP32 passen direkt, ein Pegelwandler ist nicht nötig.
 
@@ -96,15 +96,16 @@ Beide Sensoren am selben Bus:
 
 | GPIO | Funktion | Richtung | Hinweis |
 |---|---|---|---|
-| 2 | LoRa M1 | Ausgang | Strapping-Pin |
-| 4 | LoRa M0 | Ausgang | |
+| 4 | Lastpuls (BC337) | Ausgang | RTC, im Deep-Sleep nach GND gezogen |
 | 13 | Servo PWM | Ausgang | |
 | 14 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ |
-| 15 | LoRa AUX | Eingang | Strapping-Pin |
-| 16 | LoRa RX (RX2) | Eingang | |
-| 17 | LoRa TX (TX2) | Ausgang | |
 | 22 | Onboard-LED | Ausgang | Active LOW |
+| 25 | LoRa M1 | Ausgang | RTC-fähig |
+| 26 | LoRa M0 | Ausgang | |
 | 27 | Neigungsschalter | Eingang | RTC, Pull-Up, weckt |
+| 32 | LoRa TX (TX2) | Ausgang | |
+| 33 | LoRa RX (RX2) | Eingang | |
+| 35 | LoRa AUX | Eingang | nur Input, kein interner Pull-up |
 
 ---
 

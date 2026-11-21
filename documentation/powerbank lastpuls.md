@@ -9,7 +9,7 @@ Powerbank 5 V ───────────[ Lastwiderstand 39 oder 47 Ω ]
                                       │
                                   ┌───┘ Kollektor (Pin 1)
                                   │
-ESP32 GPIO 25 ─[ R_Basis 270 Ω ]──┤  BC337 (NPN)
+ESP32 GPIO 4  ─[ R_Basis 270 Ω ]──┤  BC337 (NPN)
                                   │
                                   └───┐ Emitter (Pin 3)
                                       │
@@ -44,11 +44,11 @@ Der Lastausgang schaltet im Intervall `LOAD_PULSE_INTERVAL_MS` (`slave/include/c
 |---|---|---|
 | Intervall | `LOAD_PULSE_INTERVAL_MS` = 10 s | Abstand zwischen zwei Lastpulsen |
 | Last-Pulsdauer | 50 ms (fest, `LOAD_PULSE_MS`) | Lastwiderstand (39 oder 47 Ω) ist für diese Zeit zugeschaltet. |
-| Pin | `PIN_LOAD_PULSE` = GPIO 25 (RTC-fähig, für sicheren Pulldown im Deep-Sleep) | Steuert die Basis des BC337 über 270 Ω. Umbau: Basiswiderstand von GPIO 18 auf GPIO 25 verlegen. |
+| Pin | `PIN_LOAD_PULSE` = GPIO 4 (RTC-fähig, für sicheren Pulldown im Deep-Sleep) | Steuert die Basis des BC337 über 270 Ω. |
 
 Ablauf je Intervall:
-1. GPIO 25 auf HIGH: BC337 leitet, der Lastwiderstand zieht Strom aus der Powerbank.
-2. Nach 50 ms GPIO 25 auf LOW: Last abgeschaltet.
+1. GPIO 4 auf HIGH: BC337 leitet, der Lastwiderstand zieht Strom aus der Powerbank.
+2. Nach 50 ms GPIO 4 auf LOW: Last abgeschaltet.
 3. Nächster Puls nach `LOAD_PULSE_INTERVAL_MS`.
 
 Jigging-Zyklus: Je Zyklus gibt es ein Jigging-Aufwachen und `JIG_PAUSE_MS / LOAD_PULSE_INTERVAL_MS` Lastpuls-Aufwachen (mit 30 s Pause und 10 s Intervall also 3, Zyklus 4 Aufwachen). Ist `LOAD_PULSE_INTERVAL_MS` grösser als `JIG_PAUSE_MS`, gibt es keine Lastpuls-Aufwachen. Dann läuft bei jedem Aufwachen der Jigging-Ablauf mit einem Lastpuls. Ruhe-Hübe des Servos gibt es nicht mehr.
