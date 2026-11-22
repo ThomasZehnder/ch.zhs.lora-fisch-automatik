@@ -1,0 +1,9 @@
+# Zeilenenden: im Repository und im Arbeitsordner einheitlich LF.
+# Verhindert die Warnung "LF will be replaced by CRLF" bei core.autocrlf=true (Git für Windows).
+* text=auto eol=lf
+
+# Binärdateien nie umwandeln
+*.png binary
+*.jpg binary
+*.pdf binary
+*.wav binary
