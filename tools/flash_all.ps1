@@ -39,9 +39,9 @@ if ($NurSlave -and $NurMaster) {
   exit 1
 }
 
-# Projektordner = übergeordneter Ordner von tools/
+# Projektordner = übergeordneter Ordner von tools/. Kein Set-Location: das würde den
+# Arbeitsordner des aufrufenden Terminals dauerhaft ändern. pio bekommt -d <Projekt>.
 $projekt = Split-Path -Parent $PSScriptRoot
-Set-Location $projekt
 
 # pio suchen: zuerst im PATH, sonst in der PlatformIO-Installation von VS Code
 $pio = (Get-Command pio -ErrorAction SilentlyContinue).Source
@@ -58,7 +58,7 @@ if (-not $pio) {
 function Invoke-PioSchritt([string]$titel, [string[]]$argumente) {
   Write-Host ''
   Write-Host "=== $titel ===" -ForegroundColor Cyan
-  & $pio @argumente
+  & $pio @argumente -d $projekt
   if ($LASTEXITCODE -ne 0) {
     Write-Host "FEHLER bei: $titel (Exit-Code $LASTEXITCODE)" -ForegroundColor Red
     exit $LASTEXITCODE
@@ -98,7 +98,7 @@ function Invoke-OtaSchritt([string]$titel, [string[]]$argumente) {
   Write-Host ''
   Write-Host "=== $titel ===" -ForegroundColor Cyan
   $t0 = Get-Date
-  & $pio @argumente
+  & $pio @argumente -d $projekt
   $code = $LASTEXITCODE
   if ($code -ne 0) {
     Write-Host ''
