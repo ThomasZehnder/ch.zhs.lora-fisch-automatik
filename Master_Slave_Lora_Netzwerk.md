@@ -19,7 +19,7 @@ Das Projekt ist bereits eine Slave-Station. Die folgenden Punkte stammen aus dem
 - **Sensorik:** Neigungsschalter SW-520D an GPIO 27 (Schalter, kein Winkelsensor), zwei DS18B20 (Luft und Wasser) am Bus an GPIO 14. Keine Spannungsmessung, siehe Abschnitt „Spannungsmessung entfernt“.
 - **Versorgung (Entscheidung):** Powerbank LiPo 10 000 mAh mit 5-V-Ausgang, direkt an den 5V-Pin des Lolin32 Lite. Kein Boost nötig. Begründung: günstigste kompakte Lösung. Der bisherige Einzelbetrieb mit 4 × NiMH und Boost (`PLAN.md`) ist damit für die Slaves ersetzt.
 - **Betrieb:** Deep-Sleep. Der Timer weckt alle 10 s. Jeder Zyklus beginnt mit dem Jigging-Ablauf (ca. 8 s wach) und einer LoRa-Sendung. Danach folgen drei Ruhe-Hübe um 5° im 10-s-Takt. Eine Neigung löst sofort eine LoRa-Sendung aus.
-- **Aktuelles LoRa-Paket:** Klartext im Format `T:<Luft>,<Wasser>,E:<Neigungszähler>`, ohne MAC, Nummer, Sequenz oder Quittung. Fehlende Temperaturen werden als -127 gesendet.
+- **Aktuelles LoRa-Paket:** Binärpaket mit fester Länge (25 Byte, Protokollversion 3) mit MAC, Nummer, Sequenz, Messwerten, Laufzeit und CRC-8. Details im Abschnitt „LoRa-Protokoll“.
 - **WLAN:** Der Slave ist im Projekt eine Station am Netz `zhs_22_wil`, mit 30 s Suche nur nach dem Kaltstart. Ein eigener Access Point ist nicht vorgesehen. Das Webfrontend ist über `fischautomatik.local` erreichbar.
 - **Bekannte Lücke für das Netzwerk:** Während der WLAN-Wartung schläft der Slave nicht und sendet keinen Timer-Zyklus. Ohne Anpassung würde der Master ihn nach `offlineAfterS` als offline melden, obwohl er läuft. Entweder die Wartung im Master als Status berücksichtigen oder im Wartungsmodus periodisch senden.
 
@@ -40,7 +40,8 @@ Eine Datei, die Master und Slaves gemeinsam nutzen. Sie liegt im Repo und wird b
 ```json
 {
   "slaves": [
-    { "number": 1, "mac": "AA:BB:CC:DD:EE:01", "name": "Slave 1" },
+    { "number": 1, "mac": "AA:BB:CC:DD:EE:01", "name": "Slave 1",
+      "ds_air": "28…", "ds_water": "28…" },
     { "number": 2, "mac": "AA:BB:CC:DD:EE:02", "name": "Slave 2" },
     { "number": 3, "mac": "AA:BB:CC:DD:EE:03", "name": "Slave 3" }
   ],
@@ -53,24 +54,32 @@ Eine Datei, die Master und Slaves gemeinsam nutzen. Sie liegt im Repo und wird b
 
 - Der **Slave** liest beim Start seine eigene MAC und sucht sie in der JSON. Die Nummer dort ist seine Slave-Nummer.
 - Der **Master** nutzt dieselbe JSON, um Pakete zu prüfen. Unbekannte MACs werden verworfen.
+- `ds_air` und `ds_water` (optional) ordnen die beiden DS18B20 eines Slaves über ihre Adresse Luft und Wasser zu.
+- `name` ist der Standardname. Im Master-Frontend (Seite **Slaves**) lässt er sich überschreiben.
 - Schwellwerte stehen ebenfalls in der JSON, damit sie an einer Stelle gepflegt werden.
 
 ## LoRa-Protokoll
 
-Kleine Binärpakete mit festem Kopf:
+Binärpakete mit fester Länge von 25 Byte, Protokollversion 3 (Quelle: `shared/protocol.h`). Mehrbyte-Felder sind Little Endian. Nicht benötigte Felder sind 0.
 
 | Feld | Grösse | Inhalt |
 |---|---|---|
-| Version | 1 Byte | Protokollversion |
-| Typ | 1 Byte | Telemetrie, Alarm, Quittung |
-| MAC | 6 Bytes | Absender-MAC |
-| Nummer | 1 Byte | Slave-Nummer (1–3) |
-| Sequenz | 2 Bytes | Zählt pro Slave hoch, erkennt verlorene Pakete |
-| Nutzdaten | variabel | Messwerte bzw. Alarmgrund |
+| Version | 1 Byte | Protokollversion, derzeit 3 |
+| Typ | 1 Byte | 1 = Telemetrie, 2 = Alarm, 3 = Quittung |
+| MAC | 6 Bytes | Absender-MAC (bei Quittung: MAC des Masters) |
+| Nummer | 1 Byte | Slave-Nummer 1–3 (bei Quittung: quittierter Slave) |
+| Sequenz | 2 Bytes | Zählt pro Slave hoch (bei Quittung: quittierte Sequenz) |
+| Lufttemperatur | 2 Bytes | 1/10 °C, `INT16_MIN` = kein Sensor |
+| Wassertemperatur | 2 Bytes | 1/10 °C, `INT16_MIN` = kein Sensor |
+| Neigungszähler | 4 Bytes | Anzahl Neigungsereignisse seit dem Einschalten |
+| Laufzeit | 4 Bytes | Sekunden seit dem Einschalten des Slaves, läuft im Deep Sleep weiter |
+| Flags | 1 Byte | Bit 0 = Neigungsereignis |
+| CRC | 1 Byte | CRC-8 (Polynom 0x07, Start 0) über die 24 Bytes davor |
 
-- **Telemetrie:** alle 30 s (aus der JSON). Enthält Neigung und Status, keine Spannung. Im Projekt: derzeit ca. alle 50 s, je ein Senden pro Jigging-Ablauf (Wachphase ca. 8 s plus drei Ruhe-Hübe im 10-s-Takt).
+- **Prüfung beim Empfang:** Der Empfänger nimmt ein Paket nur an, wenn Version, Typ und CRC stimmen. Andere Bytes verwirft er einzeln, bis wieder ein gültiger Paketanfang passt. Master und Slave müssen deshalb dieselbe Protokollversion haben. Ändert sich das Paket, müssen beide neu geflasht werden.
+- **Telemetrie:** alle 30 s (aus der JSON). Enthält Temperaturen, Neigungszähler und Laufzeit, keine Spannung. Im Projekt: derzeit ca. alle 50 s, je ein Senden pro Jigging-Ablauf (Wachphase ca. 8 s plus drei Ruhe-Hübe im 10-s-Takt).
 
-- **Alarm:** wird sofort gesendet und bis zur Quittung durch den Master wiederholt (z. B. alle 2 s, maximal 5 Mal).
+- **Alarm:** wird sofort gesendet und bis zur Quittung durch den Master wiederholt (alle 2 s, maximal 5 Mal).
 - **Quittung:** Der Master bestätigt jeden Alarm. Ohne Quittung wiederholt der Slave.
 - **Offline:** Meldet sich ein Slave länger als `offlineAfterS` nicht, zeigt der Master „offline“ und alarmiert.
 
@@ -85,9 +94,15 @@ Entschieden: Kein Schlüssel und kein HMAC. Die MAC im Paket dient als Erkennung
 
 ## Master: Frontend
 
-- Kacheln pro Slave: Name, Nummer, online/offline, Neigung, Zeitpunkt der letzten Meldung.
-- Alarmbereich oben, wenn ein Alarm offen ist.
-- Keine Installation nötig: einfache Webseite, die der Master ausliefert, Aktualisierung per WebSocket.
+- Keine Installation nötig: einfache Webseite, die der Master ausliefert (`http://fischmaster.local/`), Aktualisierung per WebSocket `/ws` jede Sekunde.
+- **Übersicht** (`index.html`):
+  - Masterkarte: Verbindung Browser ↔ Master, Anzahl verbundener Clients am Master, letzte Verbindung („vor xx s“, zählt auch ohne Verbindung weiter), Laufzeit des Masters.
+  - Kachel pro Slave: Name, Nummer, online/offline, Luft- und Wassertemperatur, Neigungsereignisse, letzte Meldung, Laufzeit des Slaves (h:mm:ss).
+  - Alarmbereich oben, wenn ein Alarm offen ist. Jede Zeile nennt Art und Slave.
+  - Ton: Fischalarm als `fischalarm.wav` in Schleife (Ersatz: Piepton 880 Hz), Verbindungsverlust als tiefer Piepton (440 Hz).
+  - Bei Verbindungsverlust graue Fläche mit „Letzte Verbindung vor xx s“ und dem Knopf **Warnton quittieren**. Er schaltet den Ton nur in diesem Browser stumm, bis die Verbindung wieder steht. Alarme am Master lassen sich erst nach der Wiederverbindung oder mit dem Taster quittieren.
+- **Slaves** (`slaves.html`): Anzeigenamen der Slaves, max. 23 Zeichen. Leer = Name aus `devices.json`. Gespeichert im NVS des Masters, ein `uploadfs` löscht sie nicht.
+- **Logger** (`log.html`): die letzten 20 Meldungen des Masters, neueste oben, Abfrage über `GET /log` alle 2 s.
 
 ## Slave
 

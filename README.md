@@ -2,24 +2,79 @@
 
 ![Logo: Hecht unter dem Eis mit Angelrute](data/favicon.svg)
 
-Das Repository enthält zwei PlatformIO-Projekte für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino):
+Das Repository enthält Firmware für das **WEMOS/LOLIN32 Lite** (ESP32, Framework: Arduino) in einem gemeinsamen PlatformIO-Projekt (`platformio.ini` im Hauptordner):
 
-| Ordner | Projekt | Inhalt |
+| Ordner | Gerät | Inhalt |
 |---|---|---|
 | `slave/` | Slave-Station | Sensoren, Servo, Neigung, LoRa-Sender, WLAN-Webfrontend |
-| `master/` | Master | LoRa-Empfänger (Grundgerüst), Webfrontend und Alarm folgen laut `Master_Slave_Lora_Netzwerk.md` |
+| `master/` | Master | LoRa-Empfänger, Alarm mit Summer und Taster, Webfrontend |
+| `shared/` | beide | LoRa-Protokoll, E220-Ansteuerung, Zuordnung `devices.json` |
+| `data/` | beide | Webfrontends (LittleFS): `data/master/`, `data/slave/` |
+| `tools/e220_check/` | Werkzeug | E220-Konfiguration lesen und prüfen |
 
-Jedes Projekt wird in seinem eigenen Ordner gebaut:
+Konzept und Protokoll: `Master_Slave_Lora_Netzwerk.md`.
+
+### Bauen und Flashen
+
+| Env | Gerät | Upload |
+|---|---|---|
+| `lolin32_master` | Master | USB, COM3 |
+| `lolin32_master_ota` | Master | WLAN (OTA), `fischmaster.local` |
+| `lolin32_slave` | Slave | USB, COM6 |
+| `e220_check_master` / `e220_check_slave` | E220-Prüfwerkzeug | USB, COM3 / COM6 |
 
 ```bash
-cd slave   && pio run -t upload    # bzw. master
+pio run -e lolin32_master -t upload     # Firmware
+pio run -e lolin32_master -t uploadfs   # Webfrontend (LittleFS)
 ```
 
-Die WLAN-Zugangsdaten des Slaves stehen in `slave/include/credentials.h` (nicht im Git, Vorlage: `slave/include/credentials.example.h`).
+- `uploadfs` lädt den ganzen Ordner `data/` auf das Gerät. Jede Firmware nutzt ihren eigenen Unterordner.
+- Master und Slave müssen dieselbe Protokollversion haben (`shared/protocol.h`). Ändert sich das Paket, beide neu flashen.
+
+### Zugangsdaten
+
+- Slave: `slave/include/credentials.h` (nicht im Git, Vorlage: `slave/include/credentials.example.h`).
+- Master: `master/include/credentials.h` (nicht im Git) mit `WIFI_SSID`, `WIFI_PASSWORD`, `AP_PASSWORD` und `OTA_PASSWORD`. Fehlt `OTA_PASSWORD`, nimmt der Master OTA-Updates ohne Passwort an und meldet eine Warnung im Logger.
+
+### OTA (Master)
+
+1. Einmal über USB flashen (`lolin32_master`, Firmware und `uploadfs`).
+2. Danach über WLAN, das Passwort als Umgebungsvariable (PowerShell):
+
+```powershell
+$env:FISCH_OTA_PW = "…"   # gleicher Wert wie OTA_PASSWORD
+pio run -e lolin32_master_ota -t upload
+pio run -e lolin32_master_ota -t uploadfs
+```
+
+- Wird `fischmaster.local` nicht aufgelöst, in `platformio.ini` bei `upload_port` die IP eintragen.
+- Während des Uploads empfängt der Master keine LoRa-Pakete.
 
 ![WEMOS LOLIN32 Lite](Documentation/WEMOS_LOLIN32_Lite_klein.png)
 
-## Bedienung
+## Bedienung Master
+
+### Einschalten und WLAN
+
+- Der Master sucht 30 Sekunden lang das WLAN aus `credentials.h`.
+- Wird es nicht gefunden, spannt er den Access Point `Fish-Master` auf (IP `192.168.4.1`).
+- Die blaue LED blinkt alle 5 Sekunden kurz als Lebenszeichen.
+
+### Webseite
+
+- Im gleichen WLAN `http://fischmaster.local/` aufrufen. Im Access-Point-Betrieb `http://192.168.4.1/`.
+- **Übersicht:** Masterkarte (Verbindung, Clients, letzte Verbindung, Laufzeit) und eine Kachel pro Slave (Status, Temperaturen, Neigungsereignisse, letzte Meldung, Laufzeit).
+- **Alarmton aktivieren** einmal nach dem Öffnen drücken, sonst spielt der Browser keinen Ton ab.
+- **Slaves:** Anzeigenamen der Slaves ändern und speichern. Leer = Name aus `devices.json`. Die Namen bleiben auch nach einem `uploadfs` erhalten.
+- **Logger:** die letzten 20 Meldungen des Masters.
+
+### Alarm und Quittieren
+
+- Neigungsalarm oder Offline eines Slaves: Summer am Master, Alarmbereich und Ton im Browser.
+- Quittieren mit dem Knopf **Quittieren** im Browser oder mit dem Taster am Master.
+- Bricht die Verbindung zum Master ab, piept der Browser tief. Mit **Warnton quittieren** wird er bis zur Wiederverbindung stumm.
+
+## Bedienung Slave
 
 ### Einschalten und WLAN
 

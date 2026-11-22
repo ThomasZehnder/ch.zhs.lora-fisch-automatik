@@ -11,7 +11,7 @@ Die Konfiguration des LoRa-Moduls E220-900T22D ist an **einer** Stelle festgeleg
 | Adresse | 0x0000 | 00H, 01H |
 | UART | 9600 Baud, 8N1 | 02H |
 | Luft-Datenrate | 2.4k (langsamste, robusteste Stufe) | 02H |
-| Paketgrösse | 200 Byte (Protokollpaket: 20 Byte) | 03H |
+| Paketgrösse | 200 Byte (Protokollpaket: 25 Byte) | 03H |
 | RSSI Umgebung | aus | 03H |
 | Sendeleistung | 22 dBm | 03H |
 | Kanal | 18 → 868.125 MHz | 04H |
