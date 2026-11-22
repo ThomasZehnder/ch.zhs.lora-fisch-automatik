@@ -13,6 +13,7 @@ namespace {
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 uint32_t lastActivity = 0;
+uint8_t slaveNumber = 0;  // aus devices.json, 0 = unbekannt
 bool shutdownReq = false;
 bool servoCycleReq = false;
 bool jigCycleReq = false;
@@ -114,6 +115,10 @@ bool connect(const char* ssid, const char* pass, uint32_t timeoutMs, const char*
   return true;
 }
 
+void setNumber(uint8_t number) {
+  slaveNumber = number;
+}
+
 bool begin() {
   // LittleFS ist bereits durch params::begin() gemountet
   if (LittleFS.totalBytes() == 0) {
@@ -179,6 +184,7 @@ void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const 
 
   JsonDocument doc;
   doc["type"] = "telemetry";
+  doc["number"] = slaveNumber;
   // NaN wird von ArduinoJson als null serialisiert
   doc["temp_air"] = (double)t.tempAir;
   doc["temp_water"] = (double)t.tempWater;

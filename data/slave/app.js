@@ -92,7 +92,18 @@
     return `${v} dBm (${q})`;
   }
 
+  // Slave-Nummer im Titel und im Browser-Tab; 0 = MAC nicht in devices.json
+  let shownNumber = null;
+  function showNumber(n) {
+    if (typeof n !== "number" || n === shownNumber) return;
+    shownNumber = n;
+    const text = n > 0 ? `Fischautomatik Slave ${n}` : "Fischautomatik Slave (nicht in devices.json)";
+    $("title").textContent = text;
+    document.title = n > 0 ? `SL${n}-Fischautomatik` : "SL-Fischautomatik";
+  }
+
   function updateTelemetry(d) {
+    showNumber(d.number);
 
     $("tempAir").textContent = fmt(d.temp_air);
     $("tempWater").textContent = fmt(d.temp_water);

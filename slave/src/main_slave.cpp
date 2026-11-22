@@ -447,6 +447,7 @@ void setup() {
   Serial.printf("MAC %02X:%02X:%02X:%02X:%02X:%02X, Slave-Nummer %u\n",
                 ownMac[0], ownMac[1], ownMac[2], ownMac[3], ownMac[4], ownMac[5], ownNumber);
   if (ownNumber == 0) Serial.println("Hinweis: MAC nicht in shared/devices.json, Master verwirft die Pakete");
+  net::setNumber(ownNumber);  // Anzeige im Webfrontend
   // DS18B20-Adressen dieses Slaves aus devices.json (leer = Busreihenfolge)
   if (const devices::Entry* e = devices::byNumber(ownNumber)) {
     hw::setSensorAddrs(e->dsAir, e->dsWater);

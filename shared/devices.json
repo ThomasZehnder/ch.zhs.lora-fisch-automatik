@@ -1,9 +1,26 @@
 {
   "slaves": [
-    { "number": 1, "mac": "08:F9:E0:F6:EF:58", "name": "Teich Slave 1",
-      "ds_air": "2874A3E3000000E6", "ds_water": "28D147E300000094" },
-    { "number": 2, "mac": "AA:BB:CC:DD:EE:02", "name": "Teich Slave 2" },
-    { "number": 3, "mac": "AA:BB:CC:DD:EE:03", "name": "Teich Slave 3" }
+    {
+      "number": 1,
+      "mac": "AA:BB:CC:DD:EE:03",
+      "name": "Teich Slave 1",
+      "ds_air": "2874A3E3000000E6",
+      "ds_water": "28D147E300000094"
+    },
+    {
+      "number": 2,
+      "mac": "08:AD:0A:5B:D9:80",
+      "name": "Teich Slave 2",
+      "ds_air": "28A85AE30000000A",
+      "ds_water": "28BF09E400000089"
+    },
+    {
+      "number": 3,
+      "mac": "08:F9:E0:F6:EF:58",
+      "name": "Teich Slave 3",
+      "ds_air": "2874A3E3000000E6",
+      "ds_water": "28D147E300000094"
+    }
   ],
   "thresholds": {
     "telemetryIntervalS": 30,
