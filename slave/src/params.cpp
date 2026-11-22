@@ -20,7 +20,9 @@ struct Field {
 const Field FIELDS[] = {
   {"jig_angle_up",        &current.jigAngleUp,        0,   180,  JIG_ANGLE_UP},
   {"jig_up_ms",           &current.jigUpMs,           100, 10000, JIG_UP_MS},
+  {"jig_up_ramp_ms",      &current.jigUpRampMs,       0,   10000, JIG_UP_RAMP_MS},
   {"jig_drop_ms",         &current.jigDropMs,         100, 10000, JIG_DROP_MS},
+  {"jig_ramp_step_ms",    &current.jigRampStepMs,     20,  500,  JIG_RAMP_STEP_MS},
   {"jig_tremble_ms",      &current.jigTrembleMs,      0,   60000, JIG_TREMBLE_MS},
   {"jig_tremble_deg",     &current.jigTrembleDeg,     0,   90,   JIG_TREMBLE_DEG},
   {"jig_tremble_step_ms", &current.jigTrembleStepMs,  20,  5000, JIG_TREMBLE_STEP_MS},

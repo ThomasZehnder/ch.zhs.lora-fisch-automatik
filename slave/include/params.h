@@ -7,7 +7,9 @@
 struct Params {
   int32_t jigAngleUp;        // Winkel Phase 1 (Sprung nach oben), Grad
   int32_t jigUpMs;           // Dauer Phase 1, ms
-  int32_t jigDropMs;         // Dauer Phase 2 (Absinken), ms
+  int32_t jigUpRampMs;       // Rampe Phase 1 (0° bis Sprung-Winkel), ms
+  int32_t jigDropMs;         // Dauer Phase 2 (Absinken, Rampe bis 0°), ms
+  int32_t jigRampStepMs;     // Rampen-Takt Phase 1 und 2, ms
   int32_t jigTrembleMs;      // Dauer Phase 3 (Zittern), ms
   int32_t jigTrembleDeg;     // Zitter-Winkel, Grad
   int32_t jigTrembleStepMs;  // Wechsel beim Zittern, ms

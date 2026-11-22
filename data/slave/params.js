@@ -6,7 +6,9 @@
     { id: "grpJig", fields: [
       { key: "jig_angle_up",        label: "Sprung-Winkel (Phase 1)", unit: "°",  min: 0,    max: 180 },
       { key: "jig_up_ms",           label: "Dauer Sprung",            unit: "ms", min: 100,  max: 10000 },
-      { key: "jig_drop_ms",         label: "Dauer Absinken",          unit: "ms", min: 100,  max: 10000 },
+      { key: "jig_up_ramp_ms",      label: "Rampe Sprung (0° bis oben)", unit: "ms", min: 0, max: 10000 },
+      { key: "jig_drop_ms",         label: "Dauer Absinken (Rampe)",  unit: "ms", min: 100,  max: 10000 },
+      { key: "jig_ramp_step_ms",    label: "Rampen-Takt",             unit: "ms", min: 20,   max: 500 },
       { key: "jig_tremble_ms",      label: "Dauer Zittern",           unit: "ms", min: 0,    max: 60000 },
       { key: "jig_tremble_deg",     label: "Zitter-Winkel",           unit: "°",  min: 0,    max: 90 },
       { key: "jig_tremble_step_ms", label: "Zitter-Takt",             unit: "ms", min: 20,   max: 5000 },

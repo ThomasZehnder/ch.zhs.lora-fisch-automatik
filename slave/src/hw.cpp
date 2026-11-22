@@ -62,7 +62,27 @@ JigPhase jigPhase = JigPhase::Idle;
 uint32_t jigPhaseStart = 0;
 uint32_t jigLastToggle = 0;
 bool jigToggle = false;
-uint32_t jigDropK = 0;  // aktueller Absinken-Schritt (0 = oben)
+// Rampe: Phase-1-Rampe ist höchstens so lang wie Phase 1
+uint32_t upRampMs(const Params& P) {
+  return (uint32_t)min(P.jigUpRampMs, P.jigUpMs);
+}
+
+// Winkel einer linearen Rampe von "from" nach "to" über durMs. Die verstrichene Zeit
+// wird auf den Rampen-Takt abgerundet: Der Winkel ändert sich nur alle stepMs.
+int rampAngle(int from, int to, uint32_t el, uint32_t durMs, uint32_t stepMs) {
+  if (durMs == 0 || el >= durMs) return to;
+  el -= el % stepMs;
+  return from + (to - from) * (int32_t)el / (int32_t)durMs;
+}
+
+// Rampe blockierend fahren (Timer-Pfad)
+void rampBlocking(int from, int to, uint32_t durMs, uint32_t stepMs) {
+  for (uint32_t el = 0;; el += stepMs) {
+    servoWriteAngle(rampAngle(from, to, el, durMs, stepMs));
+    if (el >= durMs) break;
+    delay(min(stepMs, durMs - el));
+  }
+}
 
 bool jigActive() {
   return jigPhase != JigPhase::Idle;
@@ -72,12 +92,12 @@ void jigSetPhase(JigPhase p) {
   jigPhase = p;
   jigPhaseStart = millis();
   jigLastToggle = millis();
-  jigDropK = 0;
   const Params& P = params::get();
   switch (p) {
     case JigPhase::Settle:  Serial.println("Jigging: Start (Vorlauf)"); break;
-    case JigPhase::Up:      Serial.printf("Jigging Phase 1: Sprung auf %d° (%ld ms)\n", (int)P.jigAngleUp, (long)P.jigUpMs); break;
-    case JigPhase::Drop:    Serial.printf("Jigging Phase 2: Absinken auf %d° (%ld ms)\n", SERVO_MIN, (long)P.jigDropMs); break;
+    case JigPhase::Up:      Serial.printf("Jigging Phase 1: Sprung auf %d° (Rampe %lu ms, gesamt %ld ms, Takt %ld ms)\n",
+                                          (int)P.jigAngleUp, (unsigned long)upRampMs(P), (long)P.jigUpMs, (long)P.jigRampStepMs); break;
+    case JigPhase::Drop:    Serial.printf("Jigging Phase 2: Absinken auf %d° (Rampe %ld ms)\n", SERVO_MIN, (long)P.jigDropMs); break;
     case JigPhase::Tremble: Serial.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs); break;
     case JigPhase::Idle:    break;
   }
@@ -90,27 +110,28 @@ void jigStep() {
     case JigPhase::Settle:
       if (el >= SERVO_SETTLE_MS) {
         servoWriteAngle(SERVO_MIN);
-        servoWriteAngle(P.jigAngleUp);  // Phase 1: sehr schnell nach oben
-        jigSetPhase(JigPhase::Up);
+        jigSetPhase(JigPhase::Up);      // Phase 1: Rampe nach oben, danach oben halten
       }
       break;
-    case JigPhase::Up:
+    case JigPhase::Up: {
       if (el >= (uint32_t)P.jigUpMs) {
-        jigSetPhase(JigPhase::Drop);    // Phase 2 startet oben und fährt in Schritten auf 0°
+        servoWriteAngle(P.jigAngleUp);
+        jigSetPhase(JigPhase::Drop);    // Phase 2: Rampe von oben auf 0°
+        break;
       }
+      int a = rampAngle(SERVO_MIN, P.jigAngleUp, el, upRampMs(P), P.jigRampStepMs);
+      if (a != servoCurrent) servoWriteAngle(a);
       break;
+    }
     case JigPhase::Drop: {
-      uint32_t stepMs = (uint32_t)P.jigDropMs / JIG_DROP_STEPS;
-      uint32_t k = el / stepMs;  // Schritt 0..JIG_DROP_STEPS
-      if (k >= JIG_DROP_STEPS) {
+      if (el >= (uint32_t)P.jigDropMs) {
         jigToggle = false;
         servoWriteAngle(SERVO_MIN);
         jigSetPhase(JigPhase::Tremble);
-      } else if (k != jigDropK) {
-        jigDropK = k;
-        // Gleichmässig in JIG_DROP_STEPS Schritten von oben auf 0°
-        servoWriteAngle(P.jigAngleUp * (int)(JIG_DROP_STEPS - k) / (int)JIG_DROP_STEPS);
+        break;
       }
+      int a = rampAngle(P.jigAngleUp, SERVO_MIN, el, P.jigDropMs, P.jigRampStepMs);
+      if (a != servoCurrent) servoWriteAngle(a);
       break;
     }
     case JigPhase::Tremble:
@@ -337,16 +358,14 @@ void servoJiggingAwake() {
   servoPowerOn();
   delay(SERVO_SETTLE_MS);
 
-  Serial.printf("Jigging Phase 1: Sprung auf %d° (%ld ms)\n", (int)P.jigAngleUp, (long)P.jigUpMs);
-  servoWriteAngle(P.jigAngleUp);
-  delay(P.jigUpMs);
+  uint32_t rampUp = upRampMs(P);
+  Serial.printf("Jigging Phase 1: Sprung auf %d° (Rampe %lu ms, gesamt %ld ms, Takt %ld ms)\n",
+                (int)P.jigAngleUp, (unsigned long)rampUp, (long)P.jigUpMs, (long)P.jigRampStepMs);
+  rampBlocking(SERVO_MIN, P.jigAngleUp, rampUp, P.jigRampStepMs);
+  delay((uint32_t)P.jigUpMs - rampUp);  // oben halten
 
-  Serial.printf("Jigging Phase 2: Absinken auf %d° (%ld ms)\n", SERVO_MIN, (long)P.jigDropMs);
-  uint32_t stepMs = (uint32_t)P.jigDropMs / JIG_DROP_STEPS;
-  for (uint32_t k = 1; k <= JIG_DROP_STEPS; k++) {
-    servoWriteAngle(P.jigAngleUp * (int)(JIG_DROP_STEPS - k) / (int)JIG_DROP_STEPS);
-    delay(stepMs);
-  }
+  Serial.printf("Jigging Phase 2: Absinken auf %d° (Rampe %ld ms)\n", SERVO_MIN, (long)P.jigDropMs);
+  rampBlocking(P.jigAngleUp, SERVO_MIN, P.jigDropMs, P.jigRampStepMs);
 
   Serial.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs);
   uint32_t t0 = millis();

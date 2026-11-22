@@ -36,14 +36,18 @@ Verwende Code mit Vorsicht.
 
 ## Umsetzung im Projekt (Stand Code)
 
-Dieser Abschnitt beschreibt, wie der Ablauf aktuell im Code umgesetzt ist. Die Werte stehen in `include/config.h` und können dort angepasst werden.
+Dieser Abschnitt beschreibt, wie der Ablauf aktuell im Code umgesetzt ist. Die Standardwerte stehen in `slave/include/config.h`. Im Betrieb gelten die Werte der Parameter-Seite des Slaves (`params.json`).
 
 | Phase | Umsetzung | Dauer |
 |---|---|---|
-| 1 Sprung | Servo fährt schnell von 0° auf `JIG_ANGLE_UP` (aktuell 120°) | 1 s |
-| 2 Absinken | Zehn gleiche Schritte von `JIG_ANGLE_UP` auf 0° | 2 s, je Schritt 200 ms |
+| 1 Sprung | Lineare Rampe von 0° auf `JIG_ANGLE_UP` (aktuell 120°) in `JIG_UP_RAMP_MS` (400 ms), danach oben halten | 2 s gesamt |
+| 2 Absinken | Lineare Rampe von `JIG_ANGLE_UP` auf 0° über die ganze Phase | 2 s |
 | 3 Zittern | Wechsel zwischen 0° und `JIG_TREMBLE_DEG` (aktuell 15°) im 100-ms-Takt | 5 s |
 | 4 Ruhe | Im WLAN-Betrieb sofort ohne PWM-Signal. Im Deep-Sleep drei kurze Hübe um 5° im 10-s-Takt, zwischen den Hüben ohne Signal | 30 s |
+
+**Rampen (Phase 1 und 2):** Der Winkel ändert sich im Rampen-Takt `JIG_RAMP_STEP_MS` (Standard 20 ms, also jede PWM-Periode). Die Geschwindigkeit ergibt sich aus Winkel und Rampendauer: 120° in 400 ms sind 300°/s, 120° in 2 s sind 60°/s. Ein grösserer Takt, zum Beispiel 100 ms, gibt gröbere Schritte. Ist die Sprung-Rampe länger als Phase 1, wird sie auf die Phasendauer gekürzt. Bei 0 ms springt das Servo wie früher direkt nach oben.
+
+Einstellbar auf der Parameter-Seite: «Rampe Sprung», «Dauer Absinken (Rampe)», «Rampen-Takt».
 
 **Abweichungen vom Konzept:**
 - **Gesamtdauer:** Im Deep-Sleep dauert ein Durchlauf (Wachphase ca. 8 s plus Ruhe-Hübe) etwa 50 s, nicht 20 bis 30 s. Der Ablauf wiederholt sich dauerhaft.
