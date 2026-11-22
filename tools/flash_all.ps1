@@ -134,6 +134,12 @@ if (-not $NurMaster) {
 
 # ---------- Master über OTA ----------
 if (-not $NurSlave) {
+  # Terminals, die vor dem Setzen der Benutzervariable gestartet wurden, kennen sie
+  # noch nicht: dann direkt aus den Windows-Benutzereinstellungen lesen
+  if (-not $env:FISCH_OTA_PW) {
+    $ausBenutzer = [Environment]::GetEnvironmentVariable('FISCH_OTA_PW', 'User')
+    if ($ausBenutzer) { $env:FISCH_OTA_PW = $ausBenutzer }
+  }
   $pwGesetzt = [bool]$env:FISCH_OTA_PW
   if (-not $pwGesetzt) {
     $sicher = Read-Host 'OTA-Passwort des Masters (OTA_PASSWORD)' -AsSecureString
