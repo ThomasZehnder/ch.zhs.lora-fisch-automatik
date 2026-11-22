@@ -13,8 +13,9 @@ void begin();
 // Leerer Name = Standard aus devices.json. Liefert false, wenn das Speichern scheitert.
 bool setNames(JsonObjectConst values);
 
-// Verarbeitet ein gültiges Paket. Liefert true, wenn der Master eine Quittung senden soll.
-bool onPacket(const proto::Packet& p, uint32_t nowMs);
+// Verarbeitet ein gültiges Paket. rssi = RSSI-Rohwert, mit dem der Master es empfangen hat.
+// Liefert true, wenn der Master eine Quittung senden soll (jedes Paket eines bekannten Slaves).
+bool onPacket(const proto::Packet& p, uint8_t rssi, uint32_t nowMs);
 
 // Offline-Erkennung und Alarm-Übergänge, regelmässig aufrufen
 void tick(uint32_t nowMs);

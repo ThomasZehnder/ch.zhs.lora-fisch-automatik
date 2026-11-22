@@ -1,6 +1,8 @@
 #pragma once
 // LoRa-Protokoll Slave <-> Master (gemeinsam genutzt, header-only).
-// Jedes Paket ist fest 25 Byte lang, das letzte Byte ist eine CRC-8-Prüfsumme.
+// Jedes Paket ist fest 26 Byte lang, das letzte Byte ist eine CRC-8-Prüfsumme.
+// Das E220 hängt beim Empfang ein RSSI-Byte an (REG3 Bit 7, siehe e220.h),
+// über Funk gehen nur die 26 Byte.
 // Nicht benötigte Felder werden mit 0 gefüllt.
 
 #include <Arduino.h>
@@ -8,8 +10,8 @@
 
 namespace proto {
 
-// v3: Feld uptimeS. Master und Slave müssen dieselbe Version haben.
-constexpr uint8_t VERSION = 3;
+// v3: Feld uptimeS. v4: Feld rssi. Master und Slave müssen dieselbe Version haben.
+constexpr uint8_t VERSION = 4;
 
 enum Type : uint8_t {
   TELE  = 1,  // Telemetrie (periodisch)
@@ -19,6 +21,13 @@ enum Type : uint8_t {
 
 constexpr uint8_t FLAG_TILT = 0x01;   // Neigungsereignis
 constexpr int16_t TEMP_NONE = INT16_MIN;  // Sensor nicht verfügbar
+constexpr uint8_t RSSI_NONE = 0;          // Feldstärke unbekannt
+
+// RSSI-Byte des E220 in dBm: dBm = -(256 - RSSI) (Handbuch v1.2, REG1/REG3).
+// Liefert 0 für RSSI_NONE.
+inline int rssiDbm(uint8_t raw) {
+  return raw == RSSI_NONE ? 0 : -(256 - (int)raw);
+}
 
 #pragma pack(push, 1)
 struct Packet {
@@ -31,12 +40,14 @@ struct Packet {
   int16_t  tempWater;  // Wassertemperatur in 1/10 °C, TEMP_NONE = keine
   uint32_t tiltCount;  // Neigungszähler des Slaves
   uint32_t uptimeS;    // Laufzeit des Slaves seit dem Einschalten in s (inkl. Deep Sleep)
+  uint8_t  rssi;       // RSSI-Rohwert, RSSI_NONE = unbekannt. TELE/ALARM: Feldstärke der
+                       // letzten Quittung am Slave. ACK: Feldstärke des quittierten Pakets am Master.
   uint8_t  flags;      // FLAG_*
   uint8_t  crc;        // CRC-8 über alle Bytes davor
 };
 #pragma pack(pop)
 
-static_assert(sizeof(Packet) == 25, "Paketgrösse muss 25 Byte sein");
+static_assert(sizeof(Packet) == 26, "Paketgrösse muss 26 Byte sein");
 
 // CRC-8 (Polynom 0x07, Startwert 0) über n Bytes
 inline uint8_t crc8(const uint8_t* d, size_t n) {
@@ -64,6 +75,7 @@ inline bool valid(const uint8_t* b) {
 
 // Liest Bytes aus einem Stream und liefert vollständige, gültige Pakete.
 // Ungültige Bytes werden verworfen, bis wieder ein Paketstart passt.
+// Nach jedem Paket folgt das RSSI-Byte des E220, abrufbar mit lastRssi().
 class Receiver {
  public:
   // Zähler für die Diagnose
@@ -80,8 +92,10 @@ class Receiver {
     }
     while (len_ >= sizeof(Packet)) {
       if (valid(buf_)) {
+        if (len_ < sizeof(Packet) + 1) return false;  // RSSI-Byte noch nicht da
         memcpy(&out, buf_, sizeof(Packet));
-        consume(sizeof(Packet));
+        lastRssi_ = buf_[sizeof(Packet)];
+        consume(sizeof(Packet) + 1);
         stats_.packetsOk++;
         return true;
       }
@@ -95,6 +109,9 @@ class Receiver {
   }
 
   const Stats& stats() const { return stats_; }
+
+  // RSSI-Rohwert des zuletzt gelieferten Pakets (dBm siehe rssiDbm)
+  uint8_t lastRssi() const { return lastRssi_; }
 
   // Letzte verworfene Bytes, i = 0 ist das neueste. Gibt false, wenn i zu alt ist.
   bool recentDropped(size_t i, uint8_t& out) const {
@@ -113,6 +130,7 @@ class Receiver {
   }
   uint8_t buf_[64];
   size_t len_ = 0;
+  uint8_t lastRssi_ = RSSI_NONE;
   Stats stats_;
   uint8_t dropped_[DROP_KEEP] = {0};
   size_t dropHead_ = 0;

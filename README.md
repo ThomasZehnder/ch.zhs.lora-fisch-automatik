@@ -63,7 +63,7 @@ pio run -e lolin32_master_ota -t uploadfs
 ### Webseite
 
 - Im gleichen WLAN `http://fischmaster.local/` aufrufen. Im Access-Point-Betrieb `http://192.168.4.1/`.
-- **Übersicht:** Masterkarte (Verbindung, Clients, letzte Verbindung, Laufzeit) und eine Kachel pro Slave (Status, Temperaturen, Neigungsereignisse, letzte Meldung, Laufzeit).
+- **Übersicht:** Masterkarte (Verbindung, Clients, letzte Verbindung, Laufzeit, letzter LoRa-Empfang) und eine Kachel pro Slave (Status, Temperaturen, Neigungsereignisse, letzte Meldung, Laufzeit, Feldstärke am Master und am Slave).
 - **Alarmton aktivieren** einmal nach dem Öffnen drücken, sonst spielt der Browser keinen Ton ab.
 - **Slaves:** Anzeigenamen der Slaves ändern und speichern. Leer = Name aus `devices.json`. Die Namen bleiben auch nach einem `uploadfs` erhalten.
 - **Logger:** die letzten 20 Meldungen des Masters.
@@ -114,6 +114,7 @@ pio run -e lolin32_master_ota -t uploadfs
 ### Anzeige
 
 - **Temperaturen:** Lufttemperatur und Wassertemperatur in Grad Celsius.
-- **Signale:** Anzahl der Neigungs-Ereignisse, Zeit seit dem letzten Ereignis und Ergebnis des letzten LoRa-Sendevorgangs.
+- **Signale:** Anzahl der Neigungs-Ereignisse, Zeit seit dem letzten Ereignis und Ergebnis des letzten LoRa-Sendevorgangs (`ok`, `keine Quittung`, `fehler`).
+- **Feldstärke:** LoRa-Feldstärke der letzten Quittung, gemessen am Slave und am Master. „–“, solange keine Quittung angekommen ist.
 - **Darstellung:** Der Button oben rechts wechselt zwischen **Auto** (folgt dem Gerät), **Hell** und **Dunkel**. Die Auswahl merkt sich der Browser.
 

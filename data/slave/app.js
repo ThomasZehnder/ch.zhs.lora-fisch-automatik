@@ -85,6 +85,13 @@
       : "Ohne Signal. Nur im Manuell-Modus bedienbar.";
   }
 
+  // LoRa-Feldstärke in dBm mit grober Einstufung, null = unbekannt
+  function fmtRssi(v) {
+    if (typeof v !== "number") return "–";
+    const q = v >= -100 ? "gut" : v >= -115 ? "mittel" : "schwach";
+    return `${v} dBm (${q})`;
+  }
+
   function updateTelemetry(d) {
 
     $("tempAir").textContent = fmt(d.temp_air);
@@ -93,6 +100,8 @@
     $("tiltCount").textContent = d.tilt_count ?? "–";
     $("tiltLast").textContent = d.tilt_last_s >= 0 ? `vor ${d.tilt_last_s} s` : "keines";
     $("lora").textContent = d.lora ?? "–";
+    $("rssiSlave").textContent = fmtRssi(d.rssi_slave);
+    $("rssiMaster").textContent = fmtRssi(d.rssi_master);
 
     if (d.mode && d.mode !== mode) setMode(d.mode);
 

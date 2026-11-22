@@ -21,14 +21,35 @@ RTC_DATA_ATTR uint32_t rtcTiltCount = 0;
 RTC_DATA_ATTR uint8_t rtcCycleStep = 0;
 // Sequenznummer der LoRa-Pakete, über Deep-Sleep erhalten
 RTC_DATA_ATTR uint16_t rtcSeq = 0;
+// Feldstärke (RSSI-Rohwert) der letzten Quittung, über Deep-Sleep erhalten:
+// am Slave gemessen bzw. vom Master in der Quittung mitgeliefert. 0 = unbekannt.
+RTC_DATA_ATTR uint8_t rtcRssiSlave = proto::RSSI_NONE;
+RTC_DATA_ATTR uint8_t rtcRssiMaster = proto::RSSI_NONE;
 
 namespace {
 
 constexpr uint32_t ALARM_RETRY_MS = 2000;  // Wartezeit auf Quittung je Versuch
 constexpr uint8_t  ALARM_MAX_TRIES = 5;
+// Telemetrie wird ebenfalls quittiert (ohne Wiederholung). Die Quittung liefert
+// die Feldstärke in beide Richtungen.
+constexpr uint32_t TELE_ACK_MS = 2000;
 
 Telemetry tel;
-char loraStatus[12] = "-";
+char loraStatus[20] = "-";
+
+// Quittung erhalten: Feldstärke in beide Richtungen merken
+void noteAck(const proto::Packet& ack, uint8_t rssiHere) {
+  rtcRssiSlave = rssiHere;
+  rtcRssiMaster = ack.rssi;
+  Serial.printf("LoRa Feldstärke: am Slave %d dBm, am Master %d dBm\n",
+                proto::rssiDbm(rtcRssiSlave), proto::rssiDbm(rtcRssiMaster));
+}
+
+// Keine Quittung: Feldstärke unbekannt
+void noteNoAck() {
+  rtcRssiSlave = proto::RSSI_NONE;
+  rtcRssiMaster = proto::RSSI_NONE;
+}
 
 uint8_t ownMac[6] = {0};
 uint8_t ownNumber = 0;  // 0 = MAC nicht in devices.json
@@ -121,6 +142,7 @@ proto::Packet makePacket(uint8_t type, uint8_t flags) {
   // Systemzeit läuft über den RTC-Timer auch im Deep Sleep weiter und startet
   // beim Einschalten bei 0 (kein NTP auf dem Slave) = Laufzeit seit dem Einschalten
   p.uptimeS = (uint32_t)time(nullptr);
+  p.rssi = rtcRssiSlave;  // Feldstärke der letzten Quittung am Slave
   p.flags = flags;
   proto::seal(p);
   return p;
@@ -132,20 +154,27 @@ bool waitAck(uint16_t seq, uint32_t timeoutMs) {
   proto::Packet r;
   while (millis() - t0 < timeoutMs) {
     if (loraRx.poll(Serial2, r) && r.type == proto::ACK && r.number == ownNumber && r.seq == seq) {
+      noteAck(r, loraRx.lastRssi());
       return true;
     }
     delay(1);
   }
+  noteNoAck();
   return false;
 }
 
-// Telemetrie senden (ohne Quittung)
+// Telemetrie senden, Quittung abwarten (nur für die Feldstärke, ohne Wiederholung)
 void sendTelemetry() {
   hw::loraNormal();
   hw::readTelemetry(tel);
   proto::Packet p = makePacket(proto::TELE, 0);
   bool ok = hw::loraSend(&p, sizeof(p));
-  strlcpy(loraStatus, ok ? "ok" : "fehler", sizeof(loraStatus));
+  if (!ok) {
+    noteNoAck();
+    strlcpy(loraStatus, "fehler", sizeof(loraStatus));
+  } else {
+    strlcpy(loraStatus, waitAck(p.seq, TELE_ACK_MS) ? "ok" : "keine Quittung", sizeof(loraStatus));
+  }
   Serial.printf("LoRa Telemetrie: %s (Seq %u, Nr %u)\n", loraStatus, p.seq, p.number);
   hw::loraSleep();
   lastLoraTeleMs = millis();
@@ -162,7 +191,7 @@ void sendAlarm() {
     acked = waitAck(p.seq, ALARM_RETRY_MS);
     Serial.printf("LoRa Alarm Versuch %u/%u: %s\n", attempt, ALARM_MAX_TRIES, acked ? "quittiert" : "keine Quittung");
   }
-  strlcpy(loraStatus, acked ? "ok" : "fehler", sizeof(loraStatus));
+  strlcpy(loraStatus, acked ? "ok" : "keine Quittung", sizeof(loraStatus));
   hw::loraSleep();
   lastLoraTeleMs = millis();
 }
@@ -231,8 +260,9 @@ void logTxAux() {
   }
 }
 
-void txFinish(bool ok) {
-  strlcpy(loraStatus, ok ? "ok" : "fehler", sizeof(loraStatus));
+// status: "ok", "keine Quittung" oder "fehler" (Senden nicht möglich)
+void txFinish(const char* status) {
+  strlcpy(loraStatus, status, sizeof(loraStatus));
   if (!txIsAlarm) {
     Serial.printf("LoRa Telemetrie: %s (Seq %u, Nr %u)\n", loraStatus, txPacket.seq, txPacket.number);
   }
@@ -241,15 +271,19 @@ void txFinish(bool ok) {
   lastLoraTeleMs = millis();
 }
 
-// Alarm: nächster Versuch oder Abbruch. Telemetrie: Fehler.
-void txFailAttempt(const char* why) {
+// Alarm: nächster Versuch oder Abbruch. Telemetrie: Abbruch ohne Wiederholung.
+// noAck = true: gesendet, aber keine Quittung erhalten.
+void txFailAttempt(const char* why, bool noAck = false) {
+  const char* status = noAck ? "keine Quittung" : "fehler";
   if (!txIsAlarm) {
-    txFinish(false);
+    noteNoAck();
+    txFinish(status);
     return;
   }
   Serial.printf("LoRa Alarm Versuch %u/%u: %s\n", txAttempt, ALARM_MAX_TRIES, why);
   if (txAttempt >= ALARM_MAX_TRIES) {
-    txFinish(false);
+    noteNoAck();
+    txFinish(status);
   } else {
     txAttempt++;
     txEnter(TxState::WakeWait);
@@ -286,11 +320,7 @@ void txUpdate() {
       if (el < LORA_SETTLE_MS) break;
       if (hw::loraAuxHigh()) {
         logTxAux();
-        if (txIsAlarm) {
-          txEnter(TxState::AckWait);
-        } else {
-          txFinish(true);
-        }
+        txEnter(TxState::AckWait);  // Alarm und Telemetrie werden quittiert
       } else if (el > LORA_TX_TIMEOUT) {
         txFailAttempt("Senden nicht abgeschlossen");
       }
@@ -299,10 +329,11 @@ void txUpdate() {
       proto::Packet r;
       if (loraRx.poll(Serial2, r) && r.type == proto::ACK && r.number == ownNumber &&
           r.seq == txPacket.seq) {
-        Serial.printf("LoRa Alarm Versuch %u/%u: quittiert\n", txAttempt, ALARM_MAX_TRIES);
-        txFinish(true);
-      } else if (el > ALARM_RETRY_MS) {
-        txFailAttempt("keine Quittung");
+        if (txIsAlarm) Serial.printf("LoRa Alarm Versuch %u/%u: quittiert\n", txAttempt, ALARM_MAX_TRIES);
+        noteAck(r, loraRx.lastRssi());
+        txFinish("ok");
+      } else if (el > (txIsAlarm ? ALARM_RETRY_MS : TELE_ACK_MS)) {
+        txFailAttempt("keine Quittung", true);
       }
       break;
     }
@@ -450,7 +481,8 @@ void loop() {
 
   if (millis() - lastTelemetryMs >= TELEMETRY_MS) {
     int32_t tiltLastS = haveTiltThisSession ? (int32_t)((millis() - lastTiltMs) / 1000) : -1;
-    net::broadcast(tel, rtcTiltCount, tiltLastS, loraStatus);
+    net::broadcast(tel, rtcTiltCount, tiltLastS, loraStatus,
+                   proto::rssiDbm(rtcRssiSlave), proto::rssiDbm(rtcRssiMaster));
     lastTelemetryMs = millis();
   }
 

@@ -11,16 +11,16 @@ Die Konfiguration des LoRa-Moduls E220-900T22D ist an **einer** Stelle festgeleg
 | Adresse | 0x0000 | 00H, 01H |
 | UART | 9600 Baud, 8N1 | 02H |
 | Luft-Datenrate | 2.4k (langsamste, robusteste Stufe) | 02H |
-| Paketgrösse | 200 Byte (Protokollpaket: 25 Byte) | 03H |
+| Paketgrösse | 200 Byte (Protokollpaket: 26 Byte) | 03H |
 | RSSI Umgebung | aus | 03H |
 | Sendeleistung | 22 dBm | 03H |
 | Kanal | 18 → 868.125 MHz | 04H |
-| RSSI-Byte anhängen | aus | 05H |
+| RSSI-Byte anhängen | ein (Feldstärke je empfangenem Paket) | 05H |
 | Übertragungsmodus | Transparent | 05H |
 | LBT | aus | 05H |
 | WOR-Zyklus | 2000 ms (ohne Bedeutung, WOR wird nicht genutzt) | 05H |
 
-Soll-Bytes: `00 00 62 00 12 03`. Das entspricht den Werkseinstellungen laut Datenblatt.
+Soll-Bytes: `00 00 62 00 12 83`. Abweichend von den Werkseinstellungen laut Datenblatt (`00 00 62 00 17`, Kanal 23): Kanal 18 (868.125 MHz) und RSSI-Byte ein (REG3 Bit 7).
 
 Der Schlüssel (06H, 07H) wird nicht geschrieben und bleibt, wie er im Modul ist.
 
@@ -62,7 +62,7 @@ Die Firmware läuft in allen Fällen weiter.
 
 - Quelle: [`tools/e220_check/main_e220_check.cpp`](../tools/e220_check/main_e220_check.cpp)
 - PlatformIO-Env: `e220_check`
-- Pins: aus `slave/include/config.h` (gleiche Verdrahtung bei Master und Slave, siehe [Verdrahtung.md](Verdrahtung.md), Abschnitt 6)
+- Pins: aus `slave/include/config.h` (gleiche Verdrahtung bei Master und Slave, TXD → GPIO 32, RXD → GPIO 33, M0 → GPIO 26, M1 → GPIO 25, AUX → GPIO 35; siehe [Verdrahtung_Master.md](Verdrahtung_Master.md) und [Verdrahtung_Slave.md](Verdrahtung_Slave.md), E220-Abschnitt)
 
 Das Programm liest die im Modul gespeicherte Konfiguration und vergleicht sie Feld für Feld mit `e220::SOLL`. Es **schreibt nichts**.
 
@@ -90,11 +90,11 @@ Beispiel, nicht am Modul aufgenommen:
 
 ```
 === E220-900T22D Konfigurations-Check ===
-Pins: RX 16, TX 17, M0 4, M1 2, AUX 15
+Pins: RX 32, TX 33, M0 26, M1 25, AUX 35
 Für einen Persistenz-Test das Modul vorher stromlos machen (USB ab- und anstecken).
 
 Konfigurationsmodus (M0 = HIGH, M1 = HIGH) ...
-Antwort roh (C1 00 06): C1 00 06 00 00 62 00 12 03
+Antwort roh (C1 00 06): C1 00 06 00 00 62 00 12 83
 
 Parameter            Ist (Modul)            Soll (e220.h)
 --------------------------------------------------------------------------
@@ -106,13 +106,13 @@ Paketgrösse          200 Byte               200 Byte               OK
 RSSI Umgebung        aus                    aus                    OK
 Sendeleistung        22 dBm                 22 dBm                 OK
 Kanal                18 (868.125 MHz)       18 (868.125 MHz)       OK
-RSSI-Byte anhängen   aus                    aus                    OK
+RSSI-Byte anhängen   ein                    ein                    OK
 Übertragungsmodus    Transparent            Transparent            OK
 LBT                  aus                    aus                    OK
 WOR-Zyklus           2000 ms                2000 ms                OK
 --------------------------------------------------------------------------
-Ist-Bytes : 00 00 62 00 12 03
-Soll-Bytes: 00 00 62 00 12 03
+Ist-Bytes : 00 00 62 00 12 83
+Soll-Bytes: 00 00 62 00 12 83
 
 ERGEBNIS: OK, gespeicherte Konfiguration entspricht dem Soll
 

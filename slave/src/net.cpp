@@ -173,7 +173,8 @@ uint32_t idleMs() {
   return millis() - lastActivity;
 }
 
-void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const char* lora) {
+void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const char* lora,
+               int rssiSlaveDbm, int rssiMasterDbm) {
   if (ws.count() == 0) return;
 
   JsonDocument doc;
@@ -184,6 +185,9 @@ void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const 
   doc["tilt_count"] = tiltCount;
   doc["tilt_last_s"] = tiltLastS;
   doc["lora"] = lora;
+  // Feldstärke in dBm, null = unbekannt
+  if (rssiSlaveDbm) doc["rssi_slave"] = rssiSlaveDbm; else doc["rssi_slave"] = nullptr;
+  if (rssiMasterDbm) doc["rssi_master"] = rssiMasterDbm; else doc["rssi_master"] = nullptr;
   doc["mode"] = hw::mode() == Mode::Manual ? "manual" : "auto";
   int angle = hw::servoAngle();
   doc["servo"] = angle;  // letzter Winkel, -1 = noch keiner

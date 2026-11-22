@@ -16,7 +16,7 @@ constexpr uint8_t BAUD_9600   = 0b011;
 constexpr uint8_t PARITY_8N1  = 0b00;
 // REG0: Luft-Datenrate (Bit 2–0): 0b010 = 2.4k, langsamste und robusteste Stufe (Reichweite)
 constexpr uint8_t AIR_2K4     = 0b010;
-// REG1: Paketgrösse (Bit 7–6): 200 Byte, ein Paket des Protokolls hat 20 Byte
+// REG1: Paketgrösse (Bit 7–6): 200 Byte, ein Paket des Protokolls hat 26 Byte
 constexpr uint8_t SUBPKT_200  = 0b00;
 // REG1: Sendeleistung (Bit 1–0): 00 = 22 dBm, 01 = 17 dBm, 10 = 13 dBm, 11 = 10 dBm
 // Achtung: Im Band 868.0–868.6 MHz sind in der Schweiz/EU max. 25 mW ERP (14 dBm) zulässig.
@@ -26,6 +26,9 @@ constexpr uint8_t POWER_22DBM = 0b00;
 constexpr uint8_t CHANNEL     = 18;
 // REG3: WOR-Zyklus (Bit 2–0), (n + 1) × 500 ms. Ohne WOR-Betrieb ohne Bedeutung.
 constexpr uint8_t WOR_2000MS  = 0b011;
+// REG3: RSSI-Byte (Bit 7): Das Modul hängt an jedes empfangene Funkpaket ein Byte
+// mit der Feldstärke an, dBm = -(256 - RSSI). Wird von proto::Receiver ausgewertet.
+constexpr uint8_t RSSI_BYTE_ON = 0x80;
 
 // Registerbelegung laut E220-900T22D User Manual v1.2, Kapitel 7.2 (Modul dieses Projekts):
 // 00H ADDH, 01H ADDL, 02H REG0, 03H REG1, 04H REG2 (Kanal), 05H REG3.
@@ -45,7 +48,7 @@ constexpr Config SOLL = {
   (uint8_t)((BAUD_9600 << 5) | (PARITY_8N1 << 3) | AIR_2K4),
   (uint8_t)((SUBPKT_200 << 6) | POWER_22DBM),             // RSSI-Umgebung aus
   CHANNEL,
-  (uint8_t)WOR_2000MS,                                    // RSSI-Byte aus, Transparent, LBT aus
+  (uint8_t)(RSSI_BYTE_ON | WOR_2000MS),                   // RSSI-Byte ein, Transparent, LBT aus
 };
 
 constexpr uint8_t CFG_LEN = sizeof(Config);  // 6 Register: 00H..05H

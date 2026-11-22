@@ -115,6 +115,13 @@
   }
 
   // ---------- Darstellung ----------
+  // LoRa-Feldstärke in dBm mit grober Einstufung, null = unbekannt
+  function fmtRssi(v) {
+    if (typeof v !== "number") return "–";
+    const q = v >= -100 ? "gut" : v >= -115 ? "mittel" : "schwach";
+    return `${v} dBm (${q})`;
+  }
+
   const fmtSince = (s) => (s < 60 ? `vor ${s} s` : `vor ${Math.floor(s / 60)} min ${s % 60} s`);
 
   function fmtUptime(s) {
@@ -134,6 +141,10 @@
     let clientsText = "–";
     if (clients !== null) clientsText = online ? String(clients) : `– (zuletzt ${clients})`;
     const uptime = masterInfo && online ? fmtUptime(masterInfo.uptime_s + (since || 0)) : "–";
+    let rssi = "–";
+    if (masterInfo && typeof masterInfo.rssi === "number") {
+      rssi = `${fmtRssi(masterInfo.rssi)}, Slave ${masterInfo.rssi_slave}, ${fmtSince(masterInfo.rssi_age_s)}`;
+    }
 
     card.className = "card slave" + (online ? "" : " alarm");
     card.innerHTML = `
@@ -146,6 +157,7 @@
         <dt>Clients am Master</dt><dd>${clientsText}</dd>
         <dt>Letzte Verbindung</dt><dd>${sinceText}</dd>
         <dt>Laufzeit Master</dt><dd>${uptime}</dd>
+        <dt>Letzter LoRa-Empfang</dt><dd>${rssi}</dd>
       </dl>
     `;
     if (!online) {
@@ -191,6 +203,8 @@
         <dt>Neigungs-Ereignisse</dt><dd>${s.tilt_count ?? "–"}</dd>
         <dt>Letzte Meldung</dt><dd>${age}</dd>
         <dt>Laufzeit</dt><dd>${uptime}</dd>
+        <dt>Feldstärke am Master</dt><dd>${fmtRssi(s.rssi_master)}</dd>
+        <dt>Feldstärke am Slave</dt><dd>${fmtRssi(s.rssi_slave)}</dd>
       </dl>
       ${alarmText ? `<p class="alarm-text"></p>` : ""}
     `;

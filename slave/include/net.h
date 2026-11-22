@@ -33,7 +33,9 @@ bool takeServoCycleRequest();
 // true (einmalig), wenn der Benutzer im Manuell-Modus den Jigging-Zyklus gestartet hat
 bool takeJigCycleRequest();
 
-// Telemetrie an alle Clients senden
-void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const char* lora);
+// Telemetrie an alle Clients senden.
+// rssiSlaveDbm / rssiMasterDbm: LoRa-Feldstärke der letzten Quittung, 0 = unbekannt
+void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const char* lora,
+               int rssiSlaveDbm, int rssiMasterDbm);
 
 }  // namespace net

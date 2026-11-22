@@ -16,11 +16,18 @@ struct SlaveState {
   int16_t tempWater = proto::TEMP_NONE;
   uint32_t tiltCount = 0;
   uint32_t uptimeS = 0;       // Laufzeit des Slaves zum Zeitpunkt des letzten Pakets
+  uint8_t rssiMaster = proto::RSSI_NONE;  // Feldstärke des letzten Pakets am Master
+  uint8_t rssiSlave = proto::RSSI_NONE;   // Feldstärke der letzten Quittung am Slave (aus dem Paket)
   bool tiltOpen = false;      // Neigungsalarm offen
   bool offlineOpen = false;   // Offline-Alarm offen
 };
 
 SlaveState states[devices::MAX_SLAVES];
+
+// Letztes empfangenes Paket am Master (für die Masterkarte)
+uint8_t lastRssi = proto::RSSI_NONE;
+uint8_t lastRssiNumber = 0;
+uint32_t lastRssiMs = 0;
 
 // Anzeigenamen der Slaves. Standard aus devices.json, im Frontend änderbar.
 // Gespeichert im NVS (Namespace "names", Schlüssel "s<Nummer>"), damit sie
@@ -115,7 +122,7 @@ bool setNames(JsonObjectConst values) {
   return ok;
 }
 
-bool onPacket(const proto::Packet& p, uint32_t nowMs) {
+bool onPacket(const proto::Packet& p, uint8_t rssi, uint32_t nowMs) {
   int i = indexOf(p.number, p.mac);
   if (i < 0) {
     mlog::printf("Paket verworfen: Nummer %u nicht bekannt\n", p.number);
@@ -123,6 +130,11 @@ bool onPacket(const proto::Packet& p, uint32_t nowMs) {
   }
   SlaveState& s = states[i];
   updateFromPacket(s, p, nowMs);
+  s.rssiMaster = rssi;
+  s.rssiSlave = p.rssi;
+  lastRssi = rssi;
+  lastRssiNumber = p.number;
+  lastRssiMs = nowMs;
 
   if (p.type == proto::ALARM) {
     // Dasselbe Paket kommt erneut, wenn die Quittung verloren ging: nur quittieren
@@ -134,7 +146,7 @@ bool onPacket(const proto::Packet& p, uint32_t nowMs) {
     }
     return true;
   }
-  return false;
+  return true;  // Telemetrie ebenfalls quittieren: liefert dem Slave die Feldstärke
 }
 
 void tick(uint32_t nowMs) {
@@ -176,6 +188,14 @@ String stateJson(uint32_t nowMs, uint32_t clients) {
   JsonObject m = doc["master"].to<JsonObject>();
   m["clients"] = clients;
   m["uptime_s"] = nowMs / 1000;
+  // Feldstärke des zuletzt empfangenen Pakets am Master
+  if (lastRssi != proto::RSSI_NONE) {
+    m["rssi"] = proto::rssiDbm(lastRssi);
+    m["rssi_slave"] = lastRssiNumber;
+    m["rssi_age_s"] = (nowMs - lastRssiMs) / 1000;
+  } else {
+    m["rssi"] = nullptr;
+  }
   doc["offline_after_s"] = d.offlineAfterS;
   JsonArray arr = doc["slaves"].to<JsonArray>();
   for (uint8_t i = 0; i < d.count; i++) {
@@ -193,6 +213,11 @@ String stateJson(uint32_t nowMs, uint32_t clients) {
     else o["temp_water"] = (double)s.tempWater / 10.0;
     o["tilt_count"] = s.tiltCount;
     o["uptime_s"] = s.seen ? (int32_t)s.uptimeS : -1;  // Stand beim letzten Paket
+    // Feldstärke in dBm, null = unbekannt
+    if (s.rssiMaster != proto::RSSI_NONE) o["rssi_master"] = proto::rssiDbm(s.rssiMaster);
+    else o["rssi_master"] = nullptr;
+    if (s.rssiSlave != proto::RSSI_NONE) o["rssi_slave"] = proto::rssiDbm(s.rssiSlave);
+    else o["rssi_slave"] = nullptr;
     o["tilt_open"] = s.tiltOpen;
     o["offline_open"] = s.offlineOpen;
   }

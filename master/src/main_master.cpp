@@ -26,9 +26,10 @@ const char* typeName(uint8_t t) {
 }
 
 // Eine Zeile je empfangenem Paket, damit man den Empfang im Monitor sieht
-void logPacket(const proto::Packet& p, uint32_t nowMs) {
-  mlog::printf("[%8lu] RX %-5s Nr %u Seq %u MAC %02X:%02X:%02X:%02X:%02X:%02X\n",
+void logPacket(const proto::Packet& p, uint8_t rssi, uint32_t nowMs) {
+  mlog::printf("[%8lu] RX %-5s Nr %u Seq %u %d dBm (am Slave %d dBm) MAC %02X:%02X:%02X:%02X:%02X:%02X\n",
                 (unsigned long)nowMs, typeName(p.type), p.number, p.seq,
+                proto::rssiDbm(rssi), proto::rssiDbm(p.rssi),
                 p.mac[0], p.mac[1], p.mac[2], p.mac[3], p.mac[4], p.mac[5]);
 }
 
@@ -58,14 +59,16 @@ bool waitAux(uint32_t timeoutMs) {
   return true;
 }
 
-// Quittung an den Slave, der den Alarm gesendet hat
-void sendAck(const proto::Packet& alarm) {
+// Quittung an den Slave (Alarm und Telemetrie). Enthält die Feldstärke,
+// mit der der Master das Paket empfangen hat.
+void sendAck(const proto::Packet& alarm, uint8_t rssi) {
   proto::Packet a{};
   a.version = proto::VERSION;
   a.type = proto::ACK;
   memcpy(a.mac, ownMac, 6);
   a.number = alarm.number;
   a.seq = alarm.seq;
+  a.rssi = rssi;
   proto::seal(a);
   if (!waitAux(LORA_AUX_TIMEOUT)) {
     mlog::printf("ACK nicht gesendet: LoRa belegt");
@@ -73,7 +76,12 @@ void sendAck(const proto::Packet& alarm) {
   }
   Serial2.write((const uint8_t*)&a, sizeof(a));
   Serial2.flush();
-  mlog::printf("ACK an Slave %u (Seq %u)\n", alarm.number, alarm.seq);
+  // Im Logger nur Alarm-Quittungen, sonst füllen die Telemetrie-Quittungen die 20 Zeilen
+  if (alarm.type == proto::ALARM) {
+    mlog::printf("ACK an Slave %u (Seq %u)\n", alarm.number, alarm.seq);
+  } else {
+    Serial.printf("ACK an Slave %u (Seq %u)\n", alarm.number, alarm.seq);
+  }
 }
 
 // Blaue LED: alle LED_PERIOD_MS für LED_ON_MS an (Active LOW). Nicht blockierend.
@@ -153,9 +161,10 @@ void loop() {
   // LoRa-Pakete der Slaves
   proto::Packet p;
   while (loraRx.poll(Serial2, p)) {
-    logPacket(p, now);
-    if (fleet::onPacket(p, now) && p.type == proto::ALARM) {
-      sendAck(p);
+    uint8_t rssi = loraRx.lastRssi();
+    logPacket(p, rssi, now);
+    if (p.type != proto::ACK && fleet::onPacket(p, rssi, now)) {
+      sendAck(p, rssi);
     }
   }
 
