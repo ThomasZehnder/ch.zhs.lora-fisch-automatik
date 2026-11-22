@@ -5,6 +5,7 @@
 #include <driver/rtc_io.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#include <freertos/semphr.h>
 #include "config.h"
 #include "credentials.h"
 #include "hw.h"
@@ -64,7 +65,6 @@ volatile bool alarmRunning = false;  // Alarm-Task läuft
 uint32_t lastCyclePulseMs = 0;  // letzter Lastpuls im WLAN-Betrieb
 uint32_t lastLoraTeleMs = 0;
 bool haveTiltThisSession = false;
-bool tiltPrev = false;
 bool webActive = false;  // WLAN und Webfrontend laufen
 
 // Eindeutiger Hostname je Slave: mit Nummer aus devices.json, sonst mit MAC-Suffix
@@ -180,6 +180,31 @@ void sendTelemetry() {
   lastLoraTeleMs = millis();
 }
 
+// ---------- Neigung per Interrupt ----------
+// Die Neigung wird per Flanke erkannt, auch während die Firmware blockiert
+// (Jigging im Timer-Aufwachen, Servo-Zyklus, Warten auf eine Quittung).
+// Die ISR zählt nur; ausgewertet wird im Programm.
+volatile uint32_t tiltEdges = 0;        // erkannte Neigungen (entprellt)
+volatile uint32_t tiltLastEdgeMs = 0;   // Zeit der letzten gezählten Flanke
+uint32_t tiltDebounceMs = TILT_DEBOUNCE_MS;
+
+void IRAM_ATTR onTiltIsr() {
+  const uint32_t now = millis();
+  if (now - tiltLastEdgeMs >= tiltDebounceMs) {
+    tiltEdges++;
+    tiltLastEdgeMs = now;
+  }
+}
+
+void attachTilt() {
+  tiltDebounceMs = (uint32_t)params::get().tiltDebounceMs;
+  tiltLastEdgeMs = millis();
+  attachInterrupt(digitalPinToInterrupt(PIN_TILT), onTiltIsr, FALLING);
+}
+
+// LoRa wird im Timer-Aufwachen von zwei Tasks genutzt (Telemetrie und Alarm)
+SemaphoreHandle_t loraMutex = nullptr;
+
 // Neigungsalarm senden, bis der Master quittiert oder die Versuche aufgebraucht sind
 void sendAlarm() {
   hw::loraNormal();
@@ -213,6 +238,54 @@ void alarmTask(void*) {
 void startAlarmTask() {
   alarmRunning = true;
   xTaskCreatePinnedToCore(alarmTask, "alarm", 4096, nullptr, 1, nullptr, 0);
+}
+
+// Timer-Aufwachen: Neigung während Jigging und Telemetrie überwachen und sofort
+// alarmieren. Läuft als eigene Task neben dem blockierenden Jigging.
+volatile bool tiltWatchRun = false;
+volatile bool tiltWatchDone = true;
+volatile bool alarmSentThisWake = false;
+
+void tiltWatchTask(void*) {
+  uint32_t seen = 0;  // tiltEdges beim Start der Task ist 0
+  while (true) {
+    const uint32_t e = tiltEdges;
+    if (e != seen) {
+      rtcTiltCount += e - seen;
+      seen = e;
+      Serial.println("Neigungs-Ereignis (während Timer-Aufwachen)");
+      xSemaphoreTake(loraMutex, portMAX_DELAY);
+      sendAlarm();
+      xSemaphoreGive(loraMutex);
+      alarmSentThisWake = true;
+      continue;  // Neigungen während des Alarms gleich nachsenden
+    }
+    if (!tiltWatchRun) break;
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+  tiltWatchDone = true;
+  vTaskDelete(nullptr);
+}
+
+void startTiltWatch() {
+  if (!loraMutex) loraMutex = xSemaphoreCreateMutex();
+  tiltEdges = 0;
+  attachTilt();
+  tiltWatchRun = true;
+  tiltWatchDone = false;
+  xTaskCreatePinnedToCore(tiltWatchTask, "tiltwatch", 4096, nullptr, 1, nullptr, 0);
+}
+
+// Überwachung beenden; ein laufender Alarm wird abgeschlossen. Lastpuls-Takt weiter bedienen.
+void stopTiltWatch() {
+  tiltWatchRun = false;
+  while (!tiltWatchDone) {
+    if (esp_timer_get_time() - lastPulseUs >= (int64_t)powertest::loadPulseIntervalMs() * 1000LL) {
+      pulseLoad();
+    }
+    delay(5);
+  }
+  detachInterrupt(digitalPinToInterrupt(PIN_TILT));
 }
 
 // ---------- LoRa im Wartungsmodus: nicht blockierend ----------
@@ -385,8 +458,17 @@ void setup() {
     // Schritt 0: zusätzlich Jigging-Phasen 1–3 und LoRa-Telemetrie.
     if (rtcCycleStep == 0) {
       Serial.println("Timer: Jigging-Zyklus");
+      // Neigung auch während Jigging und Telemetrie sofort alarmieren
+      startTiltWatch();
       hw::servoJiggingAwake();
-      sendTelemetry();
+      if (alarmSentThisWake) {
+        Serial.println("Telemetrie entfällt: der Alarm enthielt die aktuellen Messwerte");
+      } else {
+        xSemaphoreTake(loraMutex, portMAX_DELAY);
+        sendTelemetry();
+        xSemaphoreGive(loraMutex);
+      }
+      stopTiltWatch();
     } else {
       Serial.printf("Timer: nur Lastpuls (%u/%u)\n", rtcCycleStep, cycleLength());
     }
@@ -429,7 +511,8 @@ void setup() {
   lastCyclePulseMs = millis();  // erster Puls im WLAN-Betrieb nach einem Intervall
   hw::readTelemetry(tel);
   lastSensorMs = lastTelemetryMs = lastLoraTeleMs = millis();
-  tiltPrev = hw::tiltLow();
+  tiltEdges = 0;
+  attachTilt();  // Neigung per Interrupt, auch während Jigging oder Servo-Zyklus
 }
 
 void loop() {
@@ -449,16 +532,18 @@ void loop() {
   }
 
   // Neigungs-Ereignis in der Wartung: zählen und Alarm per LoRa senden.
+  // Erkennung per Interrupt, also auch während Jigging oder blockierendem Servo-Zyklus.
   // Kein Servo-Zyklus (der läuft nur beim Timer).
-  bool low = hw::tiltLow();
-  if (low && !tiltPrev && millis() - lastTiltMs > (uint32_t)params::get().tiltDebounceMs) {
-    rtcTiltCount++;
+  static uint32_t tiltSeen = 0;
+  const uint32_t edges = tiltEdges;
+  if (edges != tiltSeen) {
+    rtcTiltCount += edges - tiltSeen;
+    tiltSeen = edges;
     lastTiltMs = millis();
     haveTiltThisSession = true;
-    Serial.println("Neigungs-Ereignis (Wartung)");
-    alarmPending = true;
+    Serial.printf("Neigungs-Ereignis (Wartung%s)\n", hw::jigActive() ? ", während Jigging" : "");
+    alarmPending = true;  // ein laufender Alarm wird danach erneut gesendet
   }
-  tiltPrev = low;
 
   // LoRa nicht blockierend: Alarm hat Vorrang vor der Telemetrie.
   // Wartung hält den Slave wach, damit der Master ihn als online sieht.
