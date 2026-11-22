@@ -9,6 +9,14 @@
   let sendTimer = null;
   let mode = "auto";
   let wlanOffRequested = false;
+  let jigRunning = false;   // Jigging-Zyklus läuft (aus der Telemetrie)
+  let jigHoldUntil = 0;     // bis dann Telemetrie für "jig" ignorieren (nach Klick)
+
+  // Start nur im Manuell-Modus und wenn kein Zyklus läuft; Stopp nur bei laufendem Zyklus
+  function updateJigButtons() {
+    $("jigCycle").disabled = mode !== "manual" || jigRunning;
+    $("jigStop").disabled = !jigRunning;
+  }
 
   function setConn(online) {
     const el = $("conn");
@@ -76,7 +84,7 @@
     $("modeManual").classList.toggle("active", manual);
     $("servo").disabled = !manual;
     $("servoCycle").disabled = !manual;
-    $("jigCycle").disabled = !manual;
+    updateJigButtons();
     $("modeHint").textContent = manual
       ? "Manuell: Slider steuert das Servo."
       : "Automatik: Servo ist gesperrt.";
@@ -115,6 +123,11 @@
     $("rssiMaster").textContent = fmtRssi(d.rssi_master);
 
     if (d.mode && d.mode !== mode) setMode(d.mode);
+    // Kurz nach einem Klick gilt der lokale Zustand (Telemetrie kann noch vom Stand davor sein)
+    if (typeof d.jig === "boolean" && d.jig !== jigRunning && Date.now() > jigHoldUntil) {
+      jigRunning = d.jig;
+      updateJigButtons();
+    }
 
     if (typeof d.timeout_s === "number") {
       const s = Math.max(0, d.timeout_s);
@@ -207,12 +220,19 @@
     setTimeout(() => { btn.disabled = mode !== "manual"; }, 2500);
   });
 
+  // Tasten folgen dem Zustand "jig" der Telemetrie (jede Sekunde)
   $("jigCycle").addEventListener("click", () => {
-    const btn = $("jigCycle");
-    btn.disabled = true;
     send({ type: "jig_cycle" });
-    // Zyklus dauert ca. 8 s; danach wieder freigeben, solange Manuell aktiv
-    setTimeout(() => { btn.disabled = mode !== "manual"; }, 8500);
+    jigHoldUntil = Date.now() + 1500;
+    jigRunning = true;
+    updateJigButtons();
+  });
+
+  $("jigStop").addEventListener("click", () => {
+    send({ type: "jig_stop" });
+    jigHoldUntil = Date.now() + 1500;
+    jigRunning = false;
+    updateJigButtons();
   });
 
   $("modeAuto").addEventListener("click", () => {

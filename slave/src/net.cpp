@@ -18,6 +18,7 @@ bool shutdownReq = false;
 bool servoCycleReq = false;
 bool jigCycleReq = false;
 bool jigTestReq = false;
+bool jigStopReq = false;
 char hostName[40] = "fischautomatik";  // wird in connect() gesetzt
 
 void onCommand(uint8_t* data, size_t len) {
@@ -42,6 +43,12 @@ void onCommand(uint8_t* data, size_t len) {
     // Test von der Seite Jigging-Parameter: unabhängig vom Modus
     Serial.println("Jigging-Test von der Seite Jigging-Parameter angefordert");
     jigTestReq = true;
+  } else if (strcmp(type, "jig_stop") == 0) {
+    // Stop gilt in jedem Modus; noch nicht gestartete Anforderungen verwerfen
+    Serial.println("Jigging-Stop vom UI angefordert");
+    jigCycleReq = false;
+    jigTestReq = false;
+    jigStopReq = true;
   } else if (strcmp(type, "mode") == 0) {
     const char* value = doc["value"] | "auto";
     hw::setMode(strcmp(value, "manual") == 0 ? Mode::Manual : Mode::Auto);
@@ -181,6 +188,12 @@ bool takeJigTestRequest() {
   return r;
 }
 
+bool takeJigStopRequest() {
+  bool r = jigStopReq;
+  jigStopReq = false;
+  return r;
+}
+
 uint32_t clients() {
   return ws.count();
 }
@@ -209,6 +222,7 @@ void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const 
   int angle = hw::servoAngle();
   doc["servo"] = angle;  // letzter Winkel, -1 = noch keiner
   doc["servo_on"] = hw::servoPoweredNow();
+  doc["jig"] = hw::jigActive();  // Jigging-Zyklus läuft
 
   // Restzeit bis zur automatischen Abschaltung (Inaktivität)
   uint32_t idle = idleMs();

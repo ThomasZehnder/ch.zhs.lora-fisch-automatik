@@ -36,6 +36,9 @@ bool takeJigCycleRequest();
 // true (einmalig), wenn auf der Seite Jigging-Parameter der Test ausgelöst wurde (jeder Modus)
 bool takeJigTestRequest();
 
+// true (einmalig), wenn der Benutzer den laufenden Jigging-Zyklus stoppen will (jeder Modus)
+bool takeJigStopRequest();
+
 // Slave-Nummer aus devices.json (0 = MAC nicht eingetragen), wird im Frontend angezeigt
 void setNumber(uint8_t number);
 

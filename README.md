@@ -102,12 +102,14 @@ pio run -e lolin32_master_ota -t uploadfs
 - **Manuell:** Der Slider bewegt das Servo im Bereich 0 bis 180 Grad. Der automatische 30-Sekunden-Ablauf läuft in diesem Modus nicht, weil das Gerät dann wach bleibt.
 - Eine Neigung sendet auch im Manuell-Modus die Messwerte per LoRa. Der Servo bewegt sich dabei nicht.
 - Im Manuell-Modus lässt sich mit **Servo-Zyklus starten** eine Bewegung auslösen: einmal von 0 über 90 Grad zurück auf 0 Grad.
-- Im Manuell-Modus lässt sich mit **Jigging-Zyklus starten** ein Köder-Spiel abspielen. Es dauert etwa 8 Sekunden und besteht aus drei Bewegungen:
-  1. **Sprung:** Der Servo fährt schnell nach oben.
-  2. **Absinken:** Der Servo fährt zurück in die Ausgangslage.
+- Im Manuell-Modus lässt sich mit **Jigging-Zyklus starten** ein Köder-Spiel abspielen. Es dauert etwa 9 Sekunden und besteht aus drei Bewegungen:
+  1. **Sprung:** Der Servo fährt in einer schnellen Rampe nach oben und hält dort.
+  2. **Absinken:** Der Servo fährt in einer langsamen Rampe zurück in die Ausgangslage.
   3. **Zittern:** Der Servo bewegt sich wenige Sekunden lang leicht hin und her.
   4. **Ruhe:** Danach wird das Servo sofort ohne Signal gelassen. Ein neuer Befehl ist direkt danach möglich.
-- Ein laufender Jigging-Zyklus lässt sich nicht mit dem Slider unterbrechen. Ein Wechsel zu Auto oder das Schliessen der Seite bricht ihn ab.
+- **Jigging stoppen** bricht einen laufenden Zyklus in jedem Modus ab. Der Servo fährt auf 0 Grad und bekommt nach 1 Sekunde kein Signal mehr.
+- Ein laufender Jigging-Zyklus lässt sich nicht mit dem Slider unterbrechen. Ein Wechsel zu Auto oder das Schliessen der Seite bricht ihn ebenfalls ab.
+- Auf der Seite **Jigging-Parameter** startet **Jigging-Zyklus testen** einen Zyklus mit den gespeicherten Werten, auch im Auto-Modus. **Stopp** daneben bricht ihn ab.
 - Wird die Seite geschlossen oder die Verbindung unterbrochen, wechselt das Gerät nach 3 Sekunden zurück in den Auto-Modus. Das Servo bekommt dabei kein Signal mehr.
 - Die aktuelle Position des Servos wird auf der Seite angezeigt.
 

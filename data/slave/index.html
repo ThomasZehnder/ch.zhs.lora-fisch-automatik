@@ -67,8 +67,11 @@
       <p class="hint" id="servoHint">Ohne Signal. Nur im Manuell-Modus bedienbar.</p>
       <button id="servoCycle" class="btn-secondary" type="button" disabled>Servo-Zyklus starten</button>
       <p class="hint">Bewegt das Servo einmal von 0 über 90 zurück auf 0 Grad.</p>
-      <button id="jigCycle" class="btn-secondary" type="button" disabled>Jigging-Zyklus starten</button>
-      <p class="hint">Ablauf: Sprung nach oben, Absinken, Zittern, dann Servo ohne Signal. Dauer ca. 8 s.</p>
+      <div class="actions">
+        <button id="jigCycle" class="btn-secondary" type="button" disabled>Jigging-Zyklus starten</button>
+        <button id="jigStop" class="danger-btn" type="button" disabled>Jigging stoppen</button>
+      </div>
+      <p class="hint">Ablauf: Sprung nach oben, Absinken, Zittern, dann Servo ohne Signal. Dauer ca. 9 s. Stopp fährt das Servo auf 0°.</p>
     </section>
   </main>
 

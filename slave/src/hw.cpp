@@ -352,6 +352,14 @@ void jigStart(bool anyMode) {
   jigSetPhase(JigPhase::Settle);
 }
 
+void jigStop() {
+  if (!::jigActive()) return;
+  Serial.println("Jigging: gestoppt, Servo auf 0°");
+  jigPhase = JigPhase::Idle;
+  servoWriteAngle(SERVO_MIN);
+  servoScheduleOff(SERVO_STOP_OFF_MS);  // Zeit zum Erreichen von 0°, dann ohne Signal
+}
+
 void servoJiggingAwake() {
   const Params& P = params::get();
   Serial.println("Jigging (Timer): Start");

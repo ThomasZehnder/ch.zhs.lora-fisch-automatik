@@ -26,7 +26,9 @@
   let dirty = false;      // ungespeicherte Änderungen vorhanden
   let lastMsg = 0;
   let deviceValues = null; // zuletzt vom Gerät gemeldete (gespeicherte) Werte
-  let testUntil = 0;       // Testzyklus läuft bis zu diesem Zeitpunkt (Browser-Uhr)
+  let jigRunning = false;  // Jigging-Zyklus läuft (aus der Telemetrie, jede Sekunde)
+  let jigHoldUntil = 0;    // bis dann Telemetrie für "jig" ignorieren (nach Klick)
+  const TEST_HINT = "Startet einen Zyklus mit den gespeicherten Werten, unabhängig vom Modus.";
 
   function buildForm() {
     for (const g of GROUPS) {
@@ -74,14 +76,17 @@
     updateTestBtn();
   }
 
-  // Test-Taste: nur mit Verbindung und solange kein Testzyklus läuft
+  // Test-Taste nur ohne laufenden Zyklus, Stopp nur mit laufendem Zyklus
   function updateTestBtn() {
-    const running = Date.now() < testUntil;
-    $("jigTest").disabled = !online || running;
-    if (!running && testUntil) {
-      testUntil = 0;
-      $("jigTestHint").textContent = "Startet einen Zyklus mit den gespeicherten Werten, unabhängig vom Modus.";
-    }
+    $("jigTest").disabled = !online || jigRunning;
+    $("jigStop").disabled = !online || !jigRunning;
+  }
+
+  function setJigRunning(v) {
+    if (v === jigRunning) return;
+    jigRunning = v;
+    if (!v) $("jigTestHint").textContent = TEST_HINT;
+    updateTestBtn();
   }
 
   // Dauer eines Zyklus aus den gespeicherten Werten: Vorlauf 200 ms + Phasen 1 bis 3
@@ -159,6 +164,8 @@
       lastMsg = Date.now();
       if (!online) setOnline(true);
       if (d.type === "params") onParams(d);
+      // Kurz nach einem Klick gilt der lokale Zustand (Telemetrie kann noch vom Stand davor sein)
+      else if (d.type === "telemetry" && typeof d.jig === "boolean" && Date.now() > jigHoldUntil) setJigRunning(d.jig);
     };
 
     sock.onclose = () => {
@@ -197,18 +204,39 @@
   $("jigTest").addEventListener("click", () => {
     const ms = cycleMs();
     send({ type: "jig_test" });
-    testUntil = Date.now() + ms + 500;
+    jigHoldUntil = Date.now() + 1500;
+    setJigRunning(true);
     $("jigTestHint").textContent = dirty
       ? `Zyklus läuft (ca. ${(ms / 1000).toFixed(1)} s) – mit den gespeicherten Werten, ungespeicherte Änderungen gelten noch nicht.`
       : `Zyklus läuft (ca. ${(ms / 1000).toFixed(1)} s).`;
-    updateTestBtn();
   });
-  setInterval(updateTestBtn, 500);
+
+  $("jigStop").addEventListener("click", () => {
+    send({ type: "jig_stop" });
+    jigHoldUntil = Date.now() + 1500;
+    setJigRunning(false);
+  });
+
+  // Werkseinstellung: Bestätigung im HTML-Dialog
+  const resetDialog = $("resetDialog");
 
   $("reset").addEventListener("click", () => {
-    if (!confirm("Alle Parameter auf die Werkseinstellung zurücksetzen?")) return;
+    resetDialog.showModal();
+  });
+
+  $("resetCancel").addEventListener("click", () => {
+    resetDialog.close();
+  });
+
+  $("resetConfirm").addEventListener("click", () => {
+    resetDialog.close();
     send({ type: "params_reset" });
     setStatus("Setze zurück …");
+  });
+
+  // Klick auf den abgedunkelten Hintergrund schliesst den Dialog
+  resetDialog.addEventListener("click", (e) => {
+    if (e.target === resetDialog) resetDialog.close();
   });
 
   buildForm();

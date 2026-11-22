@@ -20,6 +20,7 @@
     <section class="panel">
       <div class="actions">
         <button id="jigTest" class="btn-primary" type="button" disabled>Jigging-Zyklus testen</button>
+        <button id="jigStop" class="danger-btn" type="button" disabled>Stopp</button>
         <div class="actions actions-right">
           <button id="save" class="btn-primary" type="button" disabled>Speichern</button>
           <button id="reset" class="danger-btn" type="button" disabled>Auf Werkseinstellung zurücksetzen</button>
@@ -40,6 +41,15 @@
       <div class="param-grid" id="grpTech"></div>
     </section>
   </main>
+
+  <dialog id="resetDialog" class="dialog">
+    <h2>Auf Werkseinstellung zurücksetzen?</h2>
+    <p>Alle Parameter erhalten wieder die Standardwerte. Die Werte werden sofort auf dem Gerät gespeichert.</p>
+    <div class="dialog-actions">
+      <button id="resetCancel" type="button" class="btn-secondary">Abbrechen</button>
+      <button id="resetConfirm" type="button" class="danger-btn">Zurücksetzen</button>
+    </div>
+  </dialog>
 
   <script src="params.js"></script>
 </body>

@@ -584,6 +584,11 @@ void loop() {
     hw::jigStart();
   }
 
+  // Jigging-Stop (jeder Modus)
+  if (net::takeJigStopRequest()) {
+    hw::jigStop();
+  }
+
   // Jigging-Test von der Seite Jigging-Parameter (jeder Modus, nicht blockierend)
   if (net::takeJigTestRequest()) {
     Serial.println("Jigging-Zyklus (Test)");

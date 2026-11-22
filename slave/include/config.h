@@ -24,7 +24,8 @@ constexpr int      SERVO_PULSE_MIN_US = 550;
 constexpr int      SERVO_PULSE_MAX_US = 2450;
 constexpr uint32_t SERVO_SETTLE_MS    = 200;   // Vorlauf nach dem Start des PWM-Signals
 constexpr uint32_t SERVO_OFF_DELAY_MS = 3000;  // PWM-Signal aus nach Verbindungsabbruch / Moduswechsel
-constexpr uint32_t SERVO_STEP_MS      = 500;   // Auto-Sequenz 0 -> 90 -> 0
+constexpr uint32_t SERVO_STOP_OFF_MS  = 1000;  // PWM-Signal aus nach Jigging-Stop (Servo fährt auf 0°)
+constexpr uint32_t SERVO_STEP_MS     = 500;   // Auto-Sequenz 0 -> 90 -> 0
 constexpr uint8_t  SERVO_LEDC_CH      = 0;     // LEDC-Kanal für PWM (Arduino-ESP32 2.x API)
 
 // Jigging-Zyklus (documentation/4-Phasen-Jigging-Zyklus.md)
