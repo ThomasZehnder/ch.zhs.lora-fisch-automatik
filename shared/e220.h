@@ -153,22 +153,28 @@ inline bool readConfig(HardwareSerial& ser, Config& out) {
 // Modul muss im Konfigurationsmodus sein.
 // Die Antwort des Moduls wird nicht ausgewertet: Der Erfolg wird danach über
 // readConfig geprüft (siehe ensureConfig). Nur senden und den Puffer leeren.
-inline bool writeConfig(HardwareSerial& ser, const Config& cfg) {
-  uint8_t cmd[3 + CFG_LEN] = {0xC0, 0x00, CFG_LEN};
-  memcpy(cmd + 3, &cfg, CFG_LEN);
+// withKey = true: zusätzlich 06H/07H (Schlüssel) mit 00 00 schreiben, also 8 Register
+// (C0 00 08 ...). Ersatzform, falls das Modul den Befehl mit 6 Registern ablehnt.
+inline bool writeConfig(HardwareSerial& ser, const Config& cfg, bool withKey = false) {
+  const uint8_t len = withKey ? CFG_LEN + 2 : CFG_LEN;
+  uint8_t cmd[3 + CFG_LEN + 2] = {0xC0, 0x00, len};
+  memcpy(cmd + 3, &cfg, CFG_LEN);  // Schlüsselbytes bleiben 00 00
   while (ser.available()) ser.read();
-  ser.write(cmd, sizeof(cmd));
+  ser.write(cmd, 3 + len);
   ser.flush();
   delay(100);  // Modul braucht Zeit zum Speichern und Antworten
   // Diagnose: alles, was nach dem Schreibbefehl zurückkommt, als Hex ausgeben
-  Serial.print("E220: Antwort auf Schreibbefehl (Hex):");
+  Serial.printf("E220: Antwort auf Schreibbefehl C0 00 %02X (Hex):", len);
+  uint8_t first = 0;
   size_t n = 0;
   while (ser.available()) {
-    Serial.printf(" %02X", ser.read());
+    uint8_t b = ser.read();
+    if (n == 0) first = b;
+    Serial.printf(" %02X", b);
     n++;
   }
   Serial.printf("%s (%u Byte)\n", n ? "" : " keine", (unsigned)n);
-  return true;
+  return n > 0 && first == 0xC1;  // FF FF FF = Format abgelehnt
 }
 
 enum class Result { Ok, Written, Error };
@@ -192,11 +198,19 @@ inline Result ensureConfig(HardwareSerial& ser, const Pins& p) {
 
   Serial.printf("E220: Abweichung, ist %02X %02X %02X %02X %02X %02X, schreibe Soll\n",
                 ist.addh, ist.addl, ist.reg0, ist.reg1, ist.reg2, ist.reg3);
-  if (!writeConfig(ser, SOLL)) {
-    Serial.println("E220: Schreiben fehlgeschlagen");
+  // Nach der Leseantwort ist das Modul noch kurz beschäftigt. Ein sofort folgender
+  // Schreibbefehl wurde mit FF FF FF (falsches Format) abgelehnt. Deshalb erst warten.
+  // Wird die Form mit 6 Registern trotzdem abgelehnt, die Form mit 8 Registern versuchen.
+  bool written = false;
+  for (uint8_t attempt = 0; attempt < 2 && !written; attempt++) {
+    waitIdleBeforeSwitch(p);
+    written = writeConfig(ser, SOLL, attempt == 1);
+  }
+  if (!written) {
+    Serial.println("E220: Schreiben abgelehnt");
     return Result::Error;
   }
-  waitAux(p);
+  waitIdleBeforeSwitch(p);
 
   Config check;
   if (!readConfig(ser, check) || !equal(check, SOLL)) {

@@ -83,6 +83,7 @@ class Receiver {
     uint32_t bytesIn = 0;       // alle empfangenen Bytes
     uint32_t bytesDropped = 0;  // verworfene Bytes (kein gültiger Paketstart)
     uint32_t packetsOk = 0;     // gültige Pakete
+    uint32_t rssiMissing = 0;   // Pakete ohne RSSI-Byte (RSSI im Modul aus)
   };
 
   bool poll(Stream& s, Packet& out) {
@@ -92,7 +93,27 @@ class Receiver {
     }
     while (len_ >= sizeof(Packet)) {
       if (valid(buf_)) {
-        if (len_ < sizeof(Packet) + 1) return false;  // RSSI-Byte noch nicht da
+        if (len_ < sizeof(Packet) + 1) {
+          // RSSI-Byte noch nicht da. Das Modul sendet es direkt nach dem Paket (1 ms
+          // bei 9600 Baud). Kommt es nicht innert RSSI_WAIT_MS, ist das RSSI-Byte im
+          // Modul aus (Konfiguration nicht übernommen): Paket ohne Feldstärke liefern.
+          // Sonst würde das erste Byte des nächsten Pakets als RSSI gelesen.
+          const uint32_t now = millis();
+          if (!rssiWaiting_) {
+            rssiWaiting_ = true;
+            rssiWaitSince_ = now;
+            return false;
+          }
+          if (now - rssiWaitSince_ < RSSI_WAIT_MS) return false;
+          rssiWaiting_ = false;
+          memcpy(&out, buf_, sizeof(Packet));
+          lastRssi_ = RSSI_NONE;
+          consume(sizeof(Packet));
+          stats_.packetsOk++;
+          stats_.rssiMissing++;
+          return true;
+        }
+        rssiWaiting_ = false;
         memcpy(&out, buf_, sizeof(Packet));
         lastRssi_ = buf_[sizeof(Packet)];
         consume(sizeof(Packet) + 1);
@@ -124,6 +145,9 @@ class Receiver {
 
  private:
   static constexpr size_t DROP_KEEP = 16;
+  static constexpr uint32_t RSSI_WAIT_MS = 30;
+  bool rssiWaiting_ = false;
+  uint32_t rssiWaitSince_ = 0;
   void consume(size_t n) {
     memmove(buf_, buf_ + n, len_ - n);
     len_ -= n;

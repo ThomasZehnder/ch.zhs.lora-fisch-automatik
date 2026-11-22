@@ -36,9 +36,10 @@ void logPacket(const proto::Packet& p, uint8_t rssi, uint32_t nowMs) {
 // Zusammenfassung alle 10 s: Bytes, verworfene Bytes und die letzten verworfenen Werte
 void printDiag(uint32_t nowMs) {
   const proto::Receiver::Stats& s = loraRx.stats();
-  Serial.printf("[%8lu] LoRa-Diag: Bytes %lu, verworfen %lu, Pakete %lu, AUX %s, M0 %d, M1 %d\n",
+  Serial.printf("[%8lu] LoRa-Diag: Bytes %lu, verworfen %lu, Pakete %lu (ohne RSSI %lu), AUX %s, M0 %d, M1 %d\n",
                 (unsigned long)nowMs, (unsigned long)s.bytesIn, (unsigned long)s.bytesDropped,
-                (unsigned long)s.packetsOk, digitalRead(PIN_LORA_AUX) == HIGH ? "frei" : "belegt",
+                (unsigned long)s.packetsOk, (unsigned long)s.rssiMissing,
+                digitalRead(PIN_LORA_AUX) == HIGH ? "frei" : "belegt",
                 digitalRead(PIN_LORA_M0), digitalRead(PIN_LORA_M1));
   if (s.bytesDropped > 0) {
     Serial.print("  zuletzt verworfen (neueste zuerst):");
