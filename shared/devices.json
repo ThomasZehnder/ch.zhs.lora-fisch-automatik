@@ -1,9 +1,9 @@
 {
   "slaves": [
-    { "number": 1, "mac": "08:F9:E0:F6:EF:58", "name": "Slave 1",
+    { "number": 1, "mac": "08:F9:E0:F6:EF:58", "name": "Teich Slave 1",
       "ds_air": "2874A3E3000000E6", "ds_water": "28D147E300000094" },
-    { "number": 2, "mac": "AA:BB:CC:DD:EE:02", "name": "Slave 2" },
-    { "number": 3, "mac": "AA:BB:CC:DD:EE:03", "name": "Slave 3" }
+    { "number": 2, "mac": "AA:BB:CC:DD:EE:02", "name": "Teich Slave 2" },
+    { "number": 3, "mac": "AA:BB:CC:DD:EE:03", "name": "Teich Slave 3" }
   ],
   "thresholds": {
     "telemetryIntervalS": 30,

@@ -1,6 +1,7 @@
 #include "web.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
+#include <ArduinoOTA.h>
 #include <LittleFS.h>
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
@@ -9,18 +10,28 @@
 #include "fleet.h"
 #include "mlog.h"
 
+// OTA-Passwort in credentials.h setzen: #define OTA_PASSWORD "..."
+// Fehlt es, ist OTA ohne Passwort offen (Warnung im Log).
+#ifndef OTA_PASSWORD
+#define OTA_PASSWORD ""
+#endif
+
 namespace {
 
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 uint32_t lastStateMs = 0;
 
-void onCommand(uint8_t* data, size_t len) {
+void onCommand(AsyncWebSocketClient* client, uint8_t* data, size_t len) {
   JsonDocument doc;
   if (deserializeJson(doc, data, len)) return;
   const char* type = doc["type"] | "";
   if (strcmp(type, "ack") == 0) {
     fleet::ackAll();
+    ws.textAll(fleet::stateJson(millis()));
+  } else if (strcmp(type, "set_names") == 0) {
+    bool ok = fleet::setNames(doc["names"].as<JsonObjectConst>());
+    client->text(ok ? "{\"type\":\"names_saved\",\"ok\":true}" : "{\"type\":\"names_saved\",\"ok\":false}");
     ws.textAll(fleet::stateJson(millis()));
   }
 }
@@ -38,7 +49,7 @@ void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventT
     case WS_EVT_DATA: {
       AwsFrameInfo* info = (AwsFrameInfo*)arg;
       if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT) {
-        onCommand(data, len);
+        onCommand(client, data, len);
       }
       break;
     }
@@ -72,6 +83,27 @@ void startAccessPoint() {
                 WiFi.softAPIP().toString().c_str());
 }
 
+// OTA für Firmware (pio -t upload) und LittleFS (pio -t uploadfs) über espota.
+// mDNS läuft bereits (MDNS.begin), daher hier nur den OTA-Dienst anmelden.
+void startOta() {
+  const bool auth = OTA_PASSWORD[0] != '\0';
+  ArduinoOTA.setHostname(MDNS_NAME);
+  ArduinoOTA.setMdnsEnabled(false);
+  if (auth) ArduinoOTA.setPassword(OTA_PASSWORD);
+
+  ArduinoOTA.onStart([]() {
+    const bool fs = ArduinoOTA.getCommand() == U_SPIFFS;
+    if (fs) LittleFS.end();  // Dateisystem wird überschrieben
+    mlog::printf("OTA Start: %s\n", fs ? "Dateisystem" : "Firmware");
+  });
+  ArduinoOTA.onEnd([]() { mlog::printf("OTA fertig, Neustart\n"); });
+  ArduinoOTA.onError([](ota_error_t e) { mlog::printf("FEHLER OTA (Code %u)\n", (unsigned)e); });
+
+  ArduinoOTA.begin();
+  MDNS.enableArduino(3232, auth);
+  mlog::printf("OTA bereit (Port 3232)%s\n", auth ? "" : ", WARNUNG: ohne Passwort");
+}
+
 }  // namespace
 
 namespace web {
@@ -91,6 +123,7 @@ void begin() {
   if (MDNS.begin(MDNS_NAME)) {
     MDNS.addService("http", "tcp", 80);
   }
+  startOta();
 
   // Logger-Seite: letzte Logzeilen als JSON (vor serveStatic registrieren)
   server.on("/log", HTTP_GET, [](AsyncWebServerRequest* req) {
@@ -103,6 +136,7 @@ void begin() {
 }
 
 void loop(uint32_t nowMs) {
+  ArduinoOTA.handle();
   ws.cleanupClients();
   if (nowMs - lastStateMs >= STATE_INTERVAL_MS) {
     lastStateMs = nowMs;

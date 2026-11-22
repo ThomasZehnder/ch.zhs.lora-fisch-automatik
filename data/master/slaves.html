@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ma Fischautomatik Slaves</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .name-grid { display: grid; gap: 12px; }
+    .name-row { display: grid; gap: 4px; }
+    .name-row label { font-weight: 600; }
+    .name-row input {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--fg);
+      font-size: 1rem;
+    }
+    .save-btn {
+      margin-top: 16px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .save-btn:disabled { opacity: 0.5; cursor: default; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Slaves</h1>
+    <div class="header-right">
+      <a class="nav-link" href="index.html">Übersicht</a>
+      <a class="nav-link" href="log.html">Logger</a>
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Anzeigenamen</h2>
+      <p class="hint">Max. 23 Zeichen. Leer lassen = Name aus devices.json. Die Namen werden auf dem Master gespeichert.</p>
+      <form id="form">
+        <div id="names" class="name-grid"></div>
+        <button id="saveBtn" class="save-btn" type="submit" disabled>Speichern</button>
+        <p class="hint" id="saveHint"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="slaves.js"></script>
+</body>
+</html>

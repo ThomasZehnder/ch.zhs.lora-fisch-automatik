@@ -1,5 +1,6 @@
 #include "fleet.h"
 #include <ArduinoJson.h>
+#include <Preferences.h>
 #include "mlog.h"
 #include "../../shared/devices.h"
 
@@ -19,6 +20,56 @@ struct SlaveState {
 };
 
 SlaveState states[devices::MAX_SLAVES];
+
+// Anzeigenamen der Slaves. Standard aus devices.json, im Frontend änderbar.
+// Gespeichert im NVS (Namespace "names", Schlüssel "s<Nummer>"), damit sie
+// ein uploadfs (LittleFS wird neu geschrieben) überstehen.
+constexpr char NVS_NS[] = "names";
+constexpr size_t NAME_LEN = sizeof(devices::Entry::name);  // 24 inkl. Nullbyte
+char names[devices::MAX_SLAVES][NAME_LEN];
+
+// Name übernehmen: Leerzeichen am Rand weg, leer = Standard aus devices.json
+void applyName(uint8_t i, const char* value) {
+  const devices::Data& d = devices::get();
+  String v = value ? String(value) : String();
+  v.trim();
+  if (v.length() == 0) v = d.slaves[i].name;
+  strlcpy(names[i], v.c_str(), NAME_LEN);
+}
+
+String nvsKey(uint8_t i) { return "s" + String(devices::get().slaves[i].number); }
+
+void loadNames() {
+  const devices::Data& d = devices::get();
+  for (uint8_t i = 0; i < d.count; i++) strlcpy(names[i], d.slaves[i].name, NAME_LEN);
+
+  Preferences prefs;
+  if (!prefs.begin(NVS_NS, true)) return;  // noch keine eigenen Namen gespeichert
+  for (uint8_t i = 0; i < d.count; i++) {
+    String key = nvsKey(i);
+    if (prefs.isKey(key.c_str())) applyName(i, prefs.getString(key.c_str()).c_str());
+  }
+  prefs.end();
+}
+
+// Nur abweichende Namen speichern; Standardnamen entfernen, damit eine
+// spätere Änderung in devices.json wieder greift.
+bool saveNames() {
+  const devices::Data& d = devices::get();
+  Preferences prefs;
+  if (!prefs.begin(NVS_NS, false)) return false;
+  bool ok = true;
+  for (uint8_t i = 0; i < d.count; i++) {
+    String key = nvsKey(i);
+    if (strcmp(names[i], d.slaves[i].name) == 0) {
+      if (prefs.isKey(key.c_str())) ok &= prefs.remove(key.c_str());
+    } else {
+      ok &= prefs.putString(key.c_str(), names[i]) > 0;
+    }
+  }
+  prefs.end();
+  return ok;
+}
 
 // Index des Slaves zu Paket bzw. -1
 int indexOf(uint8_t number, const uint8_t mac[6]) {
@@ -44,10 +95,22 @@ namespace fleet {
 
 void begin() {
   const devices::Data& d = devices::get();
+  loadNames();
   mlog::printf("Slaves in devices.json: %u\n", d.count);
   for (uint8_t i = 0; i < d.count; i++) {
-    mlog::printf("  %u: %s\n", d.slaves[i].number, d.slaves[i].name);
+    mlog::printf("  %u: %s\n", d.slaves[i].number, names[i]);
   }
+}
+
+bool setNames(JsonObjectConst values) {
+  const devices::Data& d = devices::get();
+  for (uint8_t i = 0; i < d.count; i++) {
+    String key(d.slaves[i].number);
+    if (values[key].is<const char*>()) applyName(i, values[key].as<const char*>());
+  }
+  bool ok = saveNames();
+  mlog::printf("Slave-Namen %s", ok ? "gespeichert" : "FEHLER beim Speichern");
+  return ok;
 }
 
 bool onPacket(const proto::Packet& p, uint32_t nowMs) {
@@ -114,7 +177,8 @@ String stateJson(uint32_t nowMs) {
     const SlaveState& s = states[i];
     JsonObject o = arr.add<JsonObject>();
     o["number"] = d.slaves[i].number;
-    o["name"] = d.slaves[i].name;
+    o["name"] = names[i];
+    o["default_name"] = d.slaves[i].name;
     o["seen"] = s.seen;
     o["online"] = s.online;
     o["age_s"] = s.seen ? (int32_t)((nowMs - s.lastSeenMs) / 1000) : -1;
