@@ -144,14 +144,14 @@
       <dl>
         <dt>Browser ↔ Master</dt><dd>${online ? "WebSocket verbunden" : "keine Verbindung"}</dd>
         <dt>Clients am Master</dt><dd>${clientsText}</dd>
-        <dt>Letzter Transfer</dt><dd>${sinceText}</dd>
+        <dt>Letzte Verbindung</dt><dd>${sinceText}</dd>
         <dt>Laufzeit Master</dt><dd>${uptime}</dd>
       </dl>
     `;
     if (!online) {
       $("offlineInfo").textContent = since === null
         ? "Das Gerät wird gesucht …"
-        : `Das Gerät wird gesucht … Letzter Transfer ${sinceText}.`;
+        : `Das Gerät wird gesucht … Letzte Verbindung ${sinceText}.`;
     }
   }
 
@@ -168,6 +168,13 @@
     let age = "–";
     if (s.age_s >= 0) age = s.age_s < 60 ? `vor ${s.age_s} s` : `vor ${Math.round(s.age_s / 60)} min`;
 
+    // Laufzeit: Stand beim letzten Paket + Alter des Pakets; offline nur der letzte Stand
+    let uptime = "–";
+    if (s.uptime_s >= 0) {
+      uptime = s.online ? fmtUptime(s.uptime_s + Math.max(s.age_s, 0))
+                        : `– (zuletzt ${fmtUptime(s.uptime_s)})`;
+    }
+
     let alarmText = "";
     if (s.tilt_open) alarmText = "Neigungsalarm";
     else if (s.offline_open) alarmText = "Offline-Alarm";
@@ -183,6 +190,7 @@
         <dt>Wassertemperatur</dt><dd>${fmt(s.temp_water)} °C</dd>
         <dt>Neigungs-Ereignisse</dt><dd>${s.tilt_count ?? "–"}</dd>
         <dt>Letzte Meldung</dt><dd>${age}</dd>
+        <dt>Laufzeit</dt><dd>${uptime}</dd>
       </dl>
       ${alarmText ? `<p class="alarm-text"></p>` : ""}
     `;

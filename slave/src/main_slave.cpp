@@ -118,6 +118,9 @@ proto::Packet makePacket(uint8_t type, uint8_t flags) {
   p.tempAir = toTenth(tel.tempAir);
   p.tempWater = toTenth(tel.tempWater);
   p.tiltCount = rtcTiltCount;
+  // Systemzeit läuft über den RTC-Timer auch im Deep Sleep weiter und startet
+  // beim Einschalten bei 0 (kein NTP auf dem Slave) = Laufzeit seit dem Einschalten
+  p.uptimeS = (uint32_t)time(nullptr);
   p.flags = flags;
   proto::seal(p);
   return p;

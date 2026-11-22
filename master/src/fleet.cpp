@@ -15,6 +15,7 @@ struct SlaveState {
   int16_t tempAir = proto::TEMP_NONE;
   int16_t tempWater = proto::TEMP_NONE;
   uint32_t tiltCount = 0;
+  uint32_t uptimeS = 0;       // Laufzeit des Slaves zum Zeitpunkt des letzten Pakets
   bool tiltOpen = false;      // Neigungsalarm offen
   bool offlineOpen = false;   // Offline-Alarm offen
 };
@@ -87,6 +88,7 @@ void updateFromPacket(SlaveState& s, const proto::Packet& p, uint32_t nowMs) {
   s.tempAir = p.tempAir;
   s.tempWater = p.tempWater;
   s.tiltCount = p.tiltCount;
+  s.uptimeS = p.uptimeS;
 }
 
 }  // namespace
@@ -190,6 +192,7 @@ String stateJson(uint32_t nowMs, uint32_t clients) {
     if (s.tempWater == proto::TEMP_NONE) o["temp_water"] = nullptr;
     else o["temp_water"] = (double)s.tempWater / 10.0;
     o["tilt_count"] = s.tiltCount;
+    o["uptime_s"] = s.seen ? (int32_t)s.uptimeS : -1;  // Stand beim letzten Paket
     o["tilt_open"] = s.tiltOpen;
     o["offline_open"] = s.offlineOpen;
   }

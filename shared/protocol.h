@@ -1,6 +1,6 @@
 #pragma once
 // LoRa-Protokoll Slave <-> Master (gemeinsam genutzt, header-only).
-// Jedes Paket ist fest 21 Byte lang, das letzte Byte ist eine CRC-8-Prüfsumme.
+// Jedes Paket ist fest 25 Byte lang, das letzte Byte ist eine CRC-8-Prüfsumme.
 // Nicht benötigte Felder werden mit 0 gefüllt.
 
 #include <Arduino.h>
@@ -8,7 +8,8 @@
 
 namespace proto {
 
-constexpr uint8_t VERSION = 2;
+// v3: Feld uptimeS. Master und Slave müssen dieselbe Version haben.
+constexpr uint8_t VERSION = 3;
 
 enum Type : uint8_t {
   TELE  = 1,  // Telemetrie (periodisch)
@@ -29,12 +30,13 @@ struct Packet {
   int16_t  tempAir;    // Lufttemperatur in 1/10 °C, TEMP_NONE = keine
   int16_t  tempWater;  // Wassertemperatur in 1/10 °C, TEMP_NONE = keine
   uint32_t tiltCount;  // Neigungszähler des Slaves
+  uint32_t uptimeS;    // Laufzeit des Slaves seit dem Einschalten in s (inkl. Deep Sleep)
   uint8_t  flags;      // FLAG_*
   uint8_t  crc;        // CRC-8 über alle Bytes davor
 };
 #pragma pack(pop)
 
-static_assert(sizeof(Packet) == 21, "Paketgrösse muss 21 Byte sein");
+static_assert(sizeof(Packet) == 25, "Paketgrösse muss 25 Byte sein");
 
 // CRC-8 (Polynom 0x07, Startwert 0) über n Bytes
 inline uint8_t crc8(const uint8_t* d, size_t n) {
