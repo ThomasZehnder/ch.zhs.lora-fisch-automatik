@@ -43,12 +43,20 @@ body {
   color: var(--fg);
 }
 
+/* Kopfzeile bleibt beim Scrollen oben fixiert. Negativer Rand: deckt auch den
+   Seitenabstand des body ab, damit kein Inhalt seitlich durchscheint. */
 header {
+  position: sticky;
+  top: 0;
+  z-index: 10;  /* unter dem Offline-Overlay (z-index 50) */
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 0;
+  margin: 0 -16px 16px;
+  padding: 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
 }
 
 h1 { font-size: 1.4rem; margin: 0; }
