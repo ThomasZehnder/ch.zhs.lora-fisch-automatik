@@ -354,10 +354,10 @@ void jigStart(bool anyMode) {
 
 void jigStop() {
   if (!::jigActive()) return;
-  Serial.println("Jigging: gestoppt, Servo auf 0°");
+  Serial.println("Jigging: gestoppt, Servo bleibt stehen (ohne Signal)");
   jigPhase = JigPhase::Idle;
-  servoWriteAngle(SERVO_MIN);
-  servoScheduleOff(SERVO_STOP_OFF_MS);  // Zeit zum Erreichen von 0°, dann ohne Signal
+  // PWM sofort aus: Das Servo bleibt an der Position, an der es gerade ist
+  servoPowerOff();
 }
 
 void servoJiggingAwake() {

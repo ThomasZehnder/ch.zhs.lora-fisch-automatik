@@ -107,7 +107,7 @@ pio run -e lolin32_master_ota -t uploadfs
   2. **Absinken:** Der Servo fährt in einer langsamen Rampe zurück in die Ausgangslage.
   3. **Zittern:** Der Servo bewegt sich wenige Sekunden lang leicht hin und her.
   4. **Ruhe:** Danach wird das Servo sofort ohne Signal gelassen. Ein neuer Befehl ist direkt danach möglich.
-- **Jigging stoppen** bricht einen laufenden Zyklus in jedem Modus ab. Der Servo fährt auf 0 Grad und bekommt nach 1 Sekunde kein Signal mehr.
+- **Jigging stoppen** bricht einen laufenden Zyklus in jedem Modus ab. Der Servo bekommt sofort kein Signal mehr und bleibt an der aktuellen Position stehen.
 - Ein laufender Jigging-Zyklus lässt sich nicht mit dem Slider unterbrechen. Ein Wechsel zu Auto oder das Schliessen der Seite bricht ihn ebenfalls ab.
 - Auf der Seite **Jigging-Parameter** startet **Jigging-Zyklus testen** einen Zyklus mit den gespeicherten Werten, auch im Auto-Modus. **Stopp** daneben bricht ihn ab.
 - Wird die Seite geschlossen oder die Verbindung unterbrochen, wechselt das Gerät nach 3 Sekunden zurück in den Auto-Modus. Das Servo bekommt dabei kein Signal mehr.

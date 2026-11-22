@@ -169,10 +169,26 @@
     setStatus("Speichere …");
   });
 
+  // Werkseinstellung: Bestätigung im HTML-Dialog
+  const factoryDialog = $("factoryDialog");
+
   $("factory").addEventListener("click", () => {
-    if (!confirm("Modus und Pulsmuster auf Werkseinstellung zurücksetzen?")) return;
+    factoryDialog.showModal();
+  });
+
+  $("factoryCancel").addEventListener("click", () => {
+    factoryDialog.close();
+  });
+
+  $("factoryConfirm").addEventListener("click", () => {
+    factoryDialog.close();
     send({ type: "factory" });
     setStatus("Setze zurück …");
+  });
+
+  // Klick auf den abgedunkelten Hintergrund schliesst den Dialog
+  factoryDialog.addEventListener("click", (e) => {
+    if (e.target === factoryDialog) factoryDialog.close();
   });
 
   setOnline(false);
