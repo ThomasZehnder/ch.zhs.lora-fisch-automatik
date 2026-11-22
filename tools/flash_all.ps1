@@ -13,6 +13,12 @@
 
   Vorher den Seriellen Monitor schliessen, sonst ist der COM-Port belegt.
 
+  OTA-Timeout: espota.py meldet manchmal einen Fehler, obwohl das Update geklappt hat
+  (der Master startet neu, bevor sein "OK" ankommt). Das Skript fragt dann die Laufzeit
+  des Masters über http://<MasterHost>/log ab. Ist sie kürzer als die Zeit seit dem
+  Upload-Start, ist der Master neu gestartet: Das Update gilt als erfolgreich.
+  ArduinoOTA startet nur nach einem erfolgreichen Update neu.
+
 .EXAMPLE
   .\tools\flash_all.ps1
   .\tools\flash_all.ps1 -NurMaster
@@ -22,7 +28,8 @@
 param(
   [switch]$NurSlave,         # nur den Slave aktualisieren
   [switch]$NurMaster,        # nur den Master aktualisieren
-  [switch]$OhneDateisystem   # nur Firmware, kein uploadfs
+  [switch]$OhneDateisystem,  # nur Firmware, kein uploadfs
+  [string]$MasterHost = 'fischmaster.local'  # wie upload_port in platformio.ini
 )
 
 $ErrorActionPreference = 'Stop'
@@ -58,6 +65,63 @@ function Invoke-PioSchritt([string]$titel, [string[]]$argumente) {
   }
 }
 
+# Laufzeit des Masters in s aus GET /log ("now" = millis()), $null wenn nicht erreichbar
+function Get-MasterLaufzeit {
+  try {
+    $r = Invoke-RestMethod -Uri "http://$MasterHost/log" -TimeoutSec 3
+    return [double]$r.now / 1000.0
+  } catch {
+    return $null
+  }
+}
+
+# Wartet, bis der Master nach dem Upload neu gestartet und wieder erreichbar ist:
+# Laufzeit kürzer als die Zeit seit $t0. Liefert $true / $false (Timeout) und
+# in $script:letzteLaufzeit die zuletzt gelesene Laufzeit ($null = nie erreichbar).
+function Wait-MasterNeustart([datetime]$t0, [int]$timeoutS) {
+  $script:letzteLaufzeit = $null
+  $bis = (Get-Date).AddSeconds($timeoutS)
+  while ((Get-Date) -lt $bis) {
+    $lz = Get-MasterLaufzeit
+    if ($null -ne $lz) {
+      $script:letzteLaufzeit = $lz
+      if ($lz -lt ((Get-Date) - $t0).TotalSeconds) { return $true }
+    }
+    Start-Sleep -Seconds 2
+  }
+  return $false
+}
+
+# OTA-Schritt. Massgebend ist der Neustart des Masters, nicht der Exit-Code von espota:
+# espota meldet manchmal einen Timeout, obwohl das Update übernommen wurde.
+function Invoke-OtaSchritt([string]$titel, [string[]]$argumente) {
+  Write-Host ''
+  Write-Host "=== $titel ===" -ForegroundColor Cyan
+  $t0 = Get-Date
+  & $pio @argumente
+  $code = $LASTEXITCODE
+  if ($code -ne 0) {
+    Write-Host ''
+    Write-Host "espota meldet einen Fehler (Exit-Code $code). Prüfe, ob der Master trotzdem neu gestartet ist ..." -ForegroundColor Yellow
+  } else {
+    Write-Host 'Warte auf den Neustart des Masters ...'
+  }
+
+  if (Wait-MasterNeustart $t0 90) {
+    $hinweis = if ($code -ne 0) { ', nur die Rückmeldung an espota fehlte' } else { '' }
+    Write-Host ("Master neu gestartet (Laufzeit {0:N0} s): Update erfolgreich{1}." -f $script:letzteLaufzeit, $hinweis) -ForegroundColor Green
+    return
+  }
+
+  if ($null -eq $script:letzteLaufzeit) {
+    Write-Host "FEHLER bei: $titel. Master unter http://$MasterHost/ nicht mehr erreichbar." -ForegroundColor Red
+  } else {
+    Write-Host ("FEHLER bei: $titel. Master läuft seit {0:N0} s, also kein Neustart: Update nicht übernommen." -f $script:letzteLaufzeit) -ForegroundColor Red
+    Write-Host 'Im Logger des Masters steht der Grund (Zeile "FEHLER OTA").' -ForegroundColor Red
+  }
+  exit 1
+}
+
 $start = Get-Date
 
 # ---------- Slave über USB ----------
@@ -81,12 +145,15 @@ if (-not $NurSlave) {
     }
   }
   try {
-    Invoke-PioSchritt 'Master: Firmware (OTA)' @('run', '-e', 'lolin32_master_ota', '-t', 'upload')
+    if ($null -eq (Get-MasterLaufzeit)) {
+      Write-Host "FEHLER: Master unter http://$MasterHost/ nicht erreichbar, OTA nicht möglich." -ForegroundColor Red
+      exit 1
+    }
+    Invoke-OtaSchritt 'Master: Firmware (OTA)' @('run', '-e', 'lolin32_master_ota', '-t', 'upload')
     if (-not $OhneDateisystem) {
-      # Nach dem Firmware-Update startet der Master neu und braucht etwas, bis WLAN und OTA bereit sind
-      Write-Host 'Warte 20 s auf den Neustart des Masters ...'
-      Start-Sleep -Seconds 20
-      Invoke-PioSchritt 'Master: Webfrontend (OTA)' @('run', '-e', 'lolin32_master_ota', '-t', 'uploadfs')
+      # Kurz Reserve, bis neben dem Webserver auch OTA nach dem Neustart bereit ist
+      Start-Sleep -Seconds 3
+      Invoke-OtaSchritt 'Master: Webfrontend (OTA)' @('run', '-e', 'lolin32_master_ota', '-t', 'uploadfs')
     }
   } finally {
     # Selbst eingegebenes Passwort nicht in der Sitzung stehen lassen
