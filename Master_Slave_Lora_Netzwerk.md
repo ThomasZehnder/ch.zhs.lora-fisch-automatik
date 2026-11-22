@@ -77,7 +77,11 @@ Binärpakete mit fester Länge von 26 Byte, Protokollversion 4 (Quelle: `shared/
 | Flags | 1 Byte | Bit 0 = Neigungsereignis |
 | CRC | 1 Byte | CRC-8 (Polynom 0x07, Start 0) über die 25 Bytes davor |
 
-- **Feldstärke (RSSI):** Das E220 hängt an jedes empfangene Funkpaket ein RSSI-Byte an (REG3 Bit 7, Soll-Konfiguration in `shared/e220.h`). Umrechnung: dBm = -(256 - RSSI). Über Funk gehen nur die 26 Byte. Der Master misst die Feldstärke jedes Slave-Pakets und schickt sie in der Quittung zurück. Der Slave misst die Feldstärke der Quittung und schickt sie im nächsten Paket an den Master. So kennen beide Seiten beide Richtungen.
+- **Feldstärke (RSSI):** Das E220 hängt an jedes empfangene Funkpaket ein RSSI-Byte an (REG3 Bit 7, Soll-Konfiguration in `shared/e220.h`). Umrechnung: dBm = -(256 - RSSI). Über Funk gehen nur die 26 Byte. So kennen beide Seiten beide Richtungen:
+  - **Am Master:** Der Master misst die Feldstärke jedes Slave-Pakets. Er schickt sie in der Quittung zum selben Paket zurück. Der Wert ist also aktuell.
+  - **Am Slave:** Der Slave misst die Feldstärke der Quittung. Er merkt sich den Wert im RTC-Speicher, der Deep Sleep übersteht, und schickt ihn erst mit dem **nächsten** Paket an den Master. Am Master hinkt dieser Wert deshalb einen Sendezyklus hinterher.
+  - **Unbekannt (0):** Ohne Quittung (Sendefehler, Timeout oder alle Alarmversuche erfolglos) setzt der Slave beide Werte auf unbekannt. Das nächste Paket meldet dann 0, und der Master zeigt „–“. Nach einem Kaltstart des Slaves hat das erste Paket ebenfalls 0.
+  - **RSSI-Byte fehlt:** Nach einem gültigen Paket wartet der Empfänger bis 30 ms auf das RSSI-Byte (`RSSI_WAIT_MS`). Kommt keines, ist das RSSI-Byte im Modul aus. Das Paket gilt trotzdem, mit Feldstärke unbekannt. Der Master zählt solche Pakete in der Diagnose als „ohne RSSI“.
 
 - **Prüfung beim Empfang:** Der Empfänger nimmt ein Paket nur an, wenn Version, Typ und CRC stimmen. Andere Bytes verwirft er einzeln, bis wieder ein gültiger Paketanfang passt. Master und Slave müssen deshalb dieselbe Protokollversion haben. Ändert sich das Paket, müssen beide neu geflasht werden.
 - **Telemetrie:** alle 30 s (aus der JSON). Enthält Temperaturen, Neigungszähler und Laufzeit, keine Spannung. Im Projekt: derzeit ca. alle 50 s, je ein Senden pro Jigging-Ablauf (Wachphase ca. 8 s plus drei Ruhe-Hübe im 10-s-Takt).

@@ -115,6 +115,6 @@ pio run -e lolin32_master_ota -t uploadfs
 
 - **Temperaturen:** Lufttemperatur und Wassertemperatur in Grad Celsius.
 - **Signale:** Anzahl der Neigungs-Ereignisse, Zeit seit dem letzten Ereignis und Ergebnis des letzten LoRa-Sendevorgangs (`ok`, `keine Quittung`, `fehler`).
-- **Feldstärke:** LoRa-Feldstärke der letzten Quittung, gemessen am Slave und am Master. „–“, solange keine Quittung angekommen ist.
+- **Feldstärke:** Werte aus der letzten Quittung. „Am Slave“ ist die Feldstärke der Quittung beim Slave. „Am Master“ ist die Feldstärke des quittierten Pakets beim Master; der Master schickt sie in der Quittung mit. „–“, solange keine Quittung angekommen ist oder wenn die letzte ausblieb.
 - **Darstellung:** Der Button oben rechts wechselt zwischen **Auto** (folgt dem Gerät), **Hell** und **Dunkel**. Die Auswahl merkt sich der Browser.
 
