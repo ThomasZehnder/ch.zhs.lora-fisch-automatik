@@ -5,8 +5,10 @@
   let ws = null;
   let connectStart = 0;
   let online = false;
-  let lastMsg = 0;
+  let lastMsg = 0;          // Zeitpunkt des letzten WebSocket-Transfers (Browser-Uhr)
   let alarmOn = false;
+  let masterInfo = null;    // letzter Masterstatus vom Backend: {clients, uptime_s}
+  let connMuted = false;    // Warnton bei Verbindungsverlust quittiert (bis zur Wiederverbindung)
 
   // ---------- Alarmton (Web Audio, nach Klick freigeschaltet) ----------
   let audioCtx = null;
@@ -43,8 +45,12 @@
   function updateSound() {
     const connLost = everOnline && !online;
     let kind = null;
-    if (soundEnabled && alarmOn) kind = "alarm";
-    else if (soundEnabled && connLost) kind = "conn";
+    // Ohne Verbindung kann am Master nicht quittiert werden: dann lokal stummschaltbar
+    if (soundEnabled && !(connLost && connMuted)) {
+      if (alarmOn) kind = "alarm";
+      else if (connLost) kind = "conn";
+    }
+    $("muteBtn").hidden = !(connLost && kind);
 
     if (kind === beepKind) return;
     stopBeep();
@@ -91,15 +97,64 @@
     el.className = "conn " + (v ? "online" : "offline");
     // Graue Fläche über der Oberfläche, solange keine Verbindung steht
     $("offline").hidden = v;
-    if (v) everOnline = true;
+    if (v) {
+      everOnline = true;
+      connMuted = false;  // nächster Verbindungsverlust warnt wieder
+    }
     updateSound();  // Verbindungsfehler löst den Ton aus, Wiederverbindung stoppt ihn
+    renderMaster();
   }
+
+  $("muteBtn").addEventListener("click", () => {
+    connMuted = true;
+    updateSound();
+  });
 
   function send(obj) {
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
   }
 
   // ---------- Darstellung ----------
+  const fmtSince = (s) => (s < 60 ? `vor ${s} s` : `vor ${Math.floor(s / 60)} min ${s % 60} s`);
+
+  function fmtUptime(s) {
+    const h = Math.floor(s / 3600);
+    const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+    const sec = String(s % 60).padStart(2, "0");
+    return `${h}:${m}:${sec}`;
+  }
+
+  // Masterstatus: Verbindung Browser ↔ Master, Clients am Master, Alter des letzten Transfers.
+  // Wird jede Sekunde neu gezeichnet, damit der Zähler auch ohne Verbindung läuft.
+  function renderMaster() {
+    const card = $("master");
+    const since = lastMsg ? Math.floor((Date.now() - lastMsg) / 1000) : null;
+    const sinceText = since === null ? "–" : fmtSince(since);
+    const clients = masterInfo ? masterInfo.clients : null;
+    let clientsText = "–";
+    if (clients !== null) clientsText = online ? String(clients) : `– (zuletzt ${clients})`;
+    const uptime = masterInfo && online ? fmtUptime(masterInfo.uptime_s + (since || 0)) : "–";
+
+    card.className = "card slave" + (online ? "" : " alarm");
+    card.innerHTML = `
+      <div class="head">
+        <span class="name">Master</span>
+        <span class="badge ${online ? "online" : "offline"}">${online ? "verbunden" : "getrennt"}</span>
+      </div>
+      <dl>
+        <dt>Browser ↔ Master</dt><dd>${online ? "WebSocket verbunden" : "keine Verbindung"}</dd>
+        <dt>Clients am Master</dt><dd>${clientsText}</dd>
+        <dt>Letzter Transfer</dt><dd>${sinceText}</dd>
+        <dt>Laufzeit Master</dt><dd>${uptime}</dd>
+      </dl>
+    `;
+    if (!online) {
+      $("offlineInfo").textContent = since === null
+        ? "Das Gerät wird gesucht …"
+        : `Das Gerät wird gesucht … Letzter Transfer ${sinceText}.`;
+    }
+  }
+
   function renderSlave(s) {
     const card = document.createElement("div");
     const alarm = s.tilt_open || s.offline_open;
@@ -152,6 +207,8 @@
 
   function render(d) {
     alarmOn = !!d.alarm;
+    if (d.master) masterInfo = d.master;
+    renderMaster();
     $("alarmBanner").hidden = !alarmOn;
     if (alarmOn) {
       const lines = alarmLines(d.slaves);
@@ -202,6 +259,7 @@
 
   setInterval(() => {
     if (online && Date.now() - lastMsg > 4000) setConn(false);
+    renderMaster();
   }, 1000);
 
   setInterval(() => {

@@ -22,17 +22,19 @@ AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 uint32_t lastStateMs = 0;
 
+String stateJson(uint32_t nowMs) { return fleet::stateJson(nowMs, ws.count()); }
+
 void onCommand(AsyncWebSocketClient* client, uint8_t* data, size_t len) {
   JsonDocument doc;
   if (deserializeJson(doc, data, len)) return;
   const char* type = doc["type"] | "";
   if (strcmp(type, "ack") == 0) {
     fleet::ackAll();
-    ws.textAll(fleet::stateJson(millis()));
+    ws.textAll(stateJson(millis()));
   } else if (strcmp(type, "set_names") == 0) {
     bool ok = fleet::setNames(doc["names"].as<JsonObjectConst>());
     client->text(ok ? "{\"type\":\"names_saved\",\"ok\":true}" : "{\"type\":\"names_saved\",\"ok\":false}");
-    ws.textAll(fleet::stateJson(millis()));
+    ws.textAll(stateJson(millis()));
   }
 }
 
@@ -41,7 +43,8 @@ void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventT
   switch (type) {
     case WS_EVT_CONNECT:
       mlog::printf("WS-Client %u verbunden\n", client->id());
-      client->text(fleet::stateJson(millis()));
+      // Alle Clients, damit die Client-Anzahl im Masterstatus sofort stimmt
+      ws.textAll(stateJson(millis()));
       break;
     case WS_EVT_DISCONNECT:
       mlog::printf("WS-Client %u getrennt\n", client->id());
@@ -140,7 +143,7 @@ void loop(uint32_t nowMs) {
   ws.cleanupClients();
   if (nowMs - lastStateMs >= STATE_INTERVAL_MS) {
     lastStateMs = nowMs;
-    if (ws.count() > 0) ws.textAll(fleet::stateJson(nowMs));
+    if (ws.count() > 0) ws.textAll(stateJson(nowMs));
   }
 }
 

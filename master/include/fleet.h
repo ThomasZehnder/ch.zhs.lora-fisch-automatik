@@ -25,7 +25,7 @@ bool alarmOpen();
 // Alle offenen Alarme quittieren
 void ackAll();
 
-// Zustand als JSON für das Frontend
-String stateJson(uint32_t nowMs);
+// Zustand als JSON für das Frontend. clients = verbundene WebSocket-Clients (Masterstatus)
+String stateJson(uint32_t nowMs, uint32_t clients);
 
 }  // namespace fleet

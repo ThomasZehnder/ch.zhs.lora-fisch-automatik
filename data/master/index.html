@@ -30,6 +30,19 @@
       cursor: pointer;
     }
     .slaves { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .slave-list { display: contents; }
+    .overlay-btn {
+      margin-top: 12px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--warn);
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .overlay-btn[hidden] { display: none; }
     .slave .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     .slave .name { font-weight: 600; font-size: 1.1rem; }
     .badge {
@@ -78,12 +91,16 @@
       <p class="hint" id="soundHint">Der Browser spielt den Ton erst nach einem Klick ab.</p>
     </section>
 
-    <section id="slaves" class="slaves"></section>
+    <section class="slaves">
+      <div id="master" class="card slave"></div>
+      <div id="slaves" class="slave-list"></div>
+    </section>
   </main>
 
   <div id="offline" class="offline-overlay" hidden>
     <p>Verbindung getrennt</p>
-    <span>Das Gerät wird gesucht …</span>
+    <span id="offlineInfo">Das Gerät wird gesucht …</span>
+    <button id="muteBtn" class="overlay-btn" type="button" hidden>Warnton quittieren</button>
   </div>
 
   <script src="app.js"></script>

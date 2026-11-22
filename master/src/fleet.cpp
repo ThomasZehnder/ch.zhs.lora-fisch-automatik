@@ -166,11 +166,14 @@ void ackAll() {
   mlog::printf("Alarme quittiert");
 }
 
-String stateJson(uint32_t nowMs) {
+String stateJson(uint32_t nowMs, uint32_t clients) {
   const devices::Data& d = devices::get();
   JsonDocument doc;
   doc["type"] = "state";
   doc["alarm"] = alarmOpen();
+  JsonObject m = doc["master"].to<JsonObject>();
+  m["clients"] = clients;
+  m["uptime_s"] = nowMs / 1000;
   doc["offline_after_s"] = d.offlineAfterS;
   JsonArray arr = doc["slaves"].to<JsonArray>();
   for (uint8_t i = 0; i < d.count; i++) {
