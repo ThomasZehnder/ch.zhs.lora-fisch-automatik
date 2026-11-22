@@ -584,6 +584,12 @@ void loop() {
     hw::jigStart();
   }
 
+  // Jigging-Test von der Seite Jigging-Parameter (jeder Modus, nicht blockierend)
+  if (net::takeJigTestRequest()) {
+    Serial.println("Jigging-Zyklus (Test)");
+    hw::jigStart(true);
+  }
+
   // Benutzer hat „WLAN aus“ gewählt (laufendes LoRa-Senden erst abschliessen)
   if (net::shutdownRequested() && txIdle()) {
     Serial.println("WLAN durch Benutzer ausgeschaltet");

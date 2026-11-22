@@ -38,7 +38,7 @@ void servoRequest(int angle);       // nur im Manuell-Modus wirksam
 void servoScheduleOff(uint32_t ms); // PWM-Signal aus nach ms
 void servoUpdate();                 // in loop() aufrufen
 void servoSequence();               // Auto-Sequenz 0 -> 90 -> 0 (blockierend)
-void jigStart();                    // Jigging-Zyklus (4 Phasen, nicht blockierend, nur Manuell)
+void jigStart(bool anyMode = false);  // Jigging-Zyklus (4 Phasen, nicht blockierend); nur Manuell, ausser anyMode (Test)
 void servoJiggingAwake();           // Deep-Sleep-Variante: Phasen 1–3 blockierend, danach Servo ohne Signal
 bool jigActive();                   // true, solange der Jigging-Zyklus läuft
 

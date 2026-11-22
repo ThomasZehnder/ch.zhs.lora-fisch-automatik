@@ -17,6 +17,7 @@ uint8_t slaveNumber = 0;  // aus devices.json, 0 = unbekannt
 bool shutdownReq = false;
 bool servoCycleReq = false;
 bool jigCycleReq = false;
+bool jigTestReq = false;
 char hostName[40] = "fischautomatik";  // wird in connect() gesetzt
 
 void onCommand(uint8_t* data, size_t len) {
@@ -37,6 +38,10 @@ void onCommand(uint8_t* data, size_t len) {
       Serial.println("Jigging-Zyklus vom UI angefordert");
       jigCycleReq = true;
     }
+  } else if (strcmp(type, "jig_test") == 0) {
+    // Test von der Seite Jigging-Parameter: unabhängig vom Modus
+    Serial.println("Jigging-Test von der Seite Jigging-Parameter angefordert");
+    jigTestReq = true;
   } else if (strcmp(type, "mode") == 0) {
     const char* value = doc["value"] | "auto";
     hw::setMode(strcmp(value, "manual") == 0 ? Mode::Manual : Mode::Auto);
@@ -167,6 +172,12 @@ bool takeServoCycleRequest() {
 bool takeJigCycleRequest() {
   bool r = jigCycleReq;
   jigCycleReq = false;
+  return r;
+}
+
+bool takeJigTestRequest() {
+  bool r = jigTestReq;
+  jigTestReq = false;
   return r;
 }
 

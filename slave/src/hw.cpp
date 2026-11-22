@@ -344,8 +344,8 @@ bool jigActive() {
   return ::jigActive();
 }
 
-void jigStart() {
-  if (currentMode != Mode::Manual || jigActive()) return;
+void jigStart(bool anyMode) {
+  if ((!anyMode && currentMode != Mode::Manual) || jigActive()) return;
   servoPending = -1;
   servoOffScheduled = false;
   servoPowerOn();

@@ -25,6 +25,8 @@
   let online = false;
   let dirty = false;      // ungespeicherte Änderungen vorhanden
   let lastMsg = 0;
+  let deviceValues = null; // zuletzt vom Gerät gemeldete (gespeicherte) Werte
+  let testUntil = 0;       // Testzyklus läuft bis zu diesem Zeitpunkt (Browser-Uhr)
 
   function buildForm() {
     for (const g of GROUPS) {
@@ -69,6 +71,23 @@
     }
     $("save").disabled = !v || !dirty;
     $("reset").disabled = !v;
+    updateTestBtn();
+  }
+
+  // Test-Taste: nur mit Verbindung und solange kein Testzyklus läuft
+  function updateTestBtn() {
+    const running = Date.now() < testUntil;
+    $("jigTest").disabled = !online || running;
+    if (!running && testUntil) {
+      testUntil = 0;
+      $("jigTestHint").textContent = "Startet einen Zyklus mit den gespeicherten Werten, unabhängig vom Modus.";
+    }
+  }
+
+  // Dauer eines Zyklus aus den gespeicherten Werten: Vorlauf 200 ms + Phasen 1 bis 3
+  function cycleMs() {
+    const v = deviceValues || {};
+    return 200 + (v.jig_up_ms || 0) + (v.jig_drop_ms || 0) + (v.jig_tremble_ms || 0);
   }
 
   function fillForm(values) {
@@ -99,7 +118,10 @@
   }
 
   function onParams(d) {
-    if (d.values) fillForm(d.values);
+    if (d.values) {
+      deviceValues = d.values;
+      fillForm(d.values);
+    }
     dirty = false;
     $("save").disabled = true;
     if (d.saved) {
@@ -171,6 +193,17 @@
     send({ type: "params_set", values });
     setStatus("Speichere …");
   });
+
+  $("jigTest").addEventListener("click", () => {
+    const ms = cycleMs();
+    send({ type: "jig_test" });
+    testUntil = Date.now() + ms + 500;
+    $("jigTestHint").textContent = dirty
+      ? `Zyklus läuft (ca. ${(ms / 1000).toFixed(1)} s) – mit den gespeicherten Werten, ungespeicherte Änderungen gelten noch nicht.`
+      : `Zyklus läuft (ca. ${(ms / 1000).toFixed(1)} s).`;
+    updateTestBtn();
+  });
+  setInterval(updateTestBtn, 500);
 
   $("reset").addEventListener("click", () => {
     if (!confirm("Alle Parameter auf die Werkseinstellung zurücksetzen?")) return;

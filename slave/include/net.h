@@ -33,6 +33,9 @@ bool takeServoCycleRequest();
 // true (einmalig), wenn der Benutzer im Manuell-Modus den Jigging-Zyklus gestartet hat
 bool takeJigCycleRequest();
 
+// true (einmalig), wenn auf der Seite Jigging-Parameter der Test ausgelöst wurde (jeder Modus)
+bool takeJigTestRequest();
+
 // Slave-Nummer aus devices.json (0 = MAC nicht eingetragen), wird im Frontend angezeigt
 void setNumber(uint8_t number);
 

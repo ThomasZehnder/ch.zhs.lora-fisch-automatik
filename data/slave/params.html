@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fischautomatik – Parameter</title>
+  <title>Fischautomatik – Jigging-Parameter</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Parameter</h1>
+    <h1>Jigging-Parameter</h1>
     <div class="header-right">
       <a class="nav-link" href="index.html">Übersicht</a>
       <span id="conn" class="conn">verbinde …</span>
@@ -17,6 +17,12 @@
   </header>
 
   <main>
+    <section class="panel">
+      <h2>Test</h2>
+      <button id="jigTest" class="btn-primary" type="button" disabled>Jigging-Zyklus testen</button>
+      <p class="hint" id="jigTestHint">Startet einen Zyklus mit den gespeicherten Werten, unabhängig vom Modus.</p>
+    </section>
+
     <section class="panel">
       <h2>Jigging-Zyklus</h2>
       <div class="param-grid" id="grpJig"></div>

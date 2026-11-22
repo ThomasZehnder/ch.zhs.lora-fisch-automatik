@@ -36,7 +36,7 @@ Verwende Code mit Vorsicht.
 
 ## Umsetzung im Projekt (Stand Code)
 
-Dieser Abschnitt beschreibt, wie der Ablauf aktuell im Code umgesetzt ist. Die Standardwerte stehen in `slave/include/config.h`. Im Betrieb gelten die Werte der Parameter-Seite des Slaves (`params.json`).
+Dieser Abschnitt beschreibt, wie der Ablauf aktuell im Code umgesetzt ist. Die Standardwerte stehen in `slave/include/config.h`. Im Betrieb gelten die Werte der Seite «Jigging-Parameter» des Slaves (`params.json`).
 
 | Phase | Umsetzung | Dauer |
 |---|---|---|
@@ -47,7 +47,7 @@ Dieser Abschnitt beschreibt, wie der Ablauf aktuell im Code umgesetzt ist. Die S
 
 **Rampen (Phase 1 und 2):** Der Winkel ändert sich im Rampen-Takt `JIG_RAMP_STEP_MS` (Standard 20 ms, also jede PWM-Periode). Die Geschwindigkeit ergibt sich aus Winkel und Rampendauer: 120° in 400 ms sind 300°/s, 120° in 2 s sind 60°/s. Ein grösserer Takt, zum Beispiel 100 ms, gibt gröbere Schritte. Ist die Sprung-Rampe länger als Phase 1, wird sie auf die Phasendauer gekürzt. Bei 0 ms springt das Servo wie früher direkt nach oben.
 
-Einstellbar auf der Parameter-Seite: «Rampe Sprung», «Dauer Absinken (Rampe)», «Rampen-Takt».
+Einstellbar auf der Seite «Jigging-Parameter»: «Rampe Sprung», «Dauer Absinken (Rampe)», «Rampen-Takt». Oben auf der Seite startet «Jigging-Zyklus testen» einen Zyklus mit den gespeicherten Werten, in jedem Modus.
 
 **Abweichungen vom Konzept:**
 - **Gesamtdauer:** Im Deep-Sleep dauert ein Durchlauf (Wachphase ca. 8 s plus Ruhe-Hübe) etwa 50 s, nicht 20 bis 30 s. Der Ablauf wiederholt sich dauerhaft.
