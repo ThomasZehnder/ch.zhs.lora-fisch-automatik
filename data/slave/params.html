@@ -18,9 +18,16 @@
 
   <main>
     <section class="panel">
-      <h2>Test</h2>
-      <button id="jigTest" class="btn-primary" type="button" disabled>Jigging-Zyklus testen</button>
+      <div class="actions">
+        <button id="jigTest" class="btn-primary" type="button" disabled>Jigging-Zyklus testen</button>
+        <div class="actions actions-right">
+          <button id="save" class="btn-primary" type="button" disabled>Speichern</button>
+          <button id="reset" class="danger-btn" type="button" disabled>Auf Werkseinstellung zurücksetzen</button>
+        </div>
+      </div>
       <p class="hint" id="jigTestHint">Startet einen Zyklus mit den gespeicherten Werten, unabhängig vom Modus.</p>
+      <p class="hint" id="status">Verbinde mit dem Gerät …</p>
+      <p class="hint">Änderungen wirken sofort und werden auf dem Gerät gespeichert. Werte ausserhalb des zulässigen Bereichs werden begrenzt.</p>
     </section>
 
     <section class="panel">
@@ -31,15 +38,6 @@
     <section class="panel">
       <h2>Technik</h2>
       <div class="param-grid" id="grpTech"></div>
-    </section>
-
-    <section class="panel">
-      <div class="actions">
-        <button id="save" class="btn-primary" type="button" disabled>Speichern</button>
-        <button id="reset" class="danger-btn" type="button" disabled>Auf Werkseinstellung zurücksetzen</button>
-      </div>
-      <p class="hint" id="status">Verbinde mit dem Gerät …</p>
-      <p class="hint">Änderungen wirken sofort und werden auf dem Gerät gespeichert. Werte ausserhalb des zulässigen Bereichs werden begrenzt.</p>
     </section>
   </main>
 
