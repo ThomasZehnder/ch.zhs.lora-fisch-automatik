@@ -10,8 +10,11 @@ Zur Einordnung: Das Foto in diesem Ordner zeigt die Platine von oben. Die Pin-Be
 
 ```
 Powerbank LiPo 10 000 mAh, 5-V-Ausgang (USB)
+        │  USB-Kabel
+        ▼
+USB-C-Buchse des Lolin32 Lite (versorgt das Board)
         │
-        ├──► 5-V-Pad des Lolin32 Lite (VBUS / 5V)   [prüfen: Pad-Bezeichnung]
+        ├──► VBUS an der USB-C-Buchse abgegriffen (5 V)
         │         │
         │         └──► Servo (+5 V, dauerhaft)
         │
@@ -21,7 +24,7 @@ Lade-Eingang: Powerbank über USB-C laden (nicht über den Lolin32-Lader).
 ```
 
 **Regeln:**
-- Die Powerbank hängt am 5-V-Pad. Der Servo hängt dauerhaft an derselben 5-V-Leitung. Es gibt keinen Schalt-MOSFET. Ohne PWM-Signal zieht das Servo kaum Strom.
+- Die Powerbank versorgt das Board über die USB-C-Buchse. Die 5 V für den Servo werden an der Buchse (VBUS) abgegriffen, der Servo hängt dauerhaft daran. Es gibt keinen Schalt-MOSFET. Ohne PWM-Signal zieht das Servo kaum Strom.
 - Kein Boost-Regler nötig. Keine NiMH-Zellen im Aufbau.
 - Der JST-Stecker des Lolin32 Lite bleibt frei. Er gehört zum Lithium-Lader des Boards, und die Powerbank wird nicht darüber angeschlossen.
 - Der Servo wird **nicht** über den 3.3-V-Regler des ESP32 versorgt (Stromspitzen beim Anfahren).
@@ -79,12 +82,14 @@ Beide Sensoren am selben Bus:
 | E220-Pin | Verbindung |
 |---|---|
 | GND | GND |
-| VCC | 3.3 V oder 5 V [prüfen: Datenblatt, Versorgungsbereich des Moduls] |
+| VCC | 3.3 V (Pad „3U“ / 3V3) |
 | AUX | GPIO 33 (Eingang) |
 | TXD | GPIO 25 (RX2 am ESP32) |
 | RXD | GPIO 26 (TX2 am ESP32) |
 | M1 | GPIO 27 |
 | M0 | GPIO 14 |
+
+**Versorgung:** 3.3 V aus dem Regler des Lolin32 Lite. Beim Senden mit 22 dBm zieht das Modul kurz ca. 100–130 mA. Einen Stützkondensator (100–470 µF, Elko) nahe am Modul zwischen VCC und GND setzen, damit die Stromspitzen den 3.3-V-Regler nicht einbrechen lassen.
 
 **Logikpegel:** Der E220 arbeitet mit 3.3 V-Logik. Die Leitungen vom ESP32 passen direkt, ein Pegelwandler ist nicht nötig.
 
@@ -120,8 +125,7 @@ Beide Sensoren am selben Bus:
 
 ## Offene Punkte
 
-- Pad-Bezeichnung für 5 V am Lolin32 Lite [prüfen]
-- Versorgungsspannung E220 (3.3 V oder 5 V) [prüfen]
+- Abgriff VBUS an der USB-C-Buchse: Lötpunkt festlegen, Leiterbahn und Buchse für den Servo-Anlaufstrom ausreichend? [prüfen]
 - Auto-Off-Verhalten der gewählten Powerbank bei dem Strom im Deep-Sleep und den Hüben
 - Verhalten bei Frost (Kapazität und Abschaltung der LiPo-Powerbank)
 - Gehäuse und Wasserdichtigkeit der Sensoren und Steckverbindungen

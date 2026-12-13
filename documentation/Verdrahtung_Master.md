@@ -18,7 +18,7 @@ Der Master wird über ein USB-C-Kabel an der USB-C-Buchse des Lolin32 Lite von e
 
 ## 2. Masse (GND)
 
-Ein gemeinsamer GND für: Netzteil-Minus, ESP32-GND, E220-GND, DS18B20-GND, Summer-GND, Quittier-Taster (Gegenkontakt).
+Ein gemeinsamer GND für: Powerbank-Minus (über USB), ESP32-GND, E220-GND, DS18B20-GND, Summer-GND, Quittier-Taster (Gegenkontakt).
 
 ---
 
@@ -30,7 +30,7 @@ Schaltung wie beim Slave, siehe [powerbank lastpuls.md](powerbank%20lastpuls.md)
 ESP32 GPIO 4 ─[ R_Basis 270 Ω ]──┤  BC337 (NPN)
                                  │
                                  └───┐ Emitter → GND
-Kollektor ─[ Lastwiderstand 39 Ω ]── 5-V-Netz (Powerbank)
+Kollektor ─[ Lastwiderstand 39 Ω ]── 5 V (VBUS, an der USB-C-Buchse abgegriffen)
 ```
 
 - Ablauf: alle 10 s für 50 ms Last zuschalten (`LOAD_PULSE_INTERVAL_MS`, `LOAD_PULSE_MS` in `master/include/config.h`).
@@ -101,7 +101,7 @@ Beide Sensoren am selben Bus, wie beim Slave:
 | E220-Pin | Verbindung |
 |---|---|
 | GND | GND |
-| VCC | 3.3 V oder 5 V [prüfen: Datenblatt, Versorgungsbereich des Moduls] |
+| VCC | 3.3 V (Pad „3U“ / 3V3) |
 | AUX | GPIO 33 (Eingang) |
 | TXD | GPIO 25 (RX2 am ESP32) |
 | RXD | GPIO 26 (TX2 am ESP32) |
@@ -109,6 +109,8 @@ Beide Sensoren am selben Bus, wie beim Slave:
 | M0 | GPIO 14 |
 
 **Antenne:** Vor dem Einschalten anschrauben. Ohne Antenne nicht senden, das Modul kann beschädigt werden.
+
+**Versorgung:** 3.3 V aus dem Regler des Lolin32 Lite. Beim Senden mit 22 dBm zieht das Modul kurz ca. 100–130 mA. Einen Stützkondensator (100–470 µF, Elko) nahe am Modul zwischen VCC und GND setzen, damit die Stromspitzen den 3.3-V-Regler nicht einbrechen lassen. Beim Master ist WLAN dauerhaft aktiv (eigene Stromspitzen); bei Resets beim Senden zuerst die 3.3-V-Versorgung prüfen.
 
 **Logikpegel:** 3.3 V-Logik, Leitungen passen direkt.
 
@@ -144,8 +146,7 @@ Beide Sensoren am selben Bus, wie beim Slave:
 
 ## Offene Punkte
 
-- Netzteil für den Master: Leistung und Qualität [prüfen]
-- Pad-Bezeichnung für 5 V am Lolin32 Lite [prüfen]
-- Versorgungsspannung E220 (3.3 V oder 5 V) [prüfen]
+- Versorgung über USB-Powerbank (siehe Abschnitt 1): Laufzeit mit WLAN und LoRa dauerhaft aktiv und Auto-Off-Verhalten [prüfen]
+- Abgriff VBUS an der USB-C-Buchse für den Lastpuls, wie beim Slave [prüfen: Lötpunkt]
 - Stromaufnahme des Summers und ob ein Transistor nötig ist [prüfen]
 - Gehäuse und Montageort
