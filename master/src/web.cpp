@@ -9,6 +9,7 @@
 #include "credentials.h"
 #include "fleet.h"
 #include "mlog.h"
+#include "temps.h"
 
 // OTA-Passwort in credentials.h setzen: #define OTA_PASSWORD "..."
 // Fehlt es, ist OTA ohne Passwort offen (Warnung im Log).
@@ -34,6 +35,13 @@ void onCommand(AsyncWebSocketClient* client, uint8_t* data, size_t len) {
   } else if (strcmp(type, "set_names") == 0) {
     bool ok = fleet::setNames(doc["names"].as<JsonObjectConst>());
     client->text(ok ? "{\"type\":\"names_saved\",\"ok\":true}" : "{\"type\":\"names_saved\",\"ok\":false}");
+    ws.textAll(stateJson(millis()));
+  } else if (strcmp(type, "get_temps") == 0) {
+    client->text(temps::infoJson());
+  } else if (strcmp(type, "set_temps") == 0) {
+    bool ok = temps::configure(doc["inputs"].as<JsonArrayConst>());
+    client->text(ok ? "{\"type\":\"temps_saved\",\"ok\":true}" : "{\"type\":\"temps_saved\",\"ok\":false}");
+    client->text(temps::infoJson());
     ws.textAll(stateJson(millis()));
   }
 }

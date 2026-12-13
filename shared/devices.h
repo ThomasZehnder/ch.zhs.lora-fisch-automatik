@@ -23,9 +23,17 @@ struct Entry {
   uint8_t dsWater[8] = {0};  // DS18B20-Adresse Wasser, Null = nicht konfiguriert
 };
 
+// Temperatureingang am Master
+constexpr uint8_t MASTER_TEMPS = 2;
+struct MasterTemp {
+  char name[24];
+  uint8_t ds[8] = {0};  // DS18B20-Adresse, Null = Busreihenfolge
+};
+
 struct Data {
   uint8_t count = 0;
   Entry slaves[MAX_SLAVES];
+  MasterTemp masterTemps[MASTER_TEMPS];
   uint32_t telemetryIntervalS = 30;
   uint32_t offlineAfterS = 120;
 };
@@ -79,6 +87,14 @@ inline const Data& get() {
     parseAddr(s["ds_air"] | "", e.dsAir);
     parseAddr(s["ds_water"] | "", e.dsWater);
     data.count++;
+  }
+  JsonArrayConst mt = doc["master"]["temps"].as<JsonArrayConst>();
+  for (uint8_t i = 0; i < MASTER_TEMPS; i++) {
+    JsonObjectConst t = mt[i].as<JsonObjectConst>();
+    const char* fallback = i == 0 ? "Temperatur 1" : "Temperatur 2";
+    const char* name = t["name"] | "";
+    strlcpy(data.masterTemps[i].name, name[0] ? name : fallback, sizeof(data.masterTemps[i].name));
+    parseAddr(t["ds"] | "", data.masterTemps[i].ds);
   }
   data.telemetryIntervalS = doc["thresholds"]["telemetryIntervalS"] | 30;
   data.offlineAfterS = doc["thresholds"]["offlineAfterS"] | 120;

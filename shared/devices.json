@@ -22,6 +22,12 @@
       "ds_water": "28D147E300000094"
     }
   ],
+  "master": {
+    "temps": [
+      { "name": "Temperatur 1", "ds": "" },
+      { "name": "Temperatur 2", "ds": "" }
+    ]
+  },
   "thresholds": {
     "telemetryIntervalS": 30,
     "offlineAfterS": 120

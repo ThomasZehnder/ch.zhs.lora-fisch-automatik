@@ -3,6 +3,7 @@
 #include "config.h"
 #include "fleet.h"
 #include "mlog.h"
+#include "temps.h"
 #include "web.h"
 #include "../../shared/protocol.h"
 #include "../../shared/e220.h"
@@ -150,6 +151,8 @@ void setup() {
     mlog::printf("E220: AUX bleibt LOW nach Wechsel in den Normalbetrieb");
   }
 
+  temps::begin();
+
   esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
   fleet::begin();
   web::begin();
@@ -170,6 +173,7 @@ void loop() {
   }
 
   web::loop(now);
+  temps::loop(now);
 
   if (now - lastDiagMs >= 10000) {
     lastDiagMs = now;

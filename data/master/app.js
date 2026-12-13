@@ -1,6 +1,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const fmt = (v) => (typeof v === "number" ? v.toFixed(1) : "–");
+  // Text für innerHTML entschärfen (Namen aus devices.json)
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   let ws = null;
   let connectStart = 0;
@@ -146,6 +148,8 @@
       rssi = `${fmtRssi(masterInfo.rssi)}, Slave ${masterInfo.rssi_slave}, ${fmtSince(masterInfo.rssi_age_s)}`;
     }
 
+    const mt = masterInfo && Array.isArray(masterInfo.temps) ? masterInfo.temps : [];
+
     card.className = "card slave" + (online ? "" : " alarm");
     card.innerHTML = `
       <div class="head">
@@ -158,6 +162,7 @@
         <dt>Letzte Verbindung</dt><dd>${sinceText}</dd>
         <dt>Laufzeit Master</dt><dd>${uptime}</dd>
         <dt>Letzter LoRa-Empfang</dt><dd>${rssi}</dd>
+        ${mt.map((t) => `<dt>${esc(t.name)}</dt><dd>${fmt(t.value)} °C</dd>`).join("")}
       </dl>
     `;
     if (!online) {

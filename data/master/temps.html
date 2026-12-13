@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ma Fischautomatik Temperaturen</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .input-grid { display: grid; gap: 16px; }
+    .input-row { display: grid; gap: 6px; }
+    .input-row h3 { margin: 0; font-size: 1rem; }
+    .input-row label { color: var(--muted); font-size: 0.9rem; }
+    .input-row input, .input-row select {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--fg);
+      font-size: 1rem;
+      max-width: 100%;
+    }
+    .save-btn {
+      margin-top: 16px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .save-btn:disabled { opacity: 0.5; cursor: default; }
+    .bus-list { display: grid; gap: 8px; margin-top: 8px; }
+    .bus-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .bus-item code { font-size: 0.95rem; word-break: break-all; }
+    .bus-item .val { font-weight: 600; }
+    .bus-item .use { color: var(--muted); width: 100%; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Temperaturen</h1>
+    <div class="header-right">
+      <a class="nav-link" href="index.html">Übersicht</a>
+      <a class="nav-link" href="slaves.html">Slaves</a>
+      <a class="nav-link" href="log.html">Logger</a>
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Sensoren am Bus</h2>
+      <p class="hint">Alle 10 s neu gemessen. Einen Sensor erkennst du, indem du ihn kurz in der Hand anwärmst.</p>
+      <div id="bus" class="bus-list"><p class="hint">Warte auf Daten …</p></div>
+    </section>
+
+    <section class="panel">
+      <h2>Eingänge</h2>
+      <p class="hint">Name max. 23 Zeichen, leer = Name aus devices.json. „Standard“ = Adresse aus devices.json. Die Einstellungen werden auf dem Master gespeichert und gelten sofort.</p>
+      <form id="form">
+        <div id="inputs" class="input-grid"></div>
+        <button id="saveBtn" class="save-btn" type="submit" disabled>Speichern</button>
+        <p class="hint" id="saveHint"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="temps.js"></script>
+</body>
+</html>

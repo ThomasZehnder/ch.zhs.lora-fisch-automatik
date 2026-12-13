@@ -10,6 +10,10 @@ constexpr uint8_t  PIN_LORA_AUX = 33;  // Eingang
 constexpr uint32_t LORA_BAUD    = 9600;
 constexpr uint32_t LORA_AUX_TIMEOUT = 2000;
 
+// Temperatur: 2 × DS18B20 am selben Bus, Pull-Up 4.7 kΩ gegen 3.3 V
+constexpr uint8_t  PIN_ONEWIRE  = 16;
+constexpr uint32_t TEMP_INTERVAL_MS = 10000;  // Abstand zwischen zwei Messungen
+
 // Alarm
 constexpr uint8_t  PIN_SUMMER   = 19;  // Summer (aktiver Piezo, HIGH = an)
 constexpr uint8_t  PIN_ACK_BTN  = 23;  // Quittier-Taster gegen GND, interner Pull-Up

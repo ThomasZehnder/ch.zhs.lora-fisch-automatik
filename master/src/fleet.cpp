@@ -2,6 +2,7 @@
 #include <ArduinoJson.h>
 #include <Preferences.h>
 #include "mlog.h"
+#include "temps.h"
 #include "../../shared/devices.h"
 
 namespace {
@@ -195,6 +196,15 @@ String stateJson(uint32_t nowMs, uint32_t clients) {
     m["rssi_age_s"] = (nowMs - lastRssiMs) / 1000;
   } else {
     m["rssi"] = nullptr;
+  }
+  // Eigene Temperaturen: [{name, value}], value in °C mit einer Nachkommastelle, null = kein Sensor
+  JsonArray mt = m["temps"].to<JsonArray>();
+  for (uint8_t i = 0; i < temps::COUNT; i++) {
+    JsonObject o = mt.add<JsonObject>();
+    o["name"] = temps::name(i);
+    float t = temps::get(i);
+    if (isnan(t)) o["value"] = nullptr;
+    else o["value"] = roundf(t * 10.0f) / 10.0;
   }
   doc["offline_after_s"] = d.offlineAfterS;
   JsonArray arr = doc["slaves"].to<JsonArray>();

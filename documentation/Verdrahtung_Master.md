@@ -18,7 +18,7 @@ Der Master wird über ein USB-C-Kabel an der USB-C-Buchse des Lolin32 Lite von e
 
 ## 2. Masse (GND)
 
-Ein gemeinsamer GND für: Netzteil-Minus, ESP32-GND, E220-GND, Summer-GND, Quittier-Taster (Gegenkontakt).
+Ein gemeinsamer GND für: Netzteil-Minus, ESP32-GND, E220-GND, DS18B20-GND, Summer-GND, Quittier-Taster (Gegenkontakt).
 
 ---
 
@@ -69,6 +69,33 @@ Kollektor ─[ Lastwiderstand 39 Ω ]── 5-V-Netz (Powerbank)
 
 ---
 
+## 5a. Temperatur (2 × DS18B20)
+
+Beide Sensoren am selben Bus, wie beim Slave:
+
+| Leitung | Verbindung |
+|---|---|
+| VDD (rot) | 3.3 V |
+| GND (schwarz) | GND |
+| DATA (gelb) | GPIO 16 |
+
+- Ein gemeinsamer Pull-Up **4.7 kΩ** zwischen DATA und 3.3 V (nur einmal im Bus).
+- Zuordnung und Anzeigenamen in `shared/devices.json` unter `master.temps` (zwei Einträge mit `name` und `ds`):
+  ```json
+  "master": {
+    "temps": [
+      { "name": "Temperatur 1", "ds": "28AABBCCDD000011" },
+      { "name": "Temperatur 2", "ds": "" }
+    ]
+  }
+  ```
+  `ds` ist die Sensoradresse (16 Hex-Zeichen). Leer = der nächste freie Sensor in Busreihenfolge. Änderungen an `devices.json` brauchen neues Flashen der Firmware.
+- Im Webfrontend (Seite „Temperaturen“) lassen sich Name und Sensor je Eingang überschreiben. Die Seite zeigt alle gefundenen Sensoren mit Adresse und Messwert. Die Einstellungen liegen im NVS (Namespace `temps`), überstehen uploadfs und gelten sofort. „Standard“ bzw. ein leerer Name = wieder der Eintrag aus `devices.json`.
+- Die gefundenen Adressen und die Zuordnung stehen beim Start im Logger.
+- Messung alle 10 s (`TEMP_INTERVAL_MS`), Anzeige in der Masterkarte des Webfrontends.
+
+---
+
 ## 6. LoRa E220-900T22D
 
 | E220-Pin | Verbindung |
@@ -95,6 +122,7 @@ Kollektor ─[ Lastwiderstand 39 Ω ]── 5-V-Netz (Powerbank)
 |---|---|---|---|
 | 4 | Lastpuls (BC337) | Ausgang | RTC-fähig, für die Powerbank |
 | 14 | LoRa M0 | Ausgang | gibt beim Booten kurz Signale aus, unkritisch |
+| 16 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ, kein Strapping-Pin |
 | 19 | Summer | Ausgang | aktiv HIGH |
 | 22 | Onboard-LED | Ausgang | Active LOW |
 | 23 | Quittier-Taster | Eingang | Pull-up, gegen GND |
