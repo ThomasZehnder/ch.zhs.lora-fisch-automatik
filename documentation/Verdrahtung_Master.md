@@ -73,13 +73,13 @@ Kollektor ─[ Lastwiderstand 39 Ω ]── 5-V-Netz (Powerbank)
 
 | E220-Pin | Verbindung |
 |---|---|
-| VCC | 3.3 V oder 5 V [prüfen: Datenblatt, Versorgungsbereich des Moduls] |
 | GND | GND |
-| TXD | GPIO 32 (RX2 am ESP32) |
-| RXD | GPIO 33 (TX2 am ESP32) |
-| M0 | GPIO 26 |
-| M1 | GPIO 25 |
-| AUX | GPIO 35 (Eingang, nur Input am ESP32) |
+| VCC | 3.3 V oder 5 V [prüfen: Datenblatt, Versorgungsbereich des Moduls] |
+| AUX | GPIO 33 (Eingang) |
+| TXD | GPIO 25 (RX2 am ESP32) |
+| RXD | GPIO 26 (TX2 am ESP32) |
+| M1 | GPIO 27 |
+| M0 | GPIO 14 |
 
 **Antenne:** Vor dem Einschalten anschrauben. Ohne Antenne nicht senden, das Modul kann beschädigt werden.
 
@@ -94,14 +94,14 @@ Kollektor ─[ Lastwiderstand 39 Ω ]── 5-V-Netz (Powerbank)
 | GPIO | Funktion | Richtung | Hinweis |
 |---|---|---|---|
 | 4 | Lastpuls (BC337) | Ausgang | RTC-fähig, für die Powerbank |
+| 14 | LoRa M0 | Ausgang | gibt beim Booten kurz Signale aus, unkritisch |
 | 19 | Summer | Ausgang | aktiv HIGH |
 | 22 | Onboard-LED | Ausgang | Active LOW |
 | 23 | Quittier-Taster | Eingang | Pull-up, gegen GND |
-| 25 | LoRa M1 | Ausgang | |
-| 26 | LoRa M0 | Ausgang | |
-| 32 | LoRa RX (RX2) | Eingang | |
-| 33 | LoRa TX (TX2) | Ausgang | |
-| 35 | LoRa AUX | Eingang | nur Input, kein interner Pull-up |
+| 25 | LoRa RX (RX2) | Eingang | ← E220 TXD |
+| 26 | LoRa TX (TX2) | Ausgang | → E220 RXD |
+| 27 | LoRa M1 | Ausgang | |
+| 33 | LoRa AUX | Eingang | |
 
 ---
 

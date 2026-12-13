@@ -7,7 +7,7 @@
 // Bedienung im Seriellen Monitor: Enter (oder beliebige Taste) = erneut lesen.
 
 #include <Arduino.h>
-#include "config.h"  // Pins aus slave/include (gleiche Verdrahtung wie Master)
+#include "config.h"  // Pins aus master/include bzw. slave/include (je nach Env)
 #include "../../shared/e220.h"
 
 namespace {

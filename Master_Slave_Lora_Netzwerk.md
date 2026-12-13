@@ -15,8 +15,8 @@ Ein Master sammelt die Daten von bis zu drei Slave-Stationen über LoRa und zeig
 
 Das Projekt ist bereits eine Slave-Station. Die folgenden Punkte stammen aus dem Code und den Plänen `PLAN.md` und `PLAN_Webmonitoring.md`.
 
-- **Hardware:** ESP32 Lolin32 Lite, Ebyte E220-900T22D (868 MHz, UART, Steuerpins M0 = GPIO 26, M1 = GPIO 25, AUX = GPIO 35, Serial2 an GPIO 32/33).
-- **Sensorik:** Neigungsschalter SW-520D an GPIO 27 (Schalter, kein Winkelsensor), zwei DS18B20 (Luft und Wasser) am Bus an GPIO 14. Keine Spannungsmessung, siehe Abschnitt „Spannungsmessung entfernt“.
+- **Hardware:** ESP32 Lolin32 Lite, Ebyte E220-900T22D (868 MHz, UART, Steuerpins M0 = GPIO 14, M1 = GPIO 27, AUX = GPIO 33, Serial2 RX/TX an GPIO 25/26, bei Master und Slave gleich).
+- **Sensorik:** Neigungsschalter SW-520D an GPIO 32 (Schalter, kein Winkelsensor), zwei DS18B20 (Luft und Wasser) am Bus an GPIO 16. Keine Spannungsmessung, siehe Abschnitt „Spannungsmessung entfernt“.
 - **Versorgung (Entscheidung):** Powerbank LiPo 10 000 mAh mit 5-V-Ausgang, direkt an den 5V-Pin des Lolin32 Lite. Kein Boost nötig. Begründung: günstigste kompakte Lösung. Der bisherige Einzelbetrieb mit 4 × NiMH und Boost (`PLAN.md`) ist damit für die Slaves ersetzt.
 - **Betrieb:** Deep-Sleep. Der Timer weckt alle 10 s. Jeder Zyklus beginnt mit dem Jigging-Ablauf (ca. 8 s wach) und einer LoRa-Sendung. Danach folgen drei Ruhe-Hübe um 5° im 10-s-Takt. Eine Neigung löst sofort eine LoRa-Sendung aus.
 - **Aktuelles LoRa-Paket:** Binärpaket mit fester Länge (26 Byte, Protokollversion 4) mit MAC, Nummer, Sequenz, Messwerten, Laufzeit, Feldstärke und CRC-8. Details im Abschnitt „LoRa-Protokoll“.

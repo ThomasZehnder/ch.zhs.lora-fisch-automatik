@@ -51,10 +51,10 @@ Ein gemeinsamer Sternpunkt für GND: Powerbank-Minus, Servo-GND, ESP32-GND, DS18
 
 | Anschluss | Verbindung |
 |---|---|
-| Schalter-Kontakt 1 | GPIO 27 |
+| Schalter-Kontakt 1 | GPIO 32 |
 | Schalter-Kontakt 2 | GND |
 
-Interner Pull-Up (`INPUT_PULLUP`). LOW = geneigt. GPIO 27 ist RTC-fähig und weckt aus dem Deep-Sleep.
+Interner Pull-Up (`INPUT_PULLUP`). LOW = geneigt. GPIO 32 ist RTC-fähig und weckt aus dem Deep-Sleep.
 
 ---
 
@@ -66,7 +66,7 @@ Beide Sensoren am selben Bus:
 |---|---|
 | VDD (rot) | 3.3 V (Pad „3U“ / 3V3) |
 | GND (schwarz) | GND |
-| DATA (gelb) | GPIO 14 |
+| DATA (gelb) | GPIO 16 |
 
 - Ein gemeinsamer Pull-Up **4.7 kΩ** zwischen DATA und 3.3 V (nur einmal im Bus).
 - Sensor „Luft“ und Sensor „Wasser“: Adressen nach dem ersten Start notieren und in `include/config.h` eintragen.
@@ -78,13 +78,13 @@ Beide Sensoren am selben Bus:
 
 | E220-Pin | Verbindung |
 |---|---|
-| VCC | 3.3 V oder 5 V [prüfen: Datenblatt, Versorgungsbereich des Moduls] |
 | GND | GND |
-| TXD | GPIO 32 (RX2 am ESP32) |
-| RXD | GPIO 33 (TX2 am ESP32) |
-| M0 | GPIO 26 |
-| M1 | GPIO 25 |
-| AUX | GPIO 35 (Eingang, nur Input am ESP32) |
+| VCC | 3.3 V oder 5 V [prüfen: Datenblatt, Versorgungsbereich des Moduls] |
+| AUX | GPIO 33 (Eingang) |
+| TXD | GPIO 25 (RX2 am ESP32) |
+| RXD | GPIO 26 (TX2 am ESP32) |
+| M1 | GPIO 27 |
+| M0 | GPIO 14 |
 
 **Logikpegel:** Der E220 arbeitet mit 3.3 V-Logik. Die Leitungen vom ESP32 passen direkt, ein Pegelwandler ist nicht nötig.
 
@@ -98,14 +98,14 @@ Beide Sensoren am selben Bus:
 |---|---|---|---|
 | 4 | Lastpuls (BC337) | Ausgang | RTC, im Deep-Sleep nach GND gezogen |
 | 13 | Servo PWM | Ausgang | |
-| 14 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ |
+| 14 | LoRa M0 | Ausgang | gibt beim Booten kurz Signale aus, unkritisch |
+| 16 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ, kein Strapping-Pin |
 | 22 | Onboard-LED | Ausgang | Active LOW |
-| 25 | LoRa M1 | Ausgang | RTC-fähig |
-| 26 | LoRa M0 | Ausgang | |
-| 27 | Neigungsschalter | Eingang | RTC, Pull-Up, weckt |
-| 32 | LoRa RX (RX2) | Eingang | |
-| 33 | LoRa TX (TX2) | Ausgang | |
-| 35 | LoRa AUX | Eingang | nur Input, kein interner Pull-up |
+| 25 | LoRa RX (RX2) | Eingang | ← E220 TXD |
+| 26 | LoRa TX (TX2) | Ausgang | → E220 RXD |
+| 27 | LoRa M1 | Ausgang | |
+| 32 | Neigungsschalter | Eingang | RTC, Pull-Up, weckt |
+| 33 | LoRa AUX | Eingang | |
 
 ---
 

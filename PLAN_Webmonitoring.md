@@ -11,7 +11,7 @@
 
 ## Ziel
 Ein einfaches Webfrontend auf dem ESP32 (Lolin32 Lite), das im Feld ohne Internet funktioniert. Es zeigt:
-- Signale: Neigungsschalter-Ereignisse (GPIO 27), letzter LoRa-Sendestatus, Lufttemperatur und Wassertemperatur (je ein DS18B20 am 1-Wire-Bus, GPIO 14)
+- Signale: Neigungsschalter-Ereignisse (GPIO 32), letzter LoRa-Sendestatus, Lufttemperatur und Wassertemperatur (je ein DS18B20 am 1-Wire-Bus, GPIO 16)
 
 Es bietet einen Slider, um das Modellservo (GPIO 13) im **Manuell-Modus** zu steuern.
 
@@ -23,7 +23,7 @@ Die Kommunikation läuft über WebSocket. Die Werte werden live aktualisiert, oh
 - **Stromverbrauch:** Das System schläft normalerweise im Deep-Sleep. WLAN ist im Schlafmodus aus. Das Webfrontend darf nur in einem **Wartungsfenster** aktiv sein, damit das Gerät nicht unnötig Strom verbraucht.
 - **Netzwerk:** Der ESP32 loggt sich als Station in das bestehende WLAN `zhs_22_wil` ein. SSID und Passwort kommen aus `include/credentials.h` (nicht im Git, Vorlage: `include/credentials.example.h`).
 - **WLAN-Suche nur nach dem Booten:** Nach jedem Boot wird einmal nach `zhs_22_wil` gesucht (Timeout 30 s). Ist das Netz sichtbar, bleibt das Gerät wach und verbindet sich. Ist es nicht sichtbar, wird WLAN ausgeschaltet und der Deep-Sleep gestartet. Während der Wartung besteht kein Deep-Sleep.
-- **Pins bleiben unverändert:** Servo GPIO 13, Neigung GPIO 27, DS18B20 GPIO 14, LoRa UART2 (16/17), M0/M1 (4/2), AUX (15).
+- **Pin-Belegung (Stand siehe `documentation/Verdrahtung_Slave.md`):** Servo GPIO 13, Neigung GPIO 32, DS18B20 GPIO 16, LoRa UART2 RX/TX (25/26), M0/M1 (14/27), AUX (33), Lastpuls GPIO 4, Onboard-LED GPIO 22.
 
 ---
 
@@ -132,7 +132,7 @@ Keine offenen Entscheidungen mehr.
 
 **Entschieden:**
 - Servo-Bereich 0–180°.
-- Lufttemperatur und Wassertemperatur (zwei DS18B20 am selben Bus, GPIO 14) werden im Frontend angezeigt.
+- Lufttemperatur und Wassertemperatur (zwei DS18B20 am selben Bus, GPIO 16) werden im Frontend angezeigt.
 - Inaktivitäts-Timeout der Wartung: 5 min.
 - Kein Taster für Wartungsstart. WLAN wird nur nach dem Booten aktiviert.
 

@@ -10,33 +10,33 @@
 - **Peripherie:**
   - Ebyte E220-900T22D LoRa-Modul (UART-Schnittstelle, LLCC68-Chip, softwareseitig auf 868 MHz für Schweden/EU eingestellt).
   - Modellservo (5 V, dauerhaft am 5-V-Netz). Kein Schalt-MOSFET: Ohne PWM-Signal zieht das Servo kaum Strom.
-  - Zwei DS18B20 Temperatursensoren (Lufttemperatur und Wassertemperatur, beide am One-Wire-Bus an GPIO 14).
-  - SW-520D mechanischer Kugel-Neigungsschalter (an GPIO 27 gegen GND verdrahtet, nutzt internen Pull-Up).
+  - Zwei DS18B20 Temperatursensoren (Lufttemperatur und Wassertemperatur, beide am One-Wire-Bus an GPIO 16).
+  - SW-520D mechanischer Kugel-Neigungsschalter (an GPIO 32 gegen GND verdrahtet, nutzt internen Pull-Up).
 
 ---
 
 ## Pin-Belegungs-Referenz
-- **Ebyte LoRa:** TXD -> GPIO 32 (RX2) | RXD -> GPIO 33 (TX2) | M0 -> GPIO 26 | M1 -> GPIO 25 | AUX -> GPIO 35 (nur Input)
+- **Ebyte LoRa:** TXD -> GPIO 25 (RX2) | RXD -> GPIO 26 (TX2) | M0 -> GPIO 14 | M1 -> GPIO 27 | AUX -> GPIO 33
 - **Master-Alarm:** Summer -> GPIO 19 | Quittier-Taster -> GPIO 23 | Lebenszeichen-LED -> GPIO 22
 - **Modellservo:** PWM -> GPIO 13
-- **Temperatur (2 × DS18B20):** Data beider Sensoren -> GPIO 14 (ein gemeinsamer 4.7kΩ Pull-Up gegen 3.3V)
-- **Neigungsschalter:** OUT -> GPIO 27 (Nutzt internen `INPUT_PULLUP`)
+- **Temperatur (2 × DS18B20):** Data beider Sensoren -> GPIO 16 (ein gemeinsamer 4.7kΩ Pull-Up gegen 3.3V)
+- **Neigungsschalter:** OUT -> GPIO 32 (Nutzt internen `INPUT_PULLUP`)
 
 ---
 
 ## Phase 1: Modulare Hardware-Tests (Einzelne Prompts an die KI)
 
 ### Schritt 1.1: Neigungsschalter & Deep-Sleep Wakeup
-* **KI-Prompt:** "Schreibe einen minimalen Arduino C++ Code für das Lolin32 Lite. Der ESP32 soll in den Deep-Sleep versetzt werden. Er soll sofort aufwachen, wenn der mechanische Neigungsschalter SW-520D an GPIO 27 auslöst (Wechsel von HIGH auf LOW durch internen Pull-Up). Nach dem Aufwachen soll die blaue Onboard-LED an GPIO 22 (Active LOW) für 3 Sekunden blinken und das Board schläft wieder ein."
+* **KI-Prompt:** "Schreibe einen minimalen Arduino C++ Code für das Lolin32 Lite. Der ESP32 soll in den Deep-Sleep versetzt werden. Er soll sofort aufwachen, wenn der mechanische Neigungsschalter SW-520D an GPIO 32 auslöst (Wechsel von HIGH auf LOW durch internen Pull-Up). Nach dem Aufwachen soll die blaue Onboard-LED an GPIO 22 (Active LOW) für 3 Sekunden blinken und das Board schläft wieder ein."
 
 ### Schritt 1.2: Servo-Ansteuerung per PWM
 * **KI-Prompt:** "Schreibe einen Test-Code für ein Modellservo an GPIO 13. Das Servo ist dauerhaft an 5 V angeschlossen. Warte 200 ms, fahre das Servo von 0 auf 90 Grad und wieder zurück. Danach wird das PWM-Signal abgeschaltet."
 
 ### Schritt 1.3: Ebyte LoRa-Modul initialisieren & Senden (UART2)
-* **KI-Prompt:** "Schreibe einen Code, um das Ebyte E220-Modul über Hardware-Serial2 (Pins 32 und 33) des ESP32 anzusprechen. Die Steuerpins M0 (GPIO 26) und M1 (GPIO 25) sollen im Normalbetrieb auf LOW gesetzt werden. Sende alle 5 Sekunden eine Test-Nachricht 'Hello LoRa' über die serielle Schnittstelle. Lies den AUX-Pin (GPIO 35) aus, um sicherzustellen, dass das Modul vor dem Senden nicht ausgelastet ist."
+* **KI-Prompt:** "Schreibe einen Code, um das Ebyte E220-Modul über Hardware-Serial2 (RX GPIO 25, TX GPIO 26) des ESP32 anzusprechen. Die Steuerpins M0 (GPIO 14) und M1 (GPIO 27) sollen im Normalbetrieb auf LOW gesetzt werden. Sende alle 5 Sekunden eine Test-Nachricht 'Hello LoRa' über die serielle Schnittstelle. Lies den AUX-Pin (GPIO 33) aus, um sicherzustellen, dass das Modul vor dem Senden nicht ausgelastet ist."
 
 ### Schritt 1.4: Temperaturen (2 × DS18B20) auslesen
-* **KI-Prompt:** "Schreibe einen Code, der die Temperaturen zweier DS18B20 Sensoren an GPIO 14 (Lufttemperatur und Wassertemperatur, mittels DallasTemperature-Bibliothek, Sensoren über ihre feste Adresse ansprechen) ausliest. Gib beide Werte im Seriellen Monitor aus."
+* **KI-Prompt:** "Schreibe einen Code, der die Temperaturen zweier DS18B20 Sensoren an GPIO 16 (Lufttemperatur und Wassertemperatur, mittels DallasTemperature-Bibliothek, Sensoren über ihre feste Adresse ansprechen) ausliest. Gib beide Werte im Seriellen Monitor aus."
 
 ---
 
@@ -45,7 +45,7 @@
 * **KI-Prompt für den finalen Code:**
   "Führe nun alle vorherigen Schritte zu einem einzigen, robusten Produktions-Code zusammen. Die Programmlogik soll wie folgt ablaufen:
   1. Der ESP32 befindet sich im Deep-Sleep. Das Ebyte-LoRa-Modul schläft ebenfalls (M0=HIGH, M1=HIGH), das PWM-Signal des Servos ist aus.
-  2. Der mechanische Neigungsschalter an GPIO 27 löst aus und weckt den ESP32 per Hardware-Interrupt auf.
+  2. Der mechanische Neigungsschalter an GPIO 32 löst aus und weckt den ESP32 per Hardware-Interrupt auf.
   3. Das Aufwachen durch LOW gilt als Ereignis. Die Messwerte werden per LoRa gesendet, kein Servo-Zyklus.
   4. Der Timer weckt den ESP32 alle 10 s. Dann laufen Jigging-Phasen 1–3 (ca. 8 s wach), das LoRa-Senden und danach die Ruhe-Phase (drei Hübe um 5° im 10-s-Takt).
   5. Das System liest die aktuelle Luft- und Wassertemperatur (2 × DS18B20) aus.
@@ -55,7 +55,7 @@
   9. Der ESP32 legt sich wieder in den Deep-Sleep und wartet auf das nächste Ereignis."
 
 ### Aufweck-Quellen (Stand Umsetzung)
-- **Neigungsschalter (GPIO 27):** Weckt sofort. Das Aufwachen durch LOW gilt als Ereignis. Es werden nur die Messwerte per LoRa gesendet, **kein Servo-Zyklus**. Danach wieder Deep-Sleep. Gleiches Verhalten im WLAN-Betrieb.
+- **Neigungsschalter (GPIO 32):** Weckt sofort. Das Aufwachen durch LOW gilt als Ereignis. Es werden nur die Messwerte per LoRa gesendet, **kein Servo-Zyklus**. Danach wieder Deep-Sleep. Gleiches Verhalten im WLAN-Betrieb.
 - **Timer (alle 10 s):** Weckt den ESP32 im 10-s-Takt und gibt jedes Mal einen Lastpuls aus (`LOAD_PULSE_INTERVAL_MS`). Schritt 0 ist der Jigging-Zyklus (Phasen 1–3, ca. 8 s wach, dann LoRa). Die Aufwachen 1 bis 3 geben nur den Lastpuls aus. Danach beginnt der nächste Jigging-Zyklus (`JIG_PAUSE_MS / LOAD_PULSE_INTERVAL_MS` Lastpuls-Aufwachen dazwischen, mit den Standardwerten alle 40 s). Die Intervalle stehen in `include/config.h`.
 - **Kaltstart:** WLAN-Suche (30 s), ohne Erfolg Deep-Sleep. Mit Erfolg Wartungsmodus (siehe `PLAN_Webmonitoring.md`).
 

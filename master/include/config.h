@@ -2,11 +2,11 @@
 #include <Arduino.h>
 
 // LoRa (E220), gleiche Verdrahtung wie beim Slave
-constexpr uint8_t  PIN_LORA_RX  = 32;  // ESP32 RX2 <- E220 TXD
-constexpr uint8_t  PIN_LORA_TX  = 33;  // ESP32 TX2 -> E220 RXD
-constexpr uint8_t  PIN_LORA_M0  = 26;
-constexpr uint8_t  PIN_LORA_M1  = 25;
-constexpr uint8_t  PIN_LORA_AUX = 35;  // Eingang (nur Input am ESP32)
+constexpr uint8_t  PIN_LORA_RX  = 25;  // ESP32 RX2 <- E220 TXD
+constexpr uint8_t  PIN_LORA_TX  = 26;  // ESP32 TX2 -> E220 RXD
+constexpr uint8_t  PIN_LORA_M0  = 14;
+constexpr uint8_t  PIN_LORA_M1  = 27;
+constexpr uint8_t  PIN_LORA_AUX = 33;  // Eingang
 constexpr uint32_t LORA_BAUD    = 9600;
 constexpr uint32_t LORA_AUX_TIMEOUT = 2000;
 

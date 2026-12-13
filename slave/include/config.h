@@ -5,14 +5,14 @@
 // Pin-Belegung (laut PLAN.md)
 // ---------------------------------------------------------------
 constexpr uint8_t PIN_LED          = 22;  // blaue Onboard-LED (Active LOW, nur Info)
-constexpr uint8_t PIN_TILT         = 27;  // SW-520D, gegen GND, interner Pull-Up, LOW = geneigt
-constexpr uint8_t PIN_ONEWIRE      = 14;  // 2 × DS18B20 (Luft, Wasser)
+constexpr uint8_t PIN_TILT         = 32;  // RTC-fähig (Deep-Sleep-Wecker), SW-520D, gegen GND, interner Pull-Up, LOW = geneigt
+constexpr uint8_t PIN_ONEWIRE      = 16;  // 2 × DS18B20 (Luft, Wasser)
 constexpr uint8_t PIN_SERVO_PWM    = 13;  // Modellservo
-constexpr uint8_t PIN_LORA_RX      = 32;  // ESP32 RX2 <- E220 TXD
-constexpr uint8_t PIN_LORA_TX      = 33;  // ESP32 TX2 -> E220 RXD
-constexpr uint8_t PIN_LORA_M0      = 26;
-constexpr uint8_t PIN_LORA_M1      = 25;
-constexpr uint8_t PIN_LORA_AUX     = 35;  // Eingang (nur Input am ESP32)
+constexpr uint8_t PIN_LORA_RX      = 25;  // ESP32 RX2 <- E220 TXD
+constexpr uint8_t PIN_LORA_TX      = 26;  // ESP32 TX2 -> E220 RXD
+constexpr uint8_t PIN_LORA_M0      = 14;
+constexpr uint8_t PIN_LORA_M1      = 27;
+constexpr uint8_t PIN_LORA_AUX     = 33;  // Eingang
 constexpr uint8_t PIN_LOAD_PULSE   = 4;   // Lastpuls für Powerbank: GPIO4 (RTC-fähig) -> R_Basis 270 Ω -> BC337 (siehe documentation/powerbank lastpuls.md)
 
 // ---------------------------------------------------------------

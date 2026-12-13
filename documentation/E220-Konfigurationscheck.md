@@ -61,8 +61,8 @@ Die Firmware läuft in allen Fällen weiter.
 ## 3. Prüfprogramm `e220_check`
 
 - Quelle: [`tools/e220_check/main_e220_check.cpp`](../tools/e220_check/main_e220_check.cpp)
-- PlatformIO-Env: `e220_check`
-- Pins: aus `slave/include/config.h` (gleiche Verdrahtung bei Master und Slave, TXD → GPIO 32, RXD → GPIO 33, M0 → GPIO 26, M1 → GPIO 25, AUX → GPIO 35; siehe [Verdrahtung_Master.md](Verdrahtung_Master.md) und [Verdrahtung_Slave.md](Verdrahtung_Slave.md), E220-Abschnitt)
+- PlatformIO-Env: `e220_check_master` bzw. `e220_check_slave`
+- Pins: je nach Env aus `master/include/config.h` oder `slave/include/config.h`. Master und Slave sind gleich verdrahtet: TXD → GPIO 25, RXD → GPIO 26, M0 → GPIO 14, M1 → GPIO 27, AUX → GPIO 33. Siehe [Verdrahtung_Master.md](Verdrahtung_Master.md) und [Verdrahtung_Slave.md](Verdrahtung_Slave.md), E220-Abschnitt.
 
 Das Programm liest die im Modul gespeicherte Konfiguration und vergleicht sie Feld für Feld mit `e220::SOLL`. Es **schreibt nichts**.
 
