@@ -24,6 +24,15 @@ bool servoOffScheduled = false;
 uint8_t dsAddrAir[8] = {0};
 uint8_t dsAddrWater[8] = {0};
 
+// Onboard-LED: zwei Quellen aus verschiedenen Tasks, daher gemeinsam geschützt
+portMUX_TYPE ledMux = portMUX_INITIALIZER_UNLOCKED;
+bool ledProgram = false;
+bool ledLoad = false;
+
+void writeLed() {
+  digitalWrite(PIN_LED, (ledProgram || ledLoad) ? LOW : HIGH);  // Active LOW
+}
+
 bool addrSet(const uint8_t* a) {
   for (int i = 0; i < 8; i++) {
     if (a[i] != 0) return true;
@@ -199,9 +208,23 @@ bool waitAux(uint32_t timeoutMs) {
 
 namespace hw {
 
+void setLed(bool on) {
+  portENTER_CRITICAL(&ledMux);
+  ledProgram = on;
+  writeLed();
+  portEXIT_CRITICAL(&ledMux);
+}
+
+void setLedLoad(bool on) {
+  portENTER_CRITICAL(&ledMux);
+  ledLoad = on;
+  writeLed();
+  portEXIT_CRITICAL(&ledMux);
+}
+
 void initPins() {
   pinMode(PIN_LED, OUTPUT);
-  digitalWrite(PIN_LED, HIGH);  // LED aus (Active LOW)
+  setLed(false);  // leuchtet weiter, falls der Lastpuls schon läuft
 
   pinMode(PIN_TILT, INPUT_PULLUP);
   // Pull-Up auch im Deep-Sleep halten (RTC-GPIO)
@@ -248,7 +271,7 @@ void setSensorAddrs(const uint8_t air[8], const uint8_t water[8]) {
 
 void shutdownForSleep() {
   servoPowerOff();
-  digitalWrite(PIN_LED, HIGH);
+  setLed(false);
   loraSleep();
 }
 

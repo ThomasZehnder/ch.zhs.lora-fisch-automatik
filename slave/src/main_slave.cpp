@@ -83,7 +83,7 @@ void waitTiltReleased() {
 [[noreturn]] void goSleep() {
   if (webActive) {
     // WLAN wird jetzt ausgeschaltet: kurzer LED-Impuls als Bestätigung
-    digitalWrite(PIN_LED, LOW);  // Active LOW
+    hw::setLed(true);
     delay(250);
   }
   powertest::endTest();  // Lasttest beenden, der Lastpuls-Takt läuft weiter
@@ -471,12 +471,12 @@ void setup() {
     // auch dann gültig, wenn der Schalter schon wieder losgelassen hat.
     rtcTiltCount++;
     Serial.println("Neigungs-Ereignis");
-    digitalWrite(PIN_LED, LOW);  // LED an beim Aufwachen
+    hw::setLed(true);  // LED an beim Aufwachen
     // Kein Puls beim Neigungs-Aufwachen: Bezug für den Takt ist der Beginn dieses Aufwachens
     startAlarmTask();
     while (alarmRunning) delay(5);
     delay(250); //minimum 250ms LED ansteuern
-    digitalWrite(PIN_LED, HIGH); // LED aus nach dem LoRa-Senden
+    hw::setLed(false);  // LED aus nach dem LoRa-Senden
     goSleep();
   }
 
@@ -501,9 +501,9 @@ void loop() {
   net::loop();
   powertest::loop(millis());
 
-  // LED-Takt bei aktivem WLAN: 250 ms ein, 750 ms aus (Active LOW)
+  // LED-Takt bei aktivem WLAN: 250 ms ein, 750 ms aus. Bei aktivem Lastausgang dauernd ein.
   if (webActive) {
-    digitalWrite(PIN_LED, (millis() % 1000) < 250 ? LOW : HIGH);
+    hw::setLed((millis() % 1000) < 250);
   }
 
   // Neigungs-Ereignis in der Wartung: zählen und Alarm per LoRa senden.

@@ -3,6 +3,7 @@
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
 #include "config.h"
+#include "hw.h"
 #include <driver/rtc_io.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
@@ -30,10 +31,10 @@ constexpr uint32_t LOAD_PULSE_MIN_MS = 10;
 constexpr uint32_t LOAD_PULSE_MAX_MS = 1000;  // zusätzlich höchstens das halbe Intervall
 constexpr uint32_t STATE_INTERVAL_MS = 500;
 
-enum class Mode : uint8_t { Off, On, Pulse };
+enum class TestMode : uint8_t { Off, On, Pulse };
 
 struct Settings {
-  Mode mode = Mode::Off;
+  TestMode mode = TestMode::Off;
   uint32_t pulseMs = PULSE_DEFAULT_MS;
   uint32_t pauseMs = PAUSE_DEFAULT_MS;
   uint32_t intervalMs = LOAD_PULSE_INTERVAL_MS;
@@ -63,18 +64,18 @@ uint32_t lastStateMs = 0;
 
 AsyncWebSocket ws("/powertest/ws");
 
-const char* modeName(Mode m) {
+const char* modeName(TestMode m) {
   switch (m) {
-    case Mode::On:    return "on";
-    case Mode::Pulse: return "pulse";
+    case TestMode::On:    return "on";
+    case TestMode::Pulse: return "pulse";
     default:          return "off";
   }
 }
 
-bool parseMode(const char* s, Mode& out) {
-  if (strcmp(s, "off") == 0)        out = Mode::Off;
-  else if (strcmp(s, "on") == 0)    out = Mode::On;
-  else if (strcmp(s, "pulse") == 0) out = Mode::Pulse;
+bool parseMode(const char* s, TestMode& out) {
+  if (strcmp(s, "off") == 0)        out = TestMode::Off;
+  else if (strcmp(s, "on") == 0)    out = TestMode::On;
+  else if (strcmp(s, "pulse") == 0) out = TestMode::Pulse;
   else return false;
   return true;
 }
@@ -86,21 +87,22 @@ uint32_t clampU(int32_t v, uint32_t lo, uint32_t hi) {
 }
 
 void setOutput(bool on) {
-  if (on != outOn && cfg.mode != Mode::Off) {  // der normale Takt wird nicht gemeldet
+  if (on != outOn && cfg.mode != TestMode::Off) {  // der normale Takt wird nicht gemeldet
     Serial.printf("Lasttest: Lastausgang %s\n", on ? "EIN" : "AUS");
   }
   outOn = on;
   digitalWrite(PIN_LOAD_PULSE, on ? HIGH : LOW);
+  hw::setLedLoad(on);  // Onboard-LED zeigt den Lastausgang
 }
 
 // Moduswechsel (nur mit Lock). Das Pulsmuster beginnt mit einem Puls.
 // Nach dem Lasttest folgt der nächste Lastpuls nach einem ganzen Intervall.
-void setMode(Mode m) {
+void setMode(TestMode m) {
   Serial.printf("Lasttest: Modus %s\n", modeName(m));
   cfg.mode = m;
   phaseStart = millis();
   lastPulseUs = esp_timer_get_time();
-  setOutput(m == Mode::On || m == Mode::Pulse);
+  setOutput(m == TestMode::On || m == TestMode::Pulse);
 }
 
 // Lastpuls-Takt im Normalbetrieb. Das Intervall zählt ab Pulsbeginn.
@@ -119,11 +121,11 @@ void updateCycle() {
 // Messung und LoRa (DS18B20 ca. 750 ms) die Pulse nicht verzerren.
 void updateOutput() {
   if (halted) return;
-  if (cfg.mode == Mode::Off) {
+  if (cfg.mode == TestMode::Off) {
     updateCycle();
     return;
   }
-  if (cfg.mode != Mode::Pulse) return;
+  if (cfg.mode != TestMode::Pulse) return;
   uint32_t el = millis() - phaseStart;
   if (outOn && el >= cfg.pulseMs) {
     setOutput(false);
@@ -136,7 +138,7 @@ void updateOutput() {
 
 // Bekannte Felder aus o in s übernehmen, Werte auf den erlaubten Bereich begrenzen
 void readValues(JsonObjectConst o, Settings& s) {
-  Mode m;
+  TestMode m;
   if (parseMode(o["mode"] | "", m)) s.mode = m;
   if (o["pulse_ms"].is<int32_t>()) s.pulseMs = clampU(o["pulse_ms"].as<int32_t>(), PULSE_MIN_MS, PULSE_MAX_MS);
   if (o["pause_ms"].is<int32_t>()) s.pauseMs = clampU(o["pause_ms"].as<int32_t>(), PAUSE_MIN_MS, PAUSE_MAX_MS);
@@ -290,7 +292,7 @@ void begin() {
     f.close();
     if (!err) readValues(doc.as<JsonObjectConst>(), s);
   }
-  s.mode = Mode::Off;
+  s.mode = TestMode::Off;
 
   Lock lock;
   cfg = s;
@@ -313,7 +315,7 @@ bool outputOn() {
 bool tryHalt() {
   Lock lock;
   // Falls die Webseite nach endTest() noch einen Modus gesetzt hat
-  if (cfg.mode != Mode::Off) setMode(Mode::Off);
+  if (cfg.mode != TestMode::Off) setMode(TestMode::Off);
   if (outOn) return false;
   halted = true;
   return true;
@@ -331,7 +333,7 @@ uint32_t loadPulseIntervalMs() {
 void endTest() {
   {
     Lock lock;
-    if (cfg.mode != Mode::Off) setMode(Mode::Off);
+    if (cfg.mode != TestMode::Off) setMode(TestMode::Off);
   }
   // Verbindungen schliessen, sonst zeigt die Seite nach dem Schlafen weiter „verbunden“
   ws.closeAll();

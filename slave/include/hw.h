@@ -13,6 +13,11 @@ struct Telemetry {
 namespace hw {
 
 void initPins();
+
+// Onboard-LED: leuchtet, wenn das Programm sie einschaltet oder der Lastausgang EIN ist
+void setLed(bool on);      // Anzeige des Programms (Alarm, WLAN-Takt)
+void setLedLoad(bool on);  // folgt dem Lastausgang, nur von powertest aufgerufen
+
 void initSensors();
 void setSensorAddrs(const uint8_t air[8], const uint8_t water[8]);  // Adressen aus devices.json, Null = Busreihenfolge
 void shutdownForSleep();  // Servo aus, LoRa schlafen, LED aus
