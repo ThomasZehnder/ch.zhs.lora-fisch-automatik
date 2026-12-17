@@ -3,25 +3,37 @@
 
 class AsyncWebServer;
 
-// Lasttest für den Lastausgang (GPIO 4). Webseite /powertest/, nur in der Wartung aktiv.
+// Lastausgang (GPIO 4): Lastpuls-Takt für die Powerbank in allen Betriebsarten und
+// Lasttest über die Webseite /powertest/ (nur in der Wartung). Der Ausgang wird von
+// einer eigenen Task geschaltet, der Takt läuft daher auch bei blockierendem Code weiter.
 namespace powertest {
 
 // Registriert Webseite und WebSocket. Vor dem Start des Webservers aufrufen.
 void attach(AsyncWebServer& server);
 
-// Gespeicherte Werte laden. Der Ausgang bleibt nach dem Start AUS.
+// Lastpuls-Takt starten, ganz am Anfang von setup(). pulseNow = true: sofort ein Puls
+// (Timer-Aufwachen), sonst folgt der erste Puls nach einem Intervall.
+void startCycle(bool pulseNow);
+
+// Gespeicherte Werte laden (nach LittleFS.begin). Der Lasttest bleibt AUS.
 void begin();
 
-// In loop() aufrufen: Pulsmuster und Statusmeldungen
+// In loop() aufrufen: Statusmeldungen an die Webseite
 void loop(uint32_t nowMs);
 
-// Ausgang sofort AUS und Test beenden (vor dem Deep-Sleep)
-void stop();
+// Lasttest beenden und Webverbindungen schliessen. Der Lastpuls-Takt läuft weiter.
+void endTest();
 
-// true, solange der Lasttest EIN oder Pulsmuster aktiv ist
-bool active();
+// true, solange der Lastausgang EIN ist
+bool outputOn();
 
-// Intervall Lastpuls / Timer-Aufwachen in ms (einstellbar auf dieser Seite)
+// Vor dem Deep-Sleep: Takt anhalten. Liefert false, solange noch ein Puls läuft.
+bool tryHalt();
+
+// Zeit seit dem Beginn des letzten Lastpulses in µs (Bezug für die Schlafzeit)
+int64_t sinceLastPulseUs();
+
+// Intervall Lastpuls / Timer-Aufwachen in ms, von Pulsbeginn zu Pulsbeginn
 uint32_t loadPulseIntervalMs();
 
 }  // namespace powertest

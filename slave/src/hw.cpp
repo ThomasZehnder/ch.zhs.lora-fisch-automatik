@@ -218,21 +218,10 @@ void initPins() {
   pinMode(PIN_LORA_AUX, INPUT);
   loraSleep();
 
-  // Lastpuls: Ausgang aus, im Deep-Sleep nach GND gezogen (BC337 bleibt sicher gesperrt)
-  pinMode(PIN_LOAD_PULSE, OUTPUT);
-  digitalWrite(PIN_LOAD_PULSE, LOW);
-  rtc_gpio_pulldown_en((gpio_num_t)PIN_LOAD_PULSE);
-  rtc_gpio_pullup_dis((gpio_num_t)PIN_LOAD_PULSE);
+  // PIN_LOAD_PULSE gehört powertest (powertest::startCycle), hier nicht anfassen:
+  // beim Timer-Aufwachen läuft der Lastpuls bereits.
 
   analogReadResolution(12);
-}
-
-void loadPulse() {
-  // Serial.printf("Lastausgang EIN (%lu ms)\n", (unsigned long)LOAD_PULSE_MS);
-  digitalWrite(PIN_LOAD_PULSE, HIGH);
-  delay(LOAD_PULSE_MS);
-  digitalWrite(PIN_LOAD_PULSE, LOW);
-  // Serial.println("Lastausgang AUS");
 }
 
 void initSensors() {

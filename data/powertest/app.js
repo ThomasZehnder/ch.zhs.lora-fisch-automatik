@@ -10,6 +10,7 @@
     pulse: { min: 10, max: 60000 },
     pause: { min: 10, max: 600000 },
     interval: { min: 1000, max: 60000 },
+    loadPulse: { min: 10, max: 1000 },
   };
 
   function setStatus(text, cls) {
@@ -28,6 +29,7 @@
     $("pulse").disabled = !enabled;
     $("pause").disabled = !enabled;
     $("interval").disabled = !enabled;
+    $("loadPulse").disabled = !enabled;
     $("save").disabled = !enabled;
     $("factory").disabled = !enabled;
   }
@@ -42,11 +44,13 @@
     const pulse = parseInt($("pulse").value, 10);
     const pause = parseInt($("pause").value, 10);
     const interval = parseInt($("interval").value, 10);
+    const loadPulse = parseInt($("loadPulse").value, 10);
     return {
       mode: mode ? mode.value : "off",
       pulse_ms: Number.isNaN(pulse) ? undefined : pulse,
       pause_ms: Number.isNaN(pause) ? undefined : pause,
       interval_ms: Number.isNaN(interval) ? undefined : interval,
+      load_pulse_ms: Number.isNaN(loadPulse) ? undefined : loadPulse,
     };
   }
 
@@ -58,6 +62,7 @@
     if (document.activeElement !== $("pulse")) $("pulse").value = s.pulse_ms;
     if (document.activeElement !== $("pause")) $("pause").value = s.pause_ms;
     if (document.activeElement !== $("interval")) $("interval").value = s.interval_ms;
+    if (document.activeElement !== $("loadPulse")) $("loadPulse").value = s.load_pulse_ms;
   }
 
   function renderState(s) {
@@ -81,6 +86,14 @@
     }
     if (v.interval_ms === undefined || v.interval_ms < RANGES.interval.min || v.interval_ms > RANGES.interval.max) {
       setStatus(`Lastpuls-Intervall muss zwischen ${RANGES.interval.min} und ${RANGES.interval.max} ms liegen.`, "warn");
+      return false;
+    }
+    if (v.load_pulse_ms === undefined || v.load_pulse_ms < RANGES.loadPulse.min || v.load_pulse_ms > RANGES.loadPulse.max) {
+      setStatus(`Lastpuls-Dauer muss zwischen ${RANGES.loadPulse.min} und ${RANGES.loadPulse.max} ms liegen.`, "warn");
+      return false;
+    }
+    if (v.load_pulse_ms > v.interval_ms / 2) {
+      setStatus("Lastpuls-Dauer darf höchstens das halbe Lastpuls-Intervall betragen.", "warn");
       return false;
     }
     send({ type: "set", ...v });
@@ -160,6 +173,7 @@
   $("pulse").addEventListener("change", sendLive);
   $("pause").addEventListener("change", sendLive);
   $("interval").addEventListener("change", sendLive);
+  $("loadPulse").addEventListener("change", sendLive);
 
   $("save").addEventListener("click", () => {
     // Vor dem Speichern die aktuellen Werte senden, dann speichern.

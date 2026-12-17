@@ -51,9 +51,9 @@ constexpr uint32_t LORA_TX_TIMEOUT  = 3000;
 constexpr uint32_t WIFI_SCAN_TIMEOUT_MS  = 30000;   // WLAN nur nach Kaltstart, 30 s
 constexpr uint32_t WEB_INACTIVITY_MS     = 300000;  // 5 min ohne Client -> Deep-Sleep
 constexpr uint32_t TILT_DEBOUNCE_MS      = 50;
-// Timer-Aufwachen: alle 10 s einen Lastpuls ausgeben
-constexpr uint32_t LOAD_PULSE_INTERVAL_MS = 10000;
-constexpr uint32_t LOAD_PULSE_MS = 50;  // Lastpuls im Timer-Intervall (fest, Einstellung über die Powerbank-Testseite)
+// Lastpuls für die Powerbank, Standardwerte (einstellbar auf der Lasttest-Seite)
+constexpr uint32_t LOAD_PULSE_INTERVAL_MS = 10000;  // Abstand von Pulsbeginn zu Pulsbeginn
+constexpr uint32_t LOAD_PULSE_MS = 50;              // Dauer des Lastpulses
 
 constexpr uint32_t TELEMETRY_MS          = 1000;
 constexpr uint32_t SENSOR_MS             = 5000;

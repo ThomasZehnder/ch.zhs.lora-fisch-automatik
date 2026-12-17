@@ -34,6 +34,7 @@ constexpr uint8_t  ALARM_MAX_TRIES = 5;
 // Telemetrie wird ebenfalls quittiert (ohne Wiederholung). Die Quittung liefert
 // die Feldstärke in beide Richtungen.
 constexpr uint32_t TELE_ACK_MS = 2000;
+constexpr int64_t  MIN_SLEEP_US = 20000;  // kürzeste Schlafzeit
 
 Telemetry tel;
 char loraStatus[20] = "-";
@@ -59,10 +60,7 @@ proto::Receiver loraRx;
 uint32_t lastSensorMs = 0;
 uint32_t lastTelemetryMs = 0;
 uint32_t lastTiltMs = 0;
-int64_t wakeStartUs = 0;  // esp_timer-Zeit beim Aufwachen
-int64_t lastPulseUs = 0;  // esp_timer-Zeit des letzten Lastpulses (Bezug für die Schlafzeit)
 volatile bool alarmRunning = false;  // Alarm-Task läuft
-uint32_t lastCyclePulseMs = 0;  // letzter Lastpuls im WLAN-Betrieb
 uint32_t lastLoraTeleMs = 0;
 bool haveTiltThisSession = false;
 bool webActive = false;  // WLAN und Webfrontend laufen
@@ -88,29 +86,25 @@ void waitTiltReleased() {
     digitalWrite(PIN_LED, LOW);  // Active LOW
     delay(250);
   }
-  powertest::stop();  // Lastausgang AUS vor dem Schlafen
+  powertest::endTest();  // Lasttest beenden, der Lastpuls-Takt läuft weiter
   hw::shutdownForSleep();
   net::stop();
   waitTiltReleased();
+  // Laufenden Lastpuls zu Ende führen, danach bleibt der Ausgang AUS
+  while (!powertest::tryHalt()) delay(2);
 
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_TILT, 0);  // wecken bei LOW
-  // Schlafzeit so bemessen, dass der nächste Timer-Aufwachen genau load_pulse_interval_ms
-  // nach dem letzten Aufwachen liegt. Die Wachzeit (z. B. Jigging) wird abgezogen.
-  // Ohne Timer-Bezug (z. B. Wartung) gilt die volle Intervallzeit.
-  // Bezug ist der letzte Lastpuls: so bleibt der Puls-Takt auch dann regelmässig,
-  // wenn zwischen den Pulsen länger gearbeitet wurde (z. B. Alarm oder Jigging).
+  // Schlafzeit so bemessen, dass das nächste Timer-Aufwachen ein Intervall nach dem
+  // Beginn des letzten Lastpulses liegt. Pulsdauer und Wachzeit werden abgezogen.
+  // Dazu kommt nur die Boot-Zeit des ESP32.
   const int64_t intervalUs = (int64_t)powertest::loadPulseIntervalMs() * 1000LL;
-  const int64_t sinceLastPulseUs = esp_timer_get_time() - lastPulseUs;
-  // Raster halten: bis zum nächsten Rasterpunkt schlafen (auch nach langer Wachzeit,
-  // z. B. Jigging mit 14 s bei 10 s Intervall, Ziel 4 s nach dem Aufwachen).
-  int64_t sleepUs = intervalUs - (sinceLastPulseUs % intervalUs);
-  const char* reason = "bis zum nächsten Rasterpunkt";
-  if (sinceLastPulseUs < intervalUs) {
-    reason = "Intervall minus Zeit seit letztem Puls";
-  }
+  const int64_t sinceLastPulseUs = powertest::sinceLastPulseUs();
+  // Der nächste Puls kann gerade fällig sein: dann mit der Mindestzeit schlafen
+  int64_t sleepUs = intervalUs - sinceLastPulseUs;
+  if (sleepUs < MIN_SLEEP_US) sleepUs = MIN_SLEEP_US;
   esp_sleep_enable_timer_wakeup((uint64_t)sleepUs);
-  Serial.printf("Deep-Sleep: %lld ms (seit letztem Puls %lld ms, %s)\n", (long long)(sleepUs / 1000),
-                (long long)(sinceLastPulseUs / 1000), reason);
+  Serial.printf("Deep-Sleep: %lld ms (seit Beginn des letzten Pulses %lld ms)\n",
+                (long long)(sleepUs / 1000), (long long)(sinceLastPulseUs / 1000));
   Serial.flush();
   esp_deep_sleep_start();
   while (true) {}  // nie erreicht
@@ -197,7 +191,6 @@ void IRAM_ATTR onTiltIsr() {
 }
 
 void attachTilt() {
-  tiltDebounceMs = (uint32_t)params::get().tiltDebounceMs;
   tiltLastEdgeMs = millis();
   attachInterrupt(digitalPinToInterrupt(PIN_TILT), onTiltIsr, FALLING);
 }
@@ -221,14 +214,7 @@ void sendAlarm() {
   lastLoraTeleMs = millis();
 }
 
-// Lastpuls ausgeben und Zeitpunkt merken
-void pulseLoad() {
-  hw::loadPulse();
-  lastPulseUs = esp_timer_get_time();
-}
-
-// Alarm im Deep-Sleep-Aufwachen als eigene Task. Die Schleife kann dadurch
-// weiter den Lastpuls-Takt bedienen.
+// Alarm im Deep-Sleep-Aufwachen als eigene Task
 void alarmTask(void*) {
   sendAlarm();
   alarmRunning = false;
@@ -240,14 +226,14 @@ void startAlarmTask() {
   xTaskCreatePinnedToCore(alarmTask, "alarm", 4096, nullptr, 1, nullptr, 0);
 }
 
-// Timer-Aufwachen: Neigung während Jigging und Telemetrie überwachen und sofort
-// alarmieren. Läuft als eigene Task neben dem blockierenden Jigging.
+// Timer-Aufwachen: Neigung während Lastpuls, Jigging und Telemetrie überwachen und
+// sofort alarmieren. Läuft als eigene Task neben dem blockierenden Jigging.
 volatile bool tiltWatchRun = false;
 volatile bool tiltWatchDone = true;
 volatile bool alarmSentThisWake = false;
 
 void tiltWatchTask(void*) {
-  uint32_t seen = 0;  // tiltEdges beim Start der Task ist 0
+  uint32_t seen = 0;  // Neigungen seit dem Aufwachen (armTiltEarly) werden mitgenommen
   while (true) {
     const uint32_t e = tiltEdges;
     if (e != seen) {
@@ -267,24 +253,26 @@ void tiltWatchTask(void*) {
   vTaskDelete(nullptr);
 }
 
-void startTiltWatch() {
-  if (!loraMutex) loraMutex = xSemaphoreCreateMutex();
+// Timer-Aufwachen: Neigung so früh wie möglich erfassen (nach hw::initPins).
+// Alarmiert wird, sobald LoRa und Sensoren bereit sind (startTiltWatch).
+void armTiltEarly() {
   tiltEdges = 0;
   attachTilt();
+  // Schon geneigt: die Flanke lag in der Boot-Zeit, also als Ereignis zählen
+  if (hw::tiltLow() && tiltEdges == 0) tiltEdges = 1;
+}
+
+void startTiltWatch() {
+  if (!loraMutex) loraMutex = xSemaphoreCreateMutex();
   tiltWatchRun = true;
   tiltWatchDone = false;
   xTaskCreatePinnedToCore(tiltWatchTask, "tiltwatch", 4096, nullptr, 1, nullptr, 0);
 }
 
-// Überwachung beenden; ein laufender Alarm wird abgeschlossen. Lastpuls-Takt weiter bedienen.
+// Überwachung beenden; ein laufender Alarm wird abgeschlossen
 void stopTiltWatch() {
   tiltWatchRun = false;
-  while (!tiltWatchDone) {
-    if (esp_timer_get_time() - lastPulseUs >= (int64_t)powertest::loadPulseIntervalMs() * 1000LL) {
-      pulseLoad();
-    }
-    delay(5);
-  }
+  while (!tiltWatchDone) delay(5);
   detachInterrupt(digitalPinToInterrupt(PIN_TILT));
 }
 
@@ -420,18 +408,17 @@ bool txIdle() {
 }  // namespace
 
 void setup() {
-  wakeStartUs = esp_timer_get_time();  // Beginn dieses Aufwachens (Basis für die Schlafzeit)
+  // Lastpuls-Takt zuerst: beim Timer-Aufwachen beginnt der Puls sofort und läuft
+  // im Hintergrund, sonst zählt das Intervall ab jetzt.
+  const bool timerWake = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER;
+  powertest::startCycle(timerWake);
   Serial.begin(115200);
-
-  // Lastpuls sofort beim Aufwachen: Puls = Wachbeginn, danach direkt wieder schlafen
-  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) {
-    pinMode(PIN_LOAD_PULSE, OUTPUT);
-    pulseLoad();
-  }
-
-  params::begin();  // vor allen Modulen: Servo und Zeiten hängen davon ab
-  powertest::begin();
   hw::initPins();
+  if (timerWake) armTiltEarly();
+
+  params::begin();  // vor Servo, Sensoren und Zeiten, die davon abhängen
+  tiltDebounceMs = (uint32_t)params::get().tiltDebounceMs;
+  powertest::begin();
   hw::initSensors();
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
   // Nur beim Kaltstart (nicht nach Deep-Sleep): Modulkonfiguration prüfen,
@@ -455,12 +442,12 @@ void setup() {
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
-    // Jeder Timer-Aufwachen gibt einen Lastpuls aus.
+    // Jedes Timer-Aufwachen gibt einen Lastpuls aus (läuft seit dem Anfang von setup).
     // Schritt 0: zusätzlich Jigging-Phasen 1–3 und LoRa-Telemetrie.
+    // Neigung in der ganzen Wachzeit sofort alarmieren.
+    startTiltWatch();
     if (rtcCycleStep == 0) {
       Serial.println("Timer: Jigging-Zyklus");
-      // Neigung auch während Jigging und Telemetrie sofort alarmieren
-      startTiltWatch();
       hw::servoJiggingAwake();
       if (alarmSentThisWake) {
         Serial.println("Telemetrie entfällt: der Alarm enthielt die aktuellen Messwerte");
@@ -469,10 +456,11 @@ void setup() {
         sendTelemetry();
         xSemaphoreGive(loraMutex);
       }
-      stopTiltWatch();
     } else {
       Serial.printf("Timer: nur Lastpuls (%u/%u)\n", rtcCycleStep, cycleLength());
     }
+    while (powertest::outputOn()) delay(2);  // Pulsende abwarten, Neigung bleibt überwacht
+    stopTiltWatch();
     rtcCycleStep = (rtcCycleStep + 1) % cycleLength();
     goSleep();
   }
@@ -485,15 +473,8 @@ void setup() {
     Serial.println("Neigungs-Ereignis");
     digitalWrite(PIN_LED, LOW);  // LED an beim Aufwachen
     // Kein Puls beim Neigungs-Aufwachen: Bezug für den Takt ist der Beginn dieses Aufwachens
-    lastPulseUs = wakeStartUs;
     startAlarmTask();
-    // Während der Alarm läuft, Lastpuls-Takt weiter bedienen
-    while (alarmRunning) {
-      if (esp_timer_get_time() - lastPulseUs >= (int64_t)powertest::loadPulseIntervalMs() * 1000LL) {
-        pulseLoad();
-      }
-      delay(5);
-    }
+    while (alarmRunning) delay(5);
     delay(250); //minimum 250ms LED ansteuern
     digitalWrite(PIN_LED, HIGH); // LED aus nach dem LoRa-Senden
     goSleep();
@@ -509,7 +490,6 @@ void setup() {
   }
 
   webActive = true;
-  lastCyclePulseMs = millis();  // erster Puls im WLAN-Betrieb nach einem Intervall
   hw::readTelemetry(tel);
   lastSensorMs = lastTelemetryMs = lastLoraTeleMs = millis();
   tiltEdges = 0;
@@ -520,12 +500,6 @@ void loop() {
   hw::servoUpdate();
   net::loop();
   powertest::loop(millis());
-
-  // Lastpuls-Takt auch im WLAN-Betrieb. Der Lasttest hat Vorrang.
-  if (!powertest::active() && millis() - lastCyclePulseMs >= powertest::loadPulseIntervalMs()) {
-    lastCyclePulseMs = millis();
-    pulseLoad();
-  }
 
   // LED-Takt bei aktivem WLAN: 250 ms ein, 750 ms aus (Active LOW)
   if (webActive) {
