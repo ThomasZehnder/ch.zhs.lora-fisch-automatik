@@ -1,4 +1,4 @@
-# Verdrahtungsplan: Fischautomatik (WEMOS LOLIN32 Lite)
+# Verdrahtungsplan SLAVE: Fischautomatik (WEMOS LOLIN32 Lite)
 
 > Entwurf. Punkte mit **[prüfen]** sind am Board oder im Schaltplan zu verifizieren, bevor verlötet wird.
 
@@ -18,6 +18,11 @@ USB-C-Buchse des Lolin32 Lite (versorgt das Board)
         │         │
         │         └──► Servo (+5 V, dauerhaft)
         │
+        ├──► 3.3 V (Regler auf dem Board)
+        │         │
+        │         ├──► E220, DS18B20
+        │         └──► Lastwiderstand 33 Ω ──► BC337 ──► GND (Lastpuls, GPIO 4)
+        │
         └──► GND (Sternpunkt)
 
 Lade-Eingang: Powerbank über USB-C laden (nicht über den Lolin32-Lader).
@@ -28,7 +33,7 @@ Lade-Eingang: Powerbank über USB-C laden (nicht über den Lolin32-Lader).
 - Kein Boost-Regler nötig. Keine NiMH-Zellen im Aufbau.
 - Der JST-Stecker des Lolin32 Lite bleibt frei. Er gehört zum Lithium-Lader des Boards, und die Powerbank wird nicht darüber angeschlossen.
 - Der Servo wird **nicht** über den 3.3-V-Regler des ESP32 versorgt (Stromspitzen beim Anfahren).
-- **Auto-Off:** Viele Powerbanks schalten bei sehr kleinem Strom ab. Die Firmware hält den Strom durch kurze Servo-Hübe im 10-s-Takt über der Schwelle. Das Verhalten muss mit der konkreten Powerbank gemessen werden.
+- **Auto-Off:** Viele Powerbanks schalten bei sehr kleinem Strom ab. Die Firmware schaltet deshalb alle 10 s kurz einen Lastwiderstand von 33 Ω an 3.3 V zu (ca. 95 mA, Lastpuls an GPIO 4, Standard 50 ms), auch im Deep-Sleep-Betrieb. Dauer (10 bis 1000 ms) und Intervall sind auf der Lasttest-Seite des Slaves einstellbar. Schaltung und Bauteile: [powerbank lastpuls.md](powerbank%20lastpuls.md). Das Verhalten muss mit der konkreten Powerbank gemessen werden.
 
 ---
 
@@ -101,11 +106,11 @@ Beide Sensoren am selben Bus:
 
 | GPIO | Funktion | Richtung | Hinweis |
 |---|---|---|---|
-| 4 | Lastpuls (BC337) | Ausgang | RTC, im Deep-Sleep nach GND gezogen |
+| 4 | Lastpuls (BC337) | Ausgang | über 270 Ω an die Basis, RTC, im Deep-Sleep nach GND gezogen |
 | 13 | Servo PWM | Ausgang | |
 | 14 | LoRa M0 | Ausgang | gibt beim Booten kurz Signale aus, unkritisch |
 | 16 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ, kein Strapping-Pin |
-| 22 | Onboard-LED | Ausgang | Active LOW |
+| 22 | Onboard-LED | Ausgang | Active LOW, leuchtet bei aktivem Lastausgang und Neigungsalarm, blinkt bei WLAN |
 | 25 | LoRa RX (RX2) | Eingang | ← E220 TXD |
 | 26 | LoRa TX (TX2) | Ausgang | → E220 RXD |
 | 27 | LoRa M1 | Ausgang | |
@@ -126,6 +131,6 @@ Beide Sensoren am selben Bus:
 ## Offene Punkte
 
 - Abgriff VBUS an der USB-C-Buchse: Lötpunkt festlegen, Leiterbahn und Buchse für den Servo-Anlaufstrom ausreichend? [prüfen]
-- Auto-Off-Verhalten der gewählten Powerbank bei dem Strom im Deep-Sleep und den Hüben
+- Auto-Off-Verhalten der gewählten Powerbank bei dem Strom im Deep-Sleep und dem Lastpuls (nötige Dauer und Intervall)
 - Verhalten bei Frost (Kapazität und Abschaltung der LiPo-Powerbank)
 - Gehäuse und Wasserdichtigkeit der Sensoren und Steckverbindungen

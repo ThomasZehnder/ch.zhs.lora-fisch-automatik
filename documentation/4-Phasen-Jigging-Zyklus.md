@@ -43,14 +43,14 @@ Dieser Abschnitt beschreibt, wie der Ablauf aktuell im Code umgesetzt ist. Die S
 | 1 Sprung | Lineare Rampe von 0° auf `JIG_ANGLE_UP` (aktuell 120°) in `JIG_UP_RAMP_MS` (400 ms), danach oben halten | 2 s gesamt |
 | 2 Absinken | Lineare Rampe von `JIG_ANGLE_UP` auf 0° über die ganze Phase | 2 s |
 | 3 Zittern | Wechsel zwischen 0° und `JIG_TREMBLE_DEG` (aktuell 15°) im 100-ms-Takt | 5 s |
-| 4 Ruhe | Im WLAN-Betrieb sofort ohne PWM-Signal. Im Deep-Sleep drei kurze Hübe um 5° im 10-s-Takt, zwischen den Hüben ohne Signal | 30 s |
+| 4 Ruhe | Im WLAN-Betrieb sofort ohne PWM-Signal. Im Deep-Sleep ebenfalls ohne Signal, nur der Lastpuls für die Powerbank läuft im 10-s-Takt weiter | 30 s |
 
 **Rampen (Phase 1 und 2):** Der Winkel ändert sich im Rampen-Takt `JIG_RAMP_STEP_MS` (Standard 20 ms, also jede PWM-Periode). Die Geschwindigkeit ergibt sich aus Winkel und Rampendauer: 120° in 400 ms sind 300°/s, 120° in 2 s sind 60°/s. Ein grösserer Takt, zum Beispiel 100 ms, gibt gröbere Schritte. Ist die Sprung-Rampe länger als Phase 1, wird sie auf die Phasendauer gekürzt. Bei 0 ms springt das Servo wie früher direkt nach oben.
 
 Einstellbar auf der Seite «Jigging-Parameter»: «Rampe Sprung», «Dauer Absinken (Rampe)», «Rampen-Takt». Oben auf der Seite startet «Jigging-Zyklus testen» einen Zyklus mit den gespeicherten Werten, in jedem Modus. «Stopp» bricht ihn ab: Servo sofort ohne Signal, es bleibt an der aktuellen Position stehen.
 
 **Abweichungen vom Konzept:**
-- **Gesamtdauer:** Im Deep-Sleep dauert ein Durchlauf (Wachphase ca. 8 s plus Ruhe-Hübe) etwa 50 s, nicht 20 bis 30 s. Der Ablauf wiederholt sich dauerhaft.
-- **Ruhe im Deep-Sleep:** Die Pause ist kein reiner Stillstand, sondern drei kurze Hübe um 5°. Grund: Eine Powerbank als Versorgung kann bei völliger Ruhe abschalten.
+- **Gesamtdauer:** Im Deep-Sleep dauert ein Durchlauf (Jigging ca. 9 s, LoRa und Pause) etwa 40 bis 50 s, nicht 20 bis 30 s. Der Ablauf wiederholt sich dauerhaft.
+- **Ruhe im Deep-Sleep:** Der Servo steht still. Damit die Powerbank nicht abschaltet, wacht der ESP32 im 10-s-Takt kurz auf und gibt einen Lastpuls aus (siehe [powerbank lastpuls.md](powerbank%20lastpuls.md)).
 - **Ruhe im WLAN-Betrieb:** Keine Pause, der Button kann direkt nach dem Zyklus erneut ausgelöst werden.
 - **Winkel:** Der Sprung ist mit 120° größer als im Konzept mit 60°. Das ist eine bewusste Anpassung im Code.

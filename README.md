@@ -96,9 +96,15 @@ pio run -e lolin32_master_ota -t uploadfs
 - Mit **WLAN jetzt ausschalten** lässt sich das WLAN früher abschalten. Vorher erscheint eine Rückfrage.
 - Beim Ausschalten blinkt die LED einmal kurz auf.
 
+### Lastpuls für die Powerbank
+
+- Damit die Powerbank nicht abschaltet, schaltet das Gerät alle 10 Sekunden kurz eine Last zu, auch im Energiesparmodus. Die LED leuchtet dabei.
+- Dauer (10 bis 1000 ms) und Intervall (1 bis 60 s) lassen sich über den Link **Powerbank Lasttest** einstellen. Im Energiesparmodus gelten sie erst nach **Speichern**.
+- Einzelheiten: [powerbank lastpuls.md](documentation/powerbank%20lastpuls.md).
+
 ### Modus und Servo
 
-- **Auto:** Alle 10 Sekunden wacht das Gerät auf. Der Zyklus beginnt mit Sprung, Absinken und Zittern (zusammen etwa 8 Sekunden), danach werden die Messwerte per LoRa gesendet. Anschliessend folgen drei kurze Hübe des Servos um 5 Grad, jeweils im 10-Sekunden-Takt. Danach beginnt der nächste Zyklus. Eine Neigung bewegt den Servo nicht, sie sendet nur die Messwerte. Eine Neigung während des Jiggings löst sofort einen Alarm aus, das Jigging läuft dabei weiter.
+- **Auto:** Alle 10 Sekunden wacht das Gerät auf. Der Zyklus beginnt mit Sprung, Absinken und Zittern (zusammen etwa 9 Sekunden), danach werden die Messwerte per LoRa gesendet. Anschliessend steht der Servo rund 30 Sekunden still, nur der Lastpuls läuft im 10-Sekunden-Takt weiter. Danach beginnt der nächste Zyklus. Eine Neigung bewegt den Servo nicht, sie sendet nur die Messwerte. Eine Neigung während des Jiggings löst sofort einen Alarm aus, das Jigging läuft dabei weiter.
 - **Manuell:** Der Slider bewegt das Servo im Bereich 0 bis 180 Grad. Der automatische 30-Sekunden-Ablauf läuft in diesem Modus nicht, weil das Gerät dann wach bleibt.
 - Eine Neigung sendet auch im Manuell-Modus die Messwerte per LoRa. Der Servo bewegt sich dabei nicht.
 - Im Manuell-Modus lässt sich mit **Servo-Zyklus starten** eine Bewegung auslösen: einmal von 0 über 90 Grad zurück auf 0 Grad.

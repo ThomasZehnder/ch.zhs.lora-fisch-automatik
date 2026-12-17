@@ -18,7 +18,7 @@ Das Projekt ist bereits eine Slave-Station. Die folgenden Punkte stammen aus dem
 - **Hardware:** ESP32 Lolin32 Lite, Ebyte E220-900T22D (868 MHz, UART, Steuerpins M0 = GPIO 14, M1 = GPIO 27, AUX = GPIO 33, Serial2 RX/TX an GPIO 25/26, bei Master und Slave gleich).
 - **Sensorik:** Neigungsschalter SW-520D an GPIO 32 (Schalter, kein Winkelsensor), zwei DS18B20 (Luft und Wasser) am Bus an GPIO 16. Keine Spannungsmessung, siehe Abschnitt „Spannungsmessung entfernt“.
 - **Versorgung (Entscheidung):** Powerbank LiPo 10 000 mAh mit 5-V-Ausgang, direkt an den 5V-Pin des Lolin32 Lite. Kein Boost nötig. Begründung: günstigste kompakte Lösung. Der bisherige Einzelbetrieb mit 4 × NiMH und Boost (`PLAN.md`) ist damit für die Slaves ersetzt.
-- **Betrieb:** Deep-Sleep. Der Timer weckt alle 10 s. Jeder Zyklus beginnt mit dem Jigging-Ablauf (ca. 8 s wach) und einer LoRa-Sendung. Danach folgen drei Ruhe-Hübe um 5° im 10-s-Takt. Eine Neigung löst sofort eine LoRa-Sendung aus.
+- **Betrieb:** Deep-Sleep. Der Timer weckt alle 10 s. Jeder Zyklus beginnt mit dem Jigging-Ablauf (ca. 9 s) und einer LoRa-Sendung. Danach steht der Servo still, der Slave gibt im 10-s-Takt nur einen Lastpuls für die Powerbank aus. Eine Neigung löst sofort eine LoRa-Sendung aus.
 - **Aktuelles LoRa-Paket:** Binärpaket mit fester Länge (26 Byte, Protokollversion 4) mit MAC, Nummer, Sequenz, Messwerten, Laufzeit, Feldstärke und CRC-8. Details im Abschnitt „LoRa-Protokoll“.
 - **WLAN:** Der Slave ist im Projekt eine Station am Netz `zhs_22_wil`, mit 30 s Suche nur nach dem Kaltstart. Ein eigener Access Point ist nicht vorgesehen. Das Webfrontend ist über `fischautomatik.local` erreichbar.
 - **Bekannte Lücke für das Netzwerk:** Während der WLAN-Wartung schläft der Slave nicht und sendet keinen Timer-Zyklus. Ohne Anpassung würde der Master ihn nach `offlineAfterS` als offline melden, obwohl er läuft. Entweder die Wartung im Master als Status berücksichtigen oder im Wartungsmodus periodisch senden.
@@ -84,7 +84,7 @@ Binärpakete mit fester Länge von 26 Byte, Protokollversion 4 (Quelle: `shared/
   - **RSSI-Byte fehlt:** Nach einem gültigen Paket wartet der Empfänger bis 30 ms auf das RSSI-Byte (`RSSI_WAIT_MS`). Kommt keines, ist das RSSI-Byte im Modul aus. Das Paket gilt trotzdem, mit Feldstärke unbekannt. Der Master zählt solche Pakete in der Diagnose als „ohne RSSI“.
 
 - **Prüfung beim Empfang:** Der Empfänger nimmt ein Paket nur an, wenn Version, Typ und CRC stimmen. Andere Bytes verwirft er einzeln, bis wieder ein gültiger Paketanfang passt. Master und Slave müssen deshalb dieselbe Protokollversion haben. Ändert sich das Paket, müssen beide neu geflasht werden.
-- **Telemetrie:** alle 30 s (aus der JSON). Enthält Temperaturen, Neigungszähler und Laufzeit, keine Spannung. Im Projekt: derzeit ca. alle 50 s, je ein Senden pro Jigging-Ablauf (Wachphase ca. 8 s plus drei Ruhe-Hübe im 10-s-Takt).
+- **Telemetrie:** alle 30 s (aus der JSON). Enthält Temperaturen, Neigungszähler und Laufzeit, keine Spannung. Im Projekt: derzeit ca. alle 40 bis 50 s, je ein Senden pro Jigging-Ablauf (Jigging ca. 9 s plus drei Lastpuls-Aufwachen im 10-s-Takt).
 
 - **Alarm:** wird sofort gesendet und bis zur Quittung durch den Master wiederholt (alle 2 s, maximal 5 Mal).
 - **Quittung:** Der Master bestätigt jedes Paket eines bekannten Slaves. Bei einem Alarm wiederholt der Slave ohne Quittung. Bei Telemetrie wartet er bis 2 s auf die Quittung (nur für die Feldstärke) und wiederholt nicht.
