@@ -24,10 +24,8 @@ constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS = 30000;
 constexpr char     AP_SSID[]  = "Fish-Master";
 constexpr char     MDNS_NAME[] = "fischmaster";
 
-// Blaue Onboard-LED: Lebenszeichen, Active LOW
+// Blaue Onboard-LED, Active LOW: folgt dem Lastausgang und dient als Lebenszeichen
 constexpr uint8_t  PIN_LED      = 22;
-constexpr uint32_t LED_PERIOD_MS = 5000;  // alle 5 s
-constexpr uint32_t LED_ON_MS     = 500;    // für 500 ms an
 
 // Lastpuls für Powerbank (wie beim Slave): BC337 über 270 Ω an GPIO 4
 constexpr uint8_t  PIN_LOAD_PULSE = 4;

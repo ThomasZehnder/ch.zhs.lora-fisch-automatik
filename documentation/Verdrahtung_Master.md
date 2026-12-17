@@ -67,7 +67,7 @@ Kollektor ─[ Lastwiderstand 33 Ω ]── 3.3 V (Regler auf dem Board)
 ## 5. Lebenszeichen-LED
 
 - Blaue Onboard-LED auf GPIO 22, Active LOW. Kein externer Anschluss nötig.
-- Blinkt kurz alle 5 s, damit man sieht, dass der Master läuft.
+- Folgt dem Lastausgang (GPIO 4): 5 s ein, 5 s aus. Daran sieht man auch, dass der Master läuft.
 
 ---
 
@@ -128,7 +128,7 @@ Beide Sensoren am selben Bus, wie beim Slave:
 | 14 | LoRa M0 | Ausgang | gibt beim Booten kurz Signale aus, unkritisch |
 | 16 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ, kein Strapping-Pin |
 | 19 | Summer | Ausgang | aktiv HIGH |
-| 22 | Onboard-LED | Ausgang | Active LOW |
+| 22 | Onboard-LED | Ausgang | Active LOW, folgt dem Lastausgang |
 | 23 | Quittier-Taster | Eingang | Pull-up, gegen GND |
 | 25 | LoRa RX (RX2) | Eingang | ← E220 TXD |
 | 26 | LoRa TX (TX2) | Ausgang | → E220 RXD |

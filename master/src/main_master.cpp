@@ -86,9 +86,9 @@ void sendAck(const proto::Packet& alarm, uint8_t rssi) {
   }
 }
 
-// Blaue LED: alle LED_PERIOD_MS für LED_ON_MS an (Active LOW). Nicht blockierend.
-void updateLed(uint32_t nowMs) {
-  bool on = (nowMs % LED_PERIOD_MS) < LED_ON_MS;
+// Lastausgang schalten. Die blaue LED (Active LOW) folgt ihm und dient als Lebenszeichen.
+void setLoad(bool on) {
+  digitalWrite(PIN_LOAD_PULSE, on ? HIGH : LOW);
   digitalWrite(PIN_LED, on ? LOW : HIGH);
 }
 
@@ -100,10 +100,10 @@ void updateLoadPulse(uint32_t nowMs) {
   if (!on && nowMs - lastStartMs >= LOAD_PULSE_INTERVAL_MS) {
     lastStartMs = nowMs;
     on = true;
-    digitalWrite(PIN_LOAD_PULSE, HIGH);
+    setLoad(true);
   } else if (on && nowMs - lastStartMs >= LOAD_PULSE_MS) {
     on = false;
-    digitalWrite(PIN_LOAD_PULSE, LOW);
+    setLoad(false);
   }
 }
 
@@ -189,6 +189,5 @@ void loop() {
   digitalWrite(PIN_SUMMER, fleet::alarmOpen() ? HIGH : LOW);
 
   handleButton(now);
-  updateLed(now);
   updateLoadPulse(now);
 }
