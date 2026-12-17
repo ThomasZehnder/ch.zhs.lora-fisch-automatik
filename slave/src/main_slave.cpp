@@ -477,6 +477,14 @@ void setup() {
     while (alarmRunning) delay(5);
     delay(250); //minimum 250ms LED ansteuern
     hw::setLed(false);  // LED aus nach dem LoRa-Senden
+    // Läuft noch ein Lastpuls (bis 5 s), Neigungen bis zu seinem Ende weiter alarmieren
+    if (powertest::outputOn()) {
+      tiltEdges = 0;
+      attachTilt();
+      startTiltWatch();
+      while (powertest::outputOn()) delay(2);
+      stopTiltWatch();
+    }
     goSleep();
   }
 

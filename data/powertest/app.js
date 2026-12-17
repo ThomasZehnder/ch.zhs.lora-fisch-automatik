@@ -10,7 +10,7 @@
     pulse: { min: 10, max: 60000 },
     pause: { min: 10, max: 600000 },
     interval: { min: 1000, max: 60000 },
-    loadPulse: { min: 10, max: 1000 },
+    loadPulse: { min: 10, max: 5000 },
   };
 
   function setStatus(text, cls) {

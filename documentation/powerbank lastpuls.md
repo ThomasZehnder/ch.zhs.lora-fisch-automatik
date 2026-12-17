@@ -4,7 +4,7 @@ Mit dem BC337 (NPN) genügt ein einziger Basiswiderstand, um den Strom aus dem E
 
 ## Schaltplan
 
-Slave: Lastwiderstand 33 Ω an 3.3 V. Der Master verwendet dieselbe Schaltung mit 39 Ω an 5 V, siehe [Verdrahtung_Master.md](Verdrahtung_Master.md).
+Die Schaltung ist bei Slave und Master gleich: Lastwiderstand 33 Ω an 3.3 V.
 
 ```
 3.3 V (Regler Lolin32) ──[ Lastwiderstand 33 Ω ]
@@ -23,13 +23,12 @@ GND ─────────────────────────�
 | Bauteil | Wert | Hinweis |
 |---|---|---|
 | Transistor | BC337 | NPN |
-| Lastwiderstand (Slave) | 33 Ω an 3.3 V | Zieht ca. 95 mA. Der Regler ist linear, die Powerbank sieht deshalb an 5 V denselben Strom. Während des Pulses fallen am Widerstand ca. 0.3 W an. Bei 50 ms genügt ein 0.25-W-Typ, für lange Pulse (bis 1000 ms) oder Dauer-EIN im Lasttest einen 0.5-W-Typ verwenden. |
-| Lastwiderstand (Master) | 39 Ω an 5 V | Zieht ca. 125 mA, während des Pulses ca. 0.6 W. |
+| Lastwiderstand | 33 Ω an 3.3 V | Zieht ca. 95 mA. Der Regler ist linear, die Powerbank sieht deshalb an 5 V denselben Strom. Während des Pulses fallen am Widerstand ca. 0.3 W an. Bei 50 ms genügt ein 0.25-W-Typ, für lange Pulse (bis 5000 ms) oder Dauer-EIN im Lasttest einen 0.5-W-Typ verwenden. |
 | Basiswiderstand R_Basis | 270 Ω | Zulässig sind 220 bis 330 Ω. Bei 270 Ω fliessen knapp 10 mA aus dem GPIO. |
 
 Der Basiswiderstand begrenzt den Strom aus dem GPIO. Der Transistor wird damit voll in die Sättigung gesteuert. Das schont den Pin des Lolin32 Lite, dessen Grenze bei 20 mA liegt.
 
-**Belastung des 3.3-V-Reglers (Slave):** Der Lastpuls belastet den Regler zusätzlich zu ESP32 und E220 (beim Senden ca. 100 bis 130 mA). Der Puls kann mit LoRa-Senden und WLAN zusammenfallen. [prüfen: 3.3 V mit dem Oszilloskop messen, während in der Wartung gesendet wird und der Lastausgang EIN ist. Bricht die Spannung ein, startet der ESP32 neu.]
+**Belastung des 3.3-V-Reglers:** Der Lastpuls belastet den Regler zusätzlich zu ESP32 und E220 (beim Senden ca. 100 bis 130 mA). Der Puls kann mit LoRa-Senden und WLAN zusammenfallen. Beim Master ist WLAN dauerhaft aktiv. [prüfen beim Slave: 3.3 V mit dem Oszilloskop messen, während in der Wartung gesendet wird und der Lastausgang EIN ist. Bricht die Spannung ein, startet der ESP32 neu.]
 
 ## Pinbelegung BC337
 
@@ -48,7 +47,7 @@ Intervall und Dauer sind auf der Lasttest-Seite einstellbar. Die Standardwerte s
 | Parameter | Wert | Bedeutung |
 |---|---|---|
 | Intervall | 1 bis 60 s, Standard `LOAD_PULSE_INTERVAL_MS` = 10 s | Abstand von Pulsbeginn zu Pulsbeginn. Im Sleep-Betrieb kommt die Boot-Zeit dazu. |
-| Lastpuls-Dauer | 10 bis 1000 ms, höchstens das halbe Intervall, Standard `LOAD_PULSE_MS` = 50 ms | Lastwiderstand ist für diese Zeit zugeschaltet. |
+| Lastpuls-Dauer | 10 bis 5000 ms, höchstens das halbe Intervall (5000 ms also ab 10 s Intervall), Standard `LOAD_PULSE_MS` = 50 ms | Lastwiderstand ist für diese Zeit zugeschaltet. |
 | Pin | `PIN_LOAD_PULSE` = GPIO 4 (RTC-fähig, für sicheren Pulldown im Deep-Sleep) | Steuert die Basis des BC337 über 270 Ω. |
 
 Ablauf je Intervall:

@@ -28,7 +28,7 @@ constexpr uint32_t PAUSE_DEFAULT_MS = 10000;
 constexpr uint32_t INTERVAL_MIN_MS = 1000;
 constexpr uint32_t INTERVAL_MAX_MS = 60000;
 constexpr uint32_t LOAD_PULSE_MIN_MS = 10;
-constexpr uint32_t LOAD_PULSE_MAX_MS = 1000;  // zusätzlich höchstens das halbe Intervall
+constexpr uint32_t LOAD_PULSE_MAX_MS = 5000;  // zusätzlich höchstens das halbe Intervall
 constexpr uint32_t STATE_INTERVAL_MS = 500;
 
 enum class TestMode : uint8_t { Off, On, Pulse };

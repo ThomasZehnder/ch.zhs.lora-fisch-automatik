@@ -30,9 +30,11 @@ Schaltung wie beim Slave, siehe [powerbank lastpuls.md](powerbank%20lastpuls.md)
 ESP32 GPIO 4 ─[ R_Basis 270 Ω ]──┤  BC337 (NPN)
                                  │
                                  └───┐ Emitter → GND
-Kollektor ─[ Lastwiderstand 39 Ω ]── 5 V (VBUS, an der USB-C-Buchse abgegriffen)
+Kollektor ─[ Lastwiderstand 33 Ω ]── 3.3 V (Regler auf dem Board)
 ```
 
+- Strom: ca. 95 mA während des Pulses. Der Regler ist linear, die Powerbank sieht an 5 V denselben Strom. Ein 0.25-W-Widerstand genügt bei 50 ms.
+- Der Lastpuls belastet den 3.3-V-Regler zusätzlich zu WLAN und LoRa, die beim Master dauerhaft aktiv sind. [prüfen: 3.3 V beim LoRa-Senden während eines Lastpulses messen, auf Neustarts achten]
 - Ablauf: alle 10 s für 50 ms Last zuschalten (`LOAD_PULSE_INTERVAL_MS`, `LOAD_PULSE_MS` in `master/include/config.h`).
 - Der Master braucht keinen Deep-Sleep, daher keine RTC-Pull-down-Schaltung nötig. Beim Einschalten kann der Pin kurz floaten. [prüfen: ob ein Pull-down-Widerstand (z. B. 10 kΩ Basis nach GND) nötig ist]
 
@@ -122,7 +124,7 @@ Beide Sensoren am selben Bus, wie beim Slave:
 
 | GPIO | Funktion | Richtung | Hinweis |
 |---|---|---|---|
-| 4 | Lastpuls (BC337) | Ausgang | RTC-fähig, für die Powerbank |
+| 4 | Lastpuls (BC337) | Ausgang | über 270 Ω an die Basis, für die Powerbank |
 | 14 | LoRa M0 | Ausgang | gibt beim Booten kurz Signale aus, unkritisch |
 | 16 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ, kein Strapping-Pin |
 | 19 | Summer | Ausgang | aktiv HIGH |
@@ -147,6 +149,6 @@ Beide Sensoren am selben Bus, wie beim Slave:
 ## Offene Punkte
 
 - Versorgung über USB-Powerbank (siehe Abschnitt 1): Laufzeit mit WLAN und LoRa dauerhaft aktiv und Auto-Off-Verhalten [prüfen]
-- Abgriff VBUS an der USB-C-Buchse für den Lastpuls, wie beim Slave [prüfen: Lötpunkt]
+- 3.3-V-Regler: Reserve bei gleichzeitigem WLAN, LoRa-Senden und Lastpuls [prüfen]
 - Stromaufnahme des Summers und ob ein Transistor nötig ist [prüfen]
 - Gehäuse und Montageort

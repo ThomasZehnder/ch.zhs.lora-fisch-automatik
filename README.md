@@ -99,7 +99,7 @@ pio run -e lolin32_master_ota -t uploadfs
 ### Lastpuls für die Powerbank
 
 - Damit die Powerbank nicht abschaltet, schaltet das Gerät alle 10 Sekunden kurz eine Last zu, auch im Energiesparmodus. Die LED leuchtet dabei.
-- Dauer (10 bis 1000 ms) und Intervall (1 bis 60 s) lassen sich über den Link **Powerbank Lasttest** einstellen. Im Energiesparmodus gelten sie erst nach **Speichern**.
+- Dauer (10 bis 5000 ms, höchstens das halbe Intervall) und Intervall (1 bis 60 s) lassen sich über den Link **Powerbank Lasttest** einstellen. Im Energiesparmodus gelten sie erst nach **Speichern**.
 - Einzelheiten: [powerbank lastpuls.md](documentation/powerbank%20lastpuls.md).
 
 ### Modus und Servo
