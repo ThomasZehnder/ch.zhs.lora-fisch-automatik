@@ -23,7 +23,7 @@ GND ─────────────────────────�
 | Bauteil | Wert | Hinweis |
 |---|---|---|
 | Transistor | BC337 | NPN |
-| Lastwiderstand | 33 Ω an 3.3 V | Zieht ca. 95 mA. Der Regler ist linear, die Powerbank sieht deshalb an 5 V denselben Strom. Während des Pulses fallen am Widerstand ca. 0.3 W an. Bei 50 ms genügt ein 0.25-W-Typ, für lange Pulse (bis 5000 ms) oder Dauer-EIN im Lasttest einen 0.5-W-Typ verwenden. |
+| Lastwiderstand | 33 Ω an 3.3 V | Zieht ca. 95 mA. Der Regler ist linear, die Powerbank sieht deshalb an 5 V denselben Strom. Während des Pulses fallen am Widerstand ca. 0.3 W an. Bei 5000 ms Pulsdauer oder Dauer-EIN im Lasttest einen 0.5-W-Typ verwenden. |
 | Basiswiderstand R_Basis | 270 Ω | Zulässig sind 220 bis 330 Ω. Bei 270 Ω fliessen knapp 10 mA aus dem GPIO. |
 
 Der Basiswiderstand begrenzt den Strom aus dem GPIO. Der Transistor wird damit voll in die Sättigung gesteuert. Das schont den Pin des Lolin32 Lite, dessen Grenze bei 20 mA liegt.
@@ -42,12 +42,12 @@ Ansicht von vorne auf die flache Seite mit der Beschriftung, Beinchen nach unten
 
 ## Timing des Lastpulses
 
-Intervall und Dauer sind auf der Lasttest-Seite einstellbar. Die Standardwerte stehen in `slave/include/config.h`.
+Intervall und Dauer sind beim Slave auf der Lasttest-Seite einstellbar. Die Standardwerte stehen in `slave/include/config.h`.
 
 | Parameter | Wert | Bedeutung |
 |---|---|---|
 | Intervall | 1 bis 60 s, Standard `LOAD_PULSE_INTERVAL_MS` = 10 s | Abstand von Pulsbeginn zu Pulsbeginn. Im Sleep-Betrieb kommt die Boot-Zeit dazu. |
-| Lastpuls-Dauer | 10 bis 5000 ms, höchstens das halbe Intervall (5000 ms also ab 10 s Intervall), Standard `LOAD_PULSE_MS` = 50 ms | Lastwiderstand ist für diese Zeit zugeschaltet. |
+| Lastpuls-Dauer | 10 bis 5000 ms, höchstens das halbe Intervall (5000 ms also ab 10 s Intervall), Standard `LOAD_PULSE_MS` = 5000 ms. Beim Master fest 5000 ms (`master/include/config.h`) | Lastwiderstand ist für diese Zeit zugeschaltet. |
 | Pin | `PIN_LOAD_PULSE` = GPIO 4 (RTC-fähig, für sicheren Pulldown im Deep-Sleep) | Steuert die Basis des BC337 über 270 Ω. |
 
 Ablauf je Intervall:
@@ -67,6 +67,6 @@ Die Seite ist in die Slave-Firmware integriert. Aufruf in der Wartung (WLAN an):
 - **Pulsmuster:** Pulslänge 10 bis 60 000 ms, Pausendauer 10 bis 600 000 ms
 - **Lastpuls im Normalbetrieb:** Lastpuls-Dauer und Lastpuls-Intervall, gelten gespeichert auch im Sleep-Betrieb
 - **Speichern:** sichert alle Werte nach `/powertest.json`, wird beim Start geladen
-- **Werkseinstellung:** AUS, Pulslänge 50 ms, Pausendauer 10 s, Lastpuls-Dauer 50 ms, Lastpuls-Intervall 10 s
+- **Werkseinstellung:** AUS, Pulslänge 50 ms, Pausendauer 10 s, Lastpuls-Dauer 5000 ms, Lastpuls-Intervall 10 s
 
 Die Test-Firmware hat keine Slave-Funktionen. Sie dient nur zum Prüfen des Lastausgangs.

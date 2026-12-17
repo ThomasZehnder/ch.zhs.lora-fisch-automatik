@@ -53,7 +53,7 @@ constexpr uint32_t WEB_INACTIVITY_MS     = 300000;  // 5 min ohne Client -> Deep
 constexpr uint32_t TILT_DEBOUNCE_MS      = 50;
 // Lastpuls für die Powerbank, Standardwerte (einstellbar auf der Lasttest-Seite)
 constexpr uint32_t LOAD_PULSE_INTERVAL_MS = 10000;  // Abstand von Pulsbeginn zu Pulsbeginn
-constexpr uint32_t LOAD_PULSE_MS = 50;              // Dauer des Lastpulses
+constexpr uint32_t LOAD_PULSE_MS = 5000;            // Dauer des Lastpulses
 
 constexpr uint32_t TELEMETRY_MS          = 1000;
 constexpr uint32_t SENSOR_MS             = 5000;

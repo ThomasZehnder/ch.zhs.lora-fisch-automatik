@@ -32,7 +32,7 @@ constexpr uint32_t LED_ON_MS     = 500;    // für 500 ms an
 // Lastpuls für Powerbank (wie beim Slave): BC337 über 270 Ω an GPIO 4
 constexpr uint8_t  PIN_LOAD_PULSE = 4;
 constexpr uint32_t LOAD_PULSE_INTERVAL_MS = 10000;  // Abstand zwischen zwei Lastpulsen
-constexpr uint32_t LOAD_PULSE_MS = 50;              // Dauer des Lastpulses
+constexpr uint32_t LOAD_PULSE_MS = 5000;            // Dauer des Lastpulses
 
 // Zustand an das Frontend senden
 constexpr uint32_t STATE_INTERVAL_MS = 1000;

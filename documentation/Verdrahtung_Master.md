@@ -33,9 +33,9 @@ ESP32 GPIO 4 ─[ R_Basis 270 Ω ]──┤  BC337 (NPN)
 Kollektor ─[ Lastwiderstand 33 Ω ]── 3.3 V (Regler auf dem Board)
 ```
 
-- Strom: ca. 95 mA während des Pulses. Der Regler ist linear, die Powerbank sieht an 5 V denselben Strom. Ein 0.25-W-Widerstand genügt bei 50 ms.
+- Strom: ca. 95 mA während des Pulses. Der Regler ist linear, die Powerbank sieht an 5 V denselben Strom. Am Widerstand fallen ca. 0.3 W an, einen 0.5-W-Typ verwenden.
 - Der Lastpuls belastet den 3.3-V-Regler zusätzlich zu WLAN und LoRa, die beim Master dauerhaft aktiv sind. [prüfen: 3.3 V beim LoRa-Senden während eines Lastpulses messen, auf Neustarts achten]
-- Ablauf: alle 10 s für 50 ms Last zuschalten (`LOAD_PULSE_INTERVAL_MS`, `LOAD_PULSE_MS` in `master/include/config.h`).
+- Ablauf: alle 10 s für 5 s Last zuschalten (`LOAD_PULSE_INTERVAL_MS`, `LOAD_PULSE_MS` in `master/include/config.h`).
 - Der Master braucht keinen Deep-Sleep, daher keine RTC-Pull-down-Schaltung nötig. Beim Einschalten kann der Pin kurz floaten. [prüfen: ob ein Pull-down-Widerstand (z. B. 10 kΩ Basis nach GND) nötig ist]
 
 ---
