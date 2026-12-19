@@ -8,6 +8,7 @@
 #include "config.h"
 #include "credentials.h"
 #include "fleet.h"
+#include "loadpulse.h"
 #include "mlog.h"
 #include "temps.h"
 
@@ -43,6 +44,12 @@ void onCommand(AsyncWebSocketClient* client, uint8_t* data, size_t len) {
     client->text(ok ? "{\"type\":\"temps_saved\",\"ok\":true}" : "{\"type\":\"temps_saved\",\"ok\":false}");
     client->text(temps::infoJson());
     ws.textAll(stateJson(millis()));
+  } else if (strcmp(type, "get_load") == 0) {
+    client->text(loadpulse::infoJson());
+  } else if (strcmp(type, "set_load") == 0 || strcmp(type, "reset_load") == 0) {
+    bool ok = type[0] == 's' ? loadpulse::configure(doc.as<JsonObjectConst>()) : loadpulse::reset();
+    client->text(ok ? "{\"type\":\"load_saved\",\"ok\":true}" : "{\"type\":\"load_saved\",\"ok\":false}");
+    client->text(loadpulse::infoJson());
   }
 }
 

@@ -64,6 +64,8 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 
 .header-right {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 10px;
 }

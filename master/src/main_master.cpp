@@ -2,6 +2,7 @@
 #include <esp_mac.h>
 #include "config.h"
 #include "fleet.h"
+#include "loadpulse.h"
 #include "mlog.h"
 #include "temps.h"
 #include "web.h"
@@ -86,27 +87,6 @@ void sendAck(const proto::Packet& alarm, uint8_t rssi) {
   }
 }
 
-// Lastausgang schalten. Die blaue LED (Active LOW) folgt ihm und dient als Lebenszeichen.
-void setLoad(bool on) {
-  digitalWrite(PIN_LOAD_PULSE, on ? HIGH : LOW);
-  digitalWrite(PIN_LED, on ? LOW : HIGH);
-}
-
-// Lastpuls: alle LOAD_PULSE_INTERVAL_MS für LOAD_PULSE_MS an. Nicht blockierend.
-// Hält die Powerbank oberhalb ihrer Auto-Off-Schwelle.
-void updateLoadPulse(uint32_t nowMs) {
-  static uint32_t lastStartMs = 0;
-  static bool on = false;
-  if (!on && nowMs - lastStartMs >= LOAD_PULSE_INTERVAL_MS) {
-    lastStartMs = nowMs;
-    on = true;
-    setLoad(true);
-  } else if (on && nowMs - lastStartMs >= LOAD_PULSE_MS) {
-    on = false;
-    setLoad(false);
-  }
-}
-
 void handleButton(uint32_t nowMs) {
   bool pressed = digitalRead(PIN_ACK_BTN) == LOW;
   bool prev = buttonPrev;
@@ -125,11 +105,7 @@ void setup() {
   pinMode(PIN_SUMMER, OUTPUT);
   digitalWrite(PIN_SUMMER, LOW);
   pinMode(PIN_ACK_BTN, INPUT_PULLUP);
-  pinMode(PIN_LED, OUTPUT);
-  digitalWrite(PIN_LED, HIGH);  // LED aus
-
-  pinMode(PIN_LOAD_PULSE, OUTPUT);
-  digitalWrite(PIN_LOAD_PULSE, LOW);
+  loadpulse::begin();  // Lastausgang und Onboard-LED
 
   pinMode(PIN_LORA_M0, OUTPUT);
   pinMode(PIN_LORA_M1, OUTPUT);
@@ -189,5 +165,5 @@ void loop() {
   digitalWrite(PIN_SUMMER, fleet::alarmOpen() ? HIGH : LOW);
 
   handleButton(now);
-  updateLoadPulse(now);
+  loadpulse::loop(now);
 }

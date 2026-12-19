@@ -58,7 +58,7 @@ pio run -e lolin32_master_ota -t uploadfs
 
 - Der Master sucht 30 Sekunden lang das WLAN aus `credentials.h`.
 - Wird es nicht gefunden, spannt er den Access Point `Fish-Master` auf (IP `192.168.4.1`).
-- Die blaue LED leuchtet, solange der Lastpuls für die Powerbank läuft: 5 Sekunden ein, 5 Sekunden aus. Sie dient zugleich als Lebenszeichen. Nach dem Einschalten leuchtet sie zum ersten Mal frühestens nach 10 Sekunden.
+- Die blaue LED leuchtet, solange der Lastpuls für die Powerbank läuft, im Standard 5 Sekunden ein und 5 Sekunden aus. Sie dient zugleich als Lebenszeichen. Nach dem Einschalten leuchtet sie zum ersten Mal frühestens nach 10 Sekunden.
 
 ### Webseite
 
@@ -66,6 +66,7 @@ pio run -e lolin32_master_ota -t uploadfs
 - **Übersicht:** Masterkarte (Verbindung, Clients, letzte Verbindung, Laufzeit, letzter LoRa-Empfang) und eine Kachel pro Slave (Status, Temperaturen, Neigungsereignisse, letzte Meldung, Laufzeit, Feldstärke am Master und am Slave).
 - **Alarmton aktivieren** einmal nach dem Öffnen drücken, sonst spielt der Browser keinen Ton ab.
 - **Slaves:** Anzeigenamen der Slaves ändern und speichern. Leer = Name aus `devices.json`. Die Namen bleiben auch nach einem `uploadfs` erhalten.
+- **Lastpuls:** Dauer (10 bis 5000 ms, höchstens das halbe Intervall) und Intervall (1 bis 60 s) des Lastpulses für die Powerbank. Die Werte gelten nach **Speichern** sofort und bleiben auch nach einem `uploadfs` erhalten.
 - **Logger:** die letzten 20 Meldungen des Masters.
 
 ### Alarm und Quittieren

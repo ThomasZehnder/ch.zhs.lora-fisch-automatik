@@ -35,7 +35,7 @@ Kollektor ─[ Lastwiderstand 33 Ω ]── 3.3 V (Regler auf dem Board)
 
 - Strom: ca. 95 mA während des Pulses. Der Regler ist linear, die Powerbank sieht an 5 V denselben Strom. Am Widerstand fallen ca. 0.3 W an, einen 0.5-W-Typ verwenden.
 - Der Lastpuls belastet den 3.3-V-Regler zusätzlich zu WLAN und LoRa, die beim Master dauerhaft aktiv sind. [prüfen: 3.3 V beim LoRa-Senden während eines Lastpulses messen, auf Neustarts achten]
-- Ablauf: alle 10 s für 5 s Last zuschalten (`LOAD_PULSE_INTERVAL_MS`, `LOAD_PULSE_MS` in `master/include/config.h`).
+- Ablauf: im Standard alle 10 s für 5 s Last zuschalten (`LOAD_PULSE_INTERVAL_MS`, `LOAD_PULSE_MS` in `master/include/config.h`). Einstellbar im Webfrontend auf der Seite «Lastpuls».
 - Der Master braucht keinen Deep-Sleep, daher keine RTC-Pull-down-Schaltung nötig. Beim Einschalten kann der Pin kurz floaten. [prüfen: ob ein Pull-down-Widerstand (z. B. 10 kΩ Basis nach GND) nötig ist]
 
 ---
@@ -67,7 +67,7 @@ Kollektor ─[ Lastwiderstand 33 Ω ]── 3.3 V (Regler auf dem Board)
 ## 5. Lebenszeichen-LED
 
 - Blaue Onboard-LED auf GPIO 22, Active LOW. Kein externer Anschluss nötig.
-- Folgt dem Lastausgang (GPIO 4): 5 s ein, 5 s aus. Daran sieht man auch, dass der Master läuft.
+- Folgt dem Lastausgang (GPIO 4), im Standard 5 s ein, 5 s aus. Daran sieht man auch, dass der Master läuft.
 
 ---
 

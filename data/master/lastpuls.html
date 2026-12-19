@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ma Fischautomatik Lastpuls</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .out-state {
+      font-size: 1.8rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .out-state.on { background: var(--warn); color: #fff; border-color: var(--warn); }
+    .actions { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lastpuls</h1>
+    <div class="header-right">
+      <a class="nav-link" href="index.html">Übersicht</a>
+      <a class="nav-link" href="slaves.html">Slaves</a>
+      <a class="nav-link" href="temps.html">Temperaturen</a>
+      <a class="nav-link" href="log.html">Logger</a>
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div id="outState" class="out-state">Ausgang: –</div>
+      <p class="hint">Ausgang: GPIO 4, BC337 mit Lastwiderstand 33 Ω an 3.3 V. Zieht ca. 95 mA zusätzlich aus der Powerbank, damit sie nicht abschaltet. Die blaue LED am Master leuchtet mit.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Lastpuls für die Powerbank</h2>
+      <form id="form" novalidate>
+        <div class="param-grid">
+          <div class="param">
+            <label class="param-label" for="duration">Lastpuls-Dauer</label>
+            <div class="param-input">
+              <input type="number" id="duration" min="10" max="5000" step="1" inputmode="numeric" disabled>
+              <span class="unit">ms</span>
+            </div>
+            <span class="param-range">10 – 5000 ms, höchstens das halbe Intervall. Längere Pulse brauchen mehr Strom.</span>
+          </div>
+          <div class="param">
+            <label class="param-label" for="interval">Lastpuls-Intervall</label>
+            <div class="param-input">
+              <input type="number" id="interval" min="1000" max="60000" step="1" inputmode="numeric" disabled>
+              <span class="unit">ms</span>
+            </div>
+            <span class="param-range">1000 – 60000 ms, von Pulsbeginn zu Pulsbeginn.</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="saveBtn" class="btn-primary" type="submit" disabled>Speichern</button>
+          <button id="resetBtn" class="danger-btn" type="button" disabled>Werkseinstellung</button>
+        </div>
+        <p class="hint" id="saveHint">Die Werte gelten nach „Speichern“ sofort und bleiben nach einem Neustart erhalten.</p>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="resetDialog" class="dialog">
+    <h2>Auf Werkseinstellung zurücksetzen?</h2>
+    <p>Dauer und Intervall erhalten wieder die Standardwerte. Sie werden sofort auf dem Master gespeichert.</p>
+    <div class="dialog-actions">
+      <button id="resetCancel" type="button" class="btn-secondary">Abbrechen</button>
+      <button id="resetConfirm" type="button" class="danger-btn">Zurücksetzen</button>
+    </div>
+  </dialog>
+
+  <script src="lastpuls.js"></script>
+</body>
+</html>

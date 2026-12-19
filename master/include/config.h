@@ -27,9 +27,10 @@ constexpr char     MDNS_NAME[] = "fischmaster";
 // Blaue Onboard-LED, Active LOW: folgt dem Lastausgang und dient als Lebenszeichen
 constexpr uint8_t  PIN_LED      = 22;
 
-// Lastpuls für Powerbank (wie beim Slave): BC337 über 270 Ω an GPIO 4
+// Lastpuls für Powerbank (wie beim Slave): BC337 über 270 Ω an GPIO 4.
+// Standardwerte, einstellbar im Webfrontend (lastpuls.html)
 constexpr uint8_t  PIN_LOAD_PULSE = 4;
-constexpr uint32_t LOAD_PULSE_INTERVAL_MS = 10000;  // Abstand zwischen zwei Lastpulsen
+constexpr uint32_t LOAD_PULSE_INTERVAL_MS = 10000;  // Abstand von Pulsbeginn zu Pulsbeginn
 constexpr uint32_t LOAD_PULSE_MS = 5000;            // Dauer des Lastpulses
 
 // Zustand an das Frontend senden

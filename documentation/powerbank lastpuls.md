@@ -42,12 +42,12 @@ Ansicht von vorne auf die flache Seite mit der Beschriftung, Beinchen nach unten
 
 ## Timing des Lastpulses
 
-Intervall und Dauer sind beim Slave auf der Lasttest-Seite einstellbar. Die Standardwerte stehen in `slave/include/config.h`.
+Intervall und Dauer sind im Webfrontend einstellbar: beim Slave auf der Lasttest-Seite, beim Master auf der Seite «Lastpuls» (ohne Testfunktionen). Die Standardwerte stehen in `slave/include/config.h` und `master/include/config.h`.
 
 | Parameter | Wert | Bedeutung |
 |---|---|---|
 | Intervall | 1 bis 60 s, Standard `LOAD_PULSE_INTERVAL_MS` = 10 s | Abstand von Pulsbeginn zu Pulsbeginn. Im Sleep-Betrieb kommt die Boot-Zeit dazu. |
-| Lastpuls-Dauer | 10 bis 5000 ms, höchstens das halbe Intervall (5000 ms also ab 10 s Intervall), Standard `LOAD_PULSE_MS` = 5000 ms. Beim Master fest 5000 ms (`master/include/config.h`) | Lastwiderstand ist für diese Zeit zugeschaltet. |
+| Lastpuls-Dauer | 10 bis 5000 ms, höchstens das halbe Intervall (5000 ms also ab 10 s Intervall), Standard `LOAD_PULSE_MS` = 5000 ms. | Lastwiderstand ist für diese Zeit zugeschaltet. |
 | Pin | `PIN_LOAD_PULSE` = GPIO 4 (RTC-fähig, für sicheren Pulldown im Deep-Sleep) | Steuert die Basis des BC337 über 270 Ω. |
 
 Ablauf je Intervall:
@@ -57,7 +57,7 @@ Ablauf je Intervall:
 
 Jigging-Zyklus: Je Zyklus gibt es ein Jigging-Aufwachen und `JIG_PAUSE_MS / LOAD_PULSE_INTERVAL_MS` Lastpuls-Aufwachen (mit 30 s Pause und 10 s Intervall also 3, Zyklus 4 Aufwachen). Ist `LOAD_PULSE_INTERVAL_MS` grösser als `JIG_PAUSE_MS`, gibt es keine Lastpuls-Aufwachen. Dann läuft bei jedem Aufwachen der Jigging-Ablauf mit einem Lastpuls. Ruhe-Hübe des Servos gibt es nicht mehr.
 
-Umsetzung: Eine eigene Task in `slave/src/powertest.cpp` schaltet den Ausgang, ohne das übrige Programm zu blockieren. Beim Timer-Aufwachen beginnt der Puls sofort, und der Takt läuft auch während Jigging, Telemetrie, Alarm und Wartung weiter. Die Neigung wird beim Timer-Aufwachen während der ganzen Wachzeit überwacht. Beim Aufwachen durch Neigung gibt es keinen Sofortpuls, das Intervall beginnt neu. Im Deep-Sleep ist der Pin per Pulldown auf GND gezogen. Die Onboard-LED (GPIO 22) leuchtet, solange der Lastausgang EIN ist.
+Umsetzung beim Slave: Eine eigene Task in `slave/src/powertest.cpp` schaltet den Ausgang, ohne das übrige Programm zu blockieren. Beim Timer-Aufwachen beginnt der Puls sofort, und der Takt läuft auch während Jigging, Telemetrie, Alarm und Wartung weiter. Die Neigung wird beim Timer-Aufwachen während der ganzen Wachzeit überwacht. Beim Aufwachen durch Neigung gibt es keinen Sofortpuls, das Intervall beginnt neu. Im Deep-Sleep ist der Pin per Pulldown auf GND gezogen. Die Onboard-LED (GPIO 22) leuchtet, solange der Lastausgang EIN ist.
 
 ## Lasttest-Seite im Slave
 
