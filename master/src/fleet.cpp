@@ -16,7 +16,9 @@ struct SlaveState {
   int16_t tempAir = proto::TEMP_NONE;
   int16_t tempWater = proto::TEMP_NONE;
   uint32_t tiltCount = 0;
-  uint32_t uptimeS = 0;       // Laufzeit des Slaves zum Zeitpunkt des letzten Pakets
+  bool anchorKnown = false;   // Slave meldet den Ankerschutz (neuere Firmware)
+  bool anchorClosed = false;  // Ankerschutz-Kontakt geschlossen
+  uint32_t uptimeS = 0;      // Laufzeit des Slaves zum Zeitpunkt des letzten Pakets
   uint8_t rssiMaster = proto::RSSI_NONE;  // Feldstärke des letzten Pakets am Master
   uint8_t rssiSlave = proto::RSSI_NONE;   // Feldstärke der letzten Quittung am Slave (aus dem Paket)
   bool tiltOpen = false;      // Neigungsalarm offen
@@ -97,6 +99,13 @@ void updateFromPacket(SlaveState& s, const proto::Packet& p, uint32_t nowMs) {
   s.tempWater = p.tempWater;
   s.tiltCount = p.tiltCount;
   s.uptimeS = p.uptimeS;
+  const bool known = p.flags & proto::FLAG_ANCHOR_KNOWN;
+  const bool closed = known && (p.flags & proto::FLAG_ANCHOR);
+  if (known && (!s.anchorKnown || closed != s.anchorClosed)) {
+    mlog::printf("Slave %u Ankerschutz: %s\n", p.number, closed ? "geschlossen" : "offen");
+  }
+  s.anchorKnown = known;
+  s.anchorClosed = closed;
 }
 
 }  // namespace
@@ -222,6 +231,9 @@ String stateJson(uint32_t nowMs, uint32_t clients) {
     if (s.tempWater == proto::TEMP_NONE) o["temp_water"] = nullptr;
     else o["temp_water"] = (double)s.tempWater / 10.0;
     o["tilt_count"] = s.tiltCount;
+    // Ankerschutz: true = Kontakt geschlossen, null = unbekannt (kein Paket oder ältere Firmware)
+    if (s.anchorKnown) o["anchorswitch"] = s.anchorClosed;
+    else o["anchorswitch"] = nullptr;
     o["uptime_s"] = s.seen ? (int32_t)s.uptimeS : -1;  // Stand beim letzten Paket
     // Feldstärke in dBm, null = unbekannt
     if (s.rssiMaster != proto::RSSI_NONE) o["rssi_master"] = proto::rssiDbm(s.rssiMaster);

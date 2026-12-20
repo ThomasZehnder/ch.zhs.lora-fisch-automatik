@@ -119,6 +119,7 @@
     if (d.name_water) $("nameWater").textContent = d.name_water;
 
     $("tiltCount").textContent = d.tilt_count ?? "–";
+    $("anchor").textContent = typeof d.anchorswitch === "boolean" ? (d.anchorswitch ? "geschlossen" : "offen") : "–";
     $("tiltLast").textContent = d.tilt_last_s >= 0 ? `vor ${d.tilt_last_s} s` : "keines";
     $("lora").textContent = d.lora ?? "–";
     $("rssiSlave").textContent = fmtRssi(d.rssi_slave);

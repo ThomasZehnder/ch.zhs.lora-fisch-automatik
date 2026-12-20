@@ -192,6 +192,8 @@ void initPins() {
   rtc_gpio_pullup_en((gpio_num_t)PIN_TILT);
   rtc_gpio_pulldown_dis((gpio_num_t)PIN_TILT);
 
+  pinMode(PIN_ANCHOR, INPUT_PULLUP);  // kein RTC-Pin: wird nur im Wachzustand gelesen
+
   // Arduino-ESP32 2.x API: Kanal konfigurieren, dann Pin zuweisen
   ledcSetup(SERVO_LEDC_CH, 50, 16);
   ledcAttachPin(PIN_SERVO_PWM, SERVO_LEDC_CH);
@@ -216,6 +218,10 @@ void shutdownForSleep() {
 
 bool tiltLow() {
   return digitalRead(PIN_TILT) == LOW;
+}
+
+bool anchorClosed() {
+  return digitalRead(PIN_ANCHOR) == LOW;
 }
 
 Mode mode() {

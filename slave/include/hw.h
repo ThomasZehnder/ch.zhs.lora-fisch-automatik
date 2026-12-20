@@ -23,6 +23,9 @@ void shutdownForSleep();  // Servo aus, LoRa schlafen, LED aus
 // Neigungsschalter
 bool tiltLow();
 
+// Ankerschutz-Schalter (PIN_ANCHOR): true = Kontakt geschlossen
+bool anchorClosed();
+
 // Temperaturen (DS18B20): siehe temps.h
 
 // Modus (Auto = Servo gesperrt, Manuell = Slider aktiv)

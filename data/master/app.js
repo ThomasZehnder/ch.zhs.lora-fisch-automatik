@@ -124,6 +124,12 @@
     return `${v} dBm (${q})`;
   }
 
+  // Ankerschutz (anchorswitch): true = Kontakt geschlossen, null = unbekannt
+  function fmtAnchor(v) {
+    if (typeof v !== "boolean") return "–";
+    return v ? "geschlossen" : "offen";
+  }
+
   const fmtSince = (s) => (s < 60 ? `vor ${s} s` : `vor ${Math.floor(s / 60)} min ${s % 60} s`);
 
   function fmtUptime(s) {
@@ -206,6 +212,7 @@
         <dt>Lufttemperatur</dt><dd>${fmt(s.temp_air)} °C</dd>
         <dt>Wassertemperatur</dt><dd>${fmt(s.temp_water)} °C</dd>
         <dt>Neigungs-Ereignisse</dt><dd>${s.tilt_count ?? "–"}</dd>
+        <dt>Ankerschutz</dt><dd>${fmtAnchor(s.anchorswitch)}</dd>
         <dt>Letzte Meldung</dt><dd>${age}</dd>
         <dt>Laufzeit</dt><dd>${uptime}</dd>
         <dt>Feldstärke am Master</dt><dd>${fmtRssi(s.rssi_master)}</dd>

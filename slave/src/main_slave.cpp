@@ -139,7 +139,8 @@ proto::Packet makePacket(uint8_t type, uint8_t flags) {
   // beim Einschalten bei 0 (kein NTP auf dem Slave) = Laufzeit seit dem Einschalten
   p.uptimeS = (uint32_t)time(nullptr);
   p.rssi = rtcRssiSlave;  // Feldstärke der letzten Quittung am Slave
-  p.flags = flags;
+  // Ankerschutz: Zustand beim Erstellen des Pakets
+  p.flags = flags | proto::FLAG_ANCHOR_KNOWN | (hw::anchorClosed() ? proto::FLAG_ANCHOR : 0);
   proto::seal(p);
   return p;
 }
