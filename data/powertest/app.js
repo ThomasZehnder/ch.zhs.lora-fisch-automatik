@@ -25,7 +25,7 @@
     el.textContent = v ? "verbunden" : "getrennt";
     el.className = "conn " + (v ? "online" : "offline");
     const enabled = v;
-    document.querySelectorAll('input[name="mode"]').forEach((r) => { r.disabled = !enabled; });
+    document.querySelectorAll('input[name="mode"], input[name="source"]').forEach((r) => { r.disabled = !enabled; });
     $("pulse").disabled = !enabled;
     $("pause").disabled = !enabled;
     $("interval").disabled = !enabled;
@@ -41,12 +41,14 @@
   // Werte aus dem Formular lesen, nur gültige Zahlen
   function readForm() {
     const mode = document.querySelector('input[name="mode"]:checked');
+    const source = document.querySelector('input[name="source"]:checked');
     const pulse = parseInt($("pulse").value, 10);
     const pause = parseInt($("pause").value, 10);
     const interval = parseInt($("interval").value, 10);
     const loadPulse = parseInt($("loadPulse").value, 10);
     return {
       mode: mode ? mode.value : "off",
+      load_source: source ? source.value : undefined,
       pulse_ms: Number.isNaN(pulse) ? undefined : pulse,
       pause_ms: Number.isNaN(pause) ? undefined : pause,
       interval_ms: Number.isNaN(interval) ? undefined : interval,
@@ -59,6 +61,9 @@
     document.querySelectorAll('input[name="mode"]').forEach((r) => {
       r.checked = r.value === s.mode;
     });
+    document.querySelectorAll('input[name="source"]').forEach((r) => {
+      r.checked = r.value === s.load_source;
+    });
     if (document.activeElement !== $("pulse")) $("pulse").value = s.pulse_ms;
     if (document.activeElement !== $("pause")) $("pause").value = s.pause_ms;
     if (document.activeElement !== $("interval")) $("interval").value = s.interval_ms;
@@ -67,7 +72,9 @@
 
   function renderState(s) {
     const box = $("outState");
-    box.textContent = s.out ? "Ausgang: EIN" : "Ausgang: AUS";
+    let text = s.out ? "Ausgang: EIN" : "Ausgang: AUS";
+    if (s.wifi_out) text += " + WLAN";
+    box.textContent = text;
     box.classList.toggle("on", !!s.out);
     fillForm(s);
   }
@@ -167,7 +174,7 @@
     }
   }, 1000);
 
-  document.querySelectorAll('input[name="mode"]').forEach((r) => {
+  document.querySelectorAll('input[name="mode"], input[name="source"]').forEach((r) => {
     r.addEventListener("change", sendLive);
   });
   $("pulse").addEventListener("change", sendLive);

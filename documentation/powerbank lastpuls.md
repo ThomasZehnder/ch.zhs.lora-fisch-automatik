@@ -49,15 +49,18 @@ Intervall und Dauer sind im Webfrontend einstellbar: beim Slave auf der Lasttest
 | Intervall | 1 bis 60 s, Standard `LOAD_PULSE_INTERVAL_MS` = 10 s | Abstand von Pulsbeginn zu Pulsbeginn. Im Sleep-Betrieb kommt die Boot-Zeit dazu. |
 | Lastpuls-Dauer | 10 bis 5000 ms, höchstens das halbe Intervall (5000 ms also ab 10 s Intervall), Standard `LOAD_PULSE_MS` = 5000 ms. | Lastwiderstand ist für diese Zeit zugeschaltet. |
 | Pin | `PIN_LOAD_PULSE` = GPIO 4 (RTC-fähig, für sicheren Pulldown im Deep-Sleep) | Steuert die Basis des BC337 über 270 Ω. |
+| Lastquelle (nur Slave) | Nur Pin 4 (Standard), nur WLAN-Puls oder beide zusammen | Was während der Lastpuls-Dauer Strom zieht. |
 
 Ablauf je Intervall:
 1. GPIO 4 auf HIGH: BC337 leitet, der Lastwiderstand zieht Strom aus der Powerbank.
 2. Nach der Lastpuls-Dauer GPIO 4 auf LOW: Last abgeschaltet.
 3. Nächster Puls ein Intervall nach dem letzten Pulsbeginn.
 
+**WLAN-Puls (Slave):** Mit der Lastquelle «WLAN» oder «beide» schaltet der Slave für die Lastpuls-Dauer zusätzlich das WLAN-Modul ein und sucht aktiv nach Netzen (Probe-Requests, 100 ms je Kanal). Das erzeugt Stromspitzen von etwa 150 bis 250 mA und hält viele Powerbanks ohne Lastwiderstand wach. Das Ein- und Ausschalten des Funkmoduls dauert einige 100 ms und läuft in einer eigenen Task, der Takt von Pin 4 bleibt davon unberührt. In der Wartung ist das WLAN ohnehin aktiv, dort entfällt der WLAN-Puls. Ob die Spitzen der eigenen Powerbank genügen, muss gemessen werden. [prüfen: Brownout, wenn WLAN-Puls, LoRa-Senden und Servo zusammenfallen]
+
 Jigging-Zyklus: Je Zyklus gibt es ein Jigging-Aufwachen und `JIG_PAUSE_MS / LOAD_PULSE_INTERVAL_MS` Lastpuls-Aufwachen (mit 30 s Pause und 10 s Intervall also 3, Zyklus 4 Aufwachen). Ist `LOAD_PULSE_INTERVAL_MS` grösser als `JIG_PAUSE_MS`, gibt es keine Lastpuls-Aufwachen. Dann läuft bei jedem Aufwachen der Jigging-Ablauf mit einem Lastpuls. Ruhe-Hübe des Servos gibt es nicht mehr.
 
-Umsetzung beim Slave: Eine eigene Task in `slave/src/powertest.cpp` schaltet den Ausgang, ohne das übrige Programm zu blockieren. Beim Timer-Aufwachen beginnt der Puls sofort, und der Takt läuft auch während Jigging, Telemetrie, Alarm und Wartung weiter. Die Neigung wird beim Timer-Aufwachen während der ganzen Wachzeit überwacht. Beim Aufwachen durch Neigung gibt es keinen Sofortpuls, das Intervall beginnt neu. Im Deep-Sleep ist der Pin per Pulldown auf GND gezogen. Die Onboard-LED (GPIO 22) leuchtet, solange der Lastausgang EIN ist.
+Umsetzung beim Slave: Eine eigene Task in `slave/src/powertest.cpp` schaltet den Ausgang, ohne das übrige Programm zu blockieren. Beim Timer-Aufwachen beginnt der Puls sofort, und der Takt läuft auch während Jigging, Telemetrie, Alarm und Wartung weiter. Die Neigung wird beim Timer-Aufwachen während der ganzen Wachzeit überwacht. Beim Aufwachen durch Neigung gibt es keinen Sofortpuls, das Intervall beginnt neu. Im Deep-Sleep ist der Pin per Pulldown auf GND gezogen. Die Onboard-LED (GPIO 22) leuchtet, solange der Lastpuls läuft, auch bei der Lastquelle «nur WLAN».
 
 ## Lasttest-Seite im Slave
 
@@ -65,8 +68,8 @@ Die Seite ist in die Slave-Firmware integriert. Aufruf in der Wartung (WLAN an):
 
 - **Modus:** AUS (0), EIN (1) dauerhaft oder Pulsmuster
 - **Pulsmuster:** Pulslänge 10 bis 60 000 ms, Pausendauer 10 bis 600 000 ms
-- **Lastpuls im Normalbetrieb:** Lastpuls-Dauer und Lastpuls-Intervall, gelten gespeichert auch im Sleep-Betrieb
+- **Lastpuls im Normalbetrieb:** Lastquelle (Pin 4, WLAN oder beide), Lastpuls-Dauer und Lastpuls-Intervall, gelten gespeichert auch im Sleep-Betrieb. Der Lasttest (EIN, Pulsmuster) schaltet immer Pin 4.
 - **Speichern:** sichert alle Werte nach `/powertest.json`, wird beim Start geladen
-- **Werkseinstellung:** AUS, Pulslänge 50 ms, Pausendauer 10 s, Lastpuls-Dauer 5000 ms, Lastpuls-Intervall 10 s
+- **Werkseinstellung:** AUS, Pulslänge 50 ms, Pausendauer 10 s, Lastquelle Pin 4, Lastpuls-Dauer 5000 ms, Lastpuls-Intervall 10 s
 
 Die Test-Firmware hat keine Slave-Funktionen. Sie dient nur zum Prüfen des Lastausgangs.

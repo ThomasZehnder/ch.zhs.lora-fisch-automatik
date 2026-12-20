@@ -30,6 +30,10 @@ bool outputOn();
 // Vor dem Deep-Sleep: Takt anhalten. Liefert false, solange noch ein Puls läuft.
 bool tryHalt();
 
+// Vor net::connect(): WLAN für die Wartung belegen. Wartet, bis ein laufender WLAN-Puls
+// abgeschaltet ist. Danach gibt es keinen WLAN-Puls mehr (das WLAN läuft ohnehin).
+void reserveWifi();
+
 // Zeit seit dem Beginn des letzten Lastpulses in µs (Bezug für die Schlafzeit)
 int64_t sinceLastPulseUs();
 

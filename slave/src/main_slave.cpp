@@ -493,6 +493,7 @@ void setup() {
   char hostname[40];
   makeHostname(hostname, sizeof(hostname));
   Serial.printf("Hostname: %s.local\n", hostname);
+  powertest::reserveWifi();  // WLAN-Lastpuls beenden, das WLAN gehört jetzt der Wartung
   if (!net::connect(WIFI_SSID, WIFI_PASSWORD, WIFI_SCAN_TIMEOUT_MS, hostname) || !net::begin()) {
     goSleep();
   }

@@ -2,6 +2,8 @@
 #include <LittleFS.h>
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
+#include <WiFi.h>
+#include <esp_wifi.h>
 #include "config.h"
 #include "hw.h"
 #include <driver/rtc_io.h>
@@ -10,9 +12,13 @@
 #include <freertos/task.h>
 #include <freertos/semphr.h>
 
-// Lastausgang (GPIO 4, BC337).
+// Lastausgang (GPIO 4, BC337) und WLAN-Lastpuls.
 // - Lastpuls-Takt: alle intervalMs ein Puls von loadPulseMs, in allen Betriebsarten.
-// - Lasttest (EIN oder Pulsmuster): nur in der Wartung (WLAN an), hat Vorrang vor dem Takt.
+//   Lastquelle wählbar: Pin 4, WLAN oder beide. Beim WLAN-Puls ist das Funkmodul für
+//   die Pulsdauer eingeschaltet und sucht aktiv nach Netzen (Sendespitzen 150–250 mA).
+//   Der WLAN-Puls entfällt, sobald die Wartung das WLAN belegt (reserveWifi).
+// - Lasttest (EIN oder Pulsmuster): nur in der Wartung (WLAN an), hat Vorrang vor dem Takt
+//   und schaltet immer Pin 4.
 //   Webseite: /powertest/ (data/powertest/), WebSocket: /powertest/ws.
 // Der Modus des Lasttests wird gespeichert, beim Start aber nicht übernommen.
 
@@ -30,8 +36,12 @@ constexpr uint32_t INTERVAL_MAX_MS = 60000;
 constexpr uint32_t LOAD_PULSE_MIN_MS = 10;
 constexpr uint32_t LOAD_PULSE_MAX_MS = 5000;  // zusätzlich höchstens das halbe Intervall
 constexpr uint32_t STATE_INTERVAL_MS = 500;
+constexpr uint32_t WIFI_SCAN_MS_PER_CHANNEL = 100;  // aktive Suche: Probe-Requests je Kanal
 
 enum class TestMode : uint8_t { Off, On, Pulse };
+
+// Lastquelle des Lastpuls-Takts (Werte bleiben im RTC-Speicher gültig)
+enum class LoadSource : uint8_t { Pin = 0, Wifi = 1, Both = 2 };
 
 struct Settings {
   TestMode mode = TestMode::Off;
@@ -39,15 +49,20 @@ struct Settings {
   uint32_t pauseMs = PAUSE_DEFAULT_MS;
   uint32_t intervalMs = LOAD_PULSE_INTERVAL_MS;
   uint32_t loadPulseMs = LOAD_PULSE_MS;
+  LoadSource source = LoadSource::Pin;
 };
 
-// Gespeicherte Takt-Werte, über Deep-Sleep erhalten. Damit ist die Pulsdauer beim
-// Timer-Aufwachen schon bekannt, bevor LittleFS bereit ist.
+// Gespeicherte Takt-Werte, über Deep-Sleep erhalten. Damit sind Pulsdauer und Lastquelle
+// beim Timer-Aufwachen schon bekannt, bevor LittleFS bereit ist.
 RTC_DATA_ATTR uint32_t rtcIntervalMs = LOAD_PULSE_INTERVAL_MS;
 RTC_DATA_ATTR uint32_t rtcLoadPulseMs = LOAD_PULSE_MS;
+RTC_DATA_ATTR uint8_t rtcSource = (uint8_t)LoadSource::Pin;
 
 Settings cfg;
-volatile bool outOn = false;
+volatile bool outOn = false;      // Lastpuls (oder Lasttest) aktiv, LED folgt
+volatile bool wifiWant = false;   // WLAN-Puls gewünscht (von setOutput gesetzt)
+volatile bool wifiActive = false; // WLAN-Task hat das Funkmodul eingeschaltet
+bool wifiReserved = false; // Wartung nutzt das WLAN: kein WLAN-Puls mehr
 bool halted = false;       // vor dem Deep-Sleep: Ausgang bleibt AUS
 uint32_t phaseStart = 0;   // Beginn der laufenden Phase im Pulsmuster
 int64_t lastPulseUs = 0;   // esp_timer-Zeit beim Beginn des letzten Lastpulses
@@ -80,19 +95,47 @@ bool parseMode(const char* s, TestMode& out) {
   return true;
 }
 
+const char* sourceName(LoadSource s) {
+  switch (s) {
+    case LoadSource::Wifi: return "wifi";
+    case LoadSource::Both: return "both";
+    default:               return "pin";
+  }
+}
+
+bool parseSource(const char* s, LoadSource& out) {
+  if (strcmp(s, "pin") == 0)       out = LoadSource::Pin;
+  else if (strcmp(s, "wifi") == 0) out = LoadSource::Wifi;
+  else if (strcmp(s, "both") == 0) out = LoadSource::Both;
+  else return false;
+  return true;
+}
+
+LoadSource sourceFromRtc(uint8_t v) {
+  return v <= (uint8_t)LoadSource::Both ? (LoadSource)v : LoadSource::Pin;
+}
+
+bool usesPin(LoadSource s)  { return s != LoadSource::Wifi; }
+bool usesWifi(LoadSource s) { return s != LoadSource::Pin; }
+
 uint32_t clampU(int32_t v, uint32_t lo, uint32_t hi) {
   if (v < (int32_t)lo) return lo;
   if (v > (int32_t)hi) return hi;
   return (uint32_t)v;
 }
 
+// Lastpuls ein/aus (nur mit Lock, ausser in startCycle vor dem Start der Tasks).
+// Der Lasttest schaltet immer Pin 4, der Takt die gewählte Lastquelle.
 void setOutput(bool on) {
-  if (on != outOn && cfg.mode != TestMode::Off) {  // der normale Takt wird nicht gemeldet
+  const bool test = cfg.mode != TestMode::Off;
+  if (on != outOn && test) {  // der normale Takt wird nicht gemeldet
     Serial.printf("Lasttest: Lastausgang %s\n", on ? "EIN" : "AUS");
   }
   outOn = on;
-  digitalWrite(PIN_LOAD_PULSE, on ? HIGH : LOW);
-  hw::setLedLoad(on);  // Onboard-LED zeigt den Lastausgang
+  const bool pin = on && (test || usesPin(cfg.source));
+  wifiWant = on && !test && usesWifi(cfg.source) && !wifiReserved && !halted;
+  digitalWrite(PIN_LOAD_PULSE, pin ? HIGH : LOW);
+  hw::setLedLoad(on);  // Onboard-LED zeigt den Lastpuls
 }
 
 // Moduswechsel (nur mit Lock). Das Pulsmuster beginnt mit einem Puls.
@@ -140,6 +183,8 @@ void updateOutput() {
 void readValues(JsonObjectConst o, Settings& s) {
   TestMode m;
   if (parseMode(o["mode"] | "", m)) s.mode = m;
+  LoadSource src;
+  if (parseSource(o["load_source"] | "", src)) s.source = src;
   if (o["pulse_ms"].is<int32_t>()) s.pulseMs = clampU(o["pulse_ms"].as<int32_t>(), PULSE_MIN_MS, PULSE_MAX_MS);
   if (o["pause_ms"].is<int32_t>()) s.pauseMs = clampU(o["pause_ms"].as<int32_t>(), PAUSE_MIN_MS, PAUSE_MAX_MS);
   if (o["interval_ms"].is<int32_t>()) s.intervalMs = clampU(o["interval_ms"].as<int32_t>(), INTERVAL_MIN_MS, INTERVAL_MAX_MS);
@@ -156,6 +201,7 @@ void applyLive(JsonObjectConst o) {
   const bool modeChanged = s.mode != cfg.mode;
   cfg = s;
   if (modeChanged) setMode(s.mode);
+  else setOutput(outOn);  // geänderte Lastquelle wirkt auch auf einen laufenden Puls
 }
 
 bool saveSettings() {
@@ -167,11 +213,13 @@ bool saveSettings() {
   doc["pause_ms"] = cfg.pauseMs;
   doc["interval_ms"] = cfg.intervalMs;
   doc["load_pulse_ms"] = cfg.loadPulseMs;
+  doc["load_source"] = sourceName(cfg.source);
   bool ok = serializeJson(doc, f) > 0;
   f.close();
   if (ok) {
     rtcIntervalMs = cfg.intervalMs;
     rtcLoadPulseMs = cfg.loadPulseMs;
+    rtcSource = (uint8_t)cfg.source;
   }
   return ok;
 }
@@ -184,7 +232,10 @@ String stateJson() {
   doc["pause_ms"] = cfg.pauseMs;
   doc["interval_ms"] = cfg.intervalMs;
   doc["load_pulse_ms"] = cfg.loadPulseMs;
+  doc["load_source"] = sourceName(cfg.source);
   doc["out"] = (bool)outOn;
+  doc["wifi_out"] = (bool)wifiActive;
+  doc["wifi_reserved"] = wifiReserved;
   String s;
   serializeJson(doc, s);
   return s;
@@ -266,9 +317,44 @@ void pulseTask(void*) {
   }
 }
 
+// WLAN-Puls in eigener Task: Ein- und Ausschalten des Funkmoduls dauert einige 100 ms
+// und soll den Takt von Pin 4 nicht verzögern. Während des Pulses läuft eine aktive
+// Netzsuche nach der anderen, die Probe-Requests erzeugen die Stromspitzen.
+void wifiTask(void*) {
+  for (;;) {
+    bool start = false;
+    bool stop = false;
+    {
+      // Entscheidung unter Lock, damit reserveWifi() keinen Start verpasst
+      Lock lock;
+      if (wifiWant && !wifiActive) {
+        wifiActive = true;
+        start = true;
+      } else if (!wifiWant && wifiActive) {
+        stop = true;
+      }
+    }
+    if (start) {
+      WiFi.mode(WIFI_STA);
+      WiFi.scanNetworks(true, false, false, WIFI_SCAN_MS_PER_CHANNEL);
+    } else if (stop) {
+      esp_wifi_scan_stop();  // laufende Suche sauber beenden
+      WiFi.scanDelete();
+      WiFi.mode(WIFI_OFF);
+      wifiActive = false;
+    } else if (wifiActive && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {
+      // Suche fertig (oder fehlgeschlagen): nächste starten, solange der Puls läuft
+      WiFi.scanDelete();
+      WiFi.scanNetworks(true, false, false, WIFI_SCAN_MS_PER_CHANNEL);
+    }
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+}
+
 void startCycle(bool pulseNow) {
   cfg.intervalMs = rtcIntervalMs;
   cfg.loadPulseMs = rtcLoadPulseMs;
+  cfg.source = sourceFromRtc(rtcSource);
 
   // Im Deep-Sleep wird der Pin nach GND gezogen (BC337 bleibt sicher gesperrt)
   pinMode(PIN_LOAD_PULSE, OUTPUT);
@@ -280,6 +366,7 @@ void startCycle(bool pulseNow) {
   // Pulserzeugung in eigener Task, unabhängig von setup() und loop()
   mtx = xSemaphoreCreateMutex();
   xTaskCreatePinnedToCore(pulseTask, "powertest", 3072, nullptr, 2, nullptr, 0);
+  xTaskCreatePinnedToCore(wifiTask, "loadwifi", 4096, nullptr, 1, nullptr, 0);
 }
 
 void begin() {
@@ -298,6 +385,8 @@ void begin() {
   cfg = s;
   rtcIntervalMs = s.intervalMs;
   rtcLoadPulseMs = s.loadPulseMs;
+  rtcSource = (uint8_t)s.source;
+  setOutput(outOn);  // Lastquelle aus der Datei auf einen laufenden Puls anwenden
 }
 
 void loop(uint32_t nowMs) {
@@ -316,9 +405,18 @@ bool tryHalt() {
   Lock lock;
   // Falls die Webseite nach endTest() noch einen Modus gesetzt hat
   if (cfg.mode != TestMode::Off) setMode(TestMode::Off);
-  if (outOn) return false;
+  if (outOn || wifiActive) return false;  // auch das Abschalten des WLAN-Pulses abwarten
   halted = true;
   return true;
+}
+
+void reserveWifi() {
+  {
+    Lock lock;
+    wifiReserved = true;
+    wifiWant = false;
+  }
+  while (wifiActive) delay(2);  // laufenden WLAN-Puls abschalten lassen
 }
 
 int64_t sinceLastPulseUs() {

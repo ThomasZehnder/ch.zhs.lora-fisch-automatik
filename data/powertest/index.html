@@ -100,6 +100,12 @@
 
     <section class="panel">
       <h2>Lastpuls im Normalbetrieb</h2>
+      <div class="radios">
+        <label><input type="radio" name="source" value="pin"> Nur Pin 4 (Lastwiderstand)</label>
+        <label><input type="radio" name="source" value="wifi"> Nur WLAN-Puls</label>
+        <label><input type="radio" name="source" value="both"> Pin 4 und WLAN-Puls zusammen</label>
+      </div>
+      <p class="hint">WLAN-Puls: Das Funkmodul ist für die Lastpuls-Dauer eingeschaltet und sucht aktiv nach Netzen (Stromspitzen ca. 150–250 mA). In der Wartung ist das WLAN ohnehin aktiv, dort entfällt der WLAN-Puls.</p>
       <div class="fields">
         <div class="field">
           <label for="loadPulse">Lastpuls-Dauer</label>
