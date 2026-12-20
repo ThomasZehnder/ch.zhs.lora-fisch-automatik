@@ -21,7 +21,12 @@ struct Entry {
   char name[24];
   uint8_t dsAir[8] = {0};    // DS18B20-Adresse Luft, Null = nicht konfiguriert
   uint8_t dsWater[8] = {0};  // DS18B20-Adresse Wasser, Null = nicht konfiguriert
+  char nameAir[24];          // Anzeigename Temperatur Luft (Standard "Lufttemperatur")
+  char nameWater[24];        // Anzeigename Temperatur Wasser (Standard "Wassertemperatur")
 };
+
+constexpr char DEFAULT_NAME_AIR[] = "Lufttemperatur";
+constexpr char DEFAULT_NAME_WATER[] = "Wassertemperatur";
 
 // Temperatureingang am Master
 constexpr uint8_t MASTER_TEMPS = 2;
@@ -86,6 +91,10 @@ inline const Data& get() {
     strlcpy(e.name, s["name"] | "", sizeof(e.name));
     parseAddr(s["ds_air"] | "", e.dsAir);
     parseAddr(s["ds_water"] | "", e.dsWater);
+    const char* na = s["name_air"] | "";
+    const char* nw = s["name_water"] | "";
+    strlcpy(e.nameAir, na[0] ? na : DEFAULT_NAME_AIR, sizeof(e.nameAir));
+    strlcpy(e.nameWater, nw[0] ? nw : DEFAULT_NAME_WATER, sizeof(e.nameWater));
     data.count++;
   }
   JsonArrayConst mt = doc["master"]["temps"].as<JsonArrayConst>();

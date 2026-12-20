@@ -7,9 +7,18 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <style>
-    .name-grid { display: grid; gap: 12px; }
+    .name-grid { display: grid; gap: 16px; }
+    .slave-group {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .slave-group legend { font-weight: 600; padding: 0 4px; }
     .name-row { display: grid; gap: 4px; }
-    .name-row label { font-weight: 600; }
+    .name-row label { color: var(--muted); font-size: 0.9rem; }
     .name-row input {
       padding: 10px;
       border: 1px solid var(--border);
@@ -47,7 +56,7 @@
   <main>
     <section class="panel">
       <h2>Anzeigenamen</h2>
-      <p class="hint">Max. 23 Zeichen. Leer lassen = Name aus devices.json. Die Namen werden auf dem Master gespeichert.</p>
+      <p class="hint">Name des Slaves und Namen seiner Temperaturen (Luft, Wasser). Max. 23 Zeichen. Leer lassen = Name aus devices.json (<code>name</code>, <code>name_air</code>, <code>name_water</code>). Die Namen werden auf dem Master gespeichert.</p>
       <form id="form">
         <div id="names" class="name-grid"></div>
         <button id="saveBtn" class="save-btn" type="submit" disabled>Speichern</button>

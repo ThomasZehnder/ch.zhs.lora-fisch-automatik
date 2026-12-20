@@ -6,10 +6,12 @@
 
 namespace fleet {
 
-// Einmal beim Start: Slaves aus devices.json übernehmen, eigene Namen von LittleFS laden
+// Einmal beim Start: Slaves aus devices.json übernehmen, eigene Namen aus dem NVS laden
 void begin();
 
-// Anzeigenamen setzen und auf LittleFS speichern. values: {"1":"Teich Nord",...}
+// Anzeigenamen setzen und im NVS speichern.
+// values: {"1":{"name":"Teich Nord","air":"Luft Steg","water":"Wasser 1 m"},...}
+// (älteres Format {"1":"Teich Nord"} setzt nur den Slave-Namen).
 // Leerer Name = Standard aus devices.json. Liefert false, wenn das Speichern scheitert.
 bool setNames(JsonObjectConst values);
 

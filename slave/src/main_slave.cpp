@@ -439,7 +439,8 @@ void setup() {
   net::setNumber(ownNumber);  // Anzeige im Webfrontend
   // DS18B20: Standard-Adressen aus devices.json (leer = Busreihenfolge), Einstellungen aus temps.json
   const devices::Entry* dev = devices::byNumber(ownNumber);
-  temps::begin(dev ? dev->dsAir : nullptr, dev ? dev->dsWater : nullptr);
+  temps::begin(dev ? dev->dsAir : nullptr, dev ? dev->dsWater : nullptr,
+              dev ? dev->nameAir : nullptr, dev ? dev->nameWater : nullptr);
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {

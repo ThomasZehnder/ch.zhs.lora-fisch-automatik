@@ -6,6 +6,7 @@
 //   - auf der Seite temps.html überschreibbar, gespeichert als /temps.json auf LittleFS
 // Adresse leer bzw. "auto" = nächster freier Sensor in Busreihenfolge.
 // Die Namen gelten nur auf dem Slave (Webfrontend, Log), per LoRa gehen nur die Werte.
+// Der Master führt eigene Namen (Seite Slaves), mit denselben Standardnamen aus devices.json.
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include "hw.h"
@@ -17,7 +18,8 @@ constexpr uint8_t COUNT = 2;  // 0 = Luft, 1 = Wasser
 // Einmal in setup() nach params::begin() (LittleFS gemountet):
 // Einstellungen laden, Bus absuchen, Zuordnung ins Log schreiben.
 // defAir / defWater: Adressen aus devices.json, nullptr oder Null = Busreihenfolge.
-void begin(const uint8_t* defAir, const uint8_t* defWater);
+// nameAir / nameWater: Standardnamen aus devices.json, nullptr oder leer = "Lufttemperatur" / "Wassertemperatur".
+void begin(const uint8_t* defAir, const uint8_t* defWater, const char* nameAir, const char* nameWater);
 
 // Temperaturen blockierend (Wandlung ca. 750 ms), für die Deep-Sleep-Abläufe
 void readBlocking(Telemetry& t);

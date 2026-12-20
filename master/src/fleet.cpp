@@ -32,33 +32,54 @@ uint8_t lastRssi = proto::RSSI_NONE;
 uint8_t lastRssiNumber = 0;
 uint32_t lastRssiMs = 0;
 
-// Anzeigenamen der Slaves. Standard aus devices.json, im Frontend änderbar.
-// Gespeichert im NVS (Namespace "names", Schlüssel "s<Nummer>"), damit sie
-// ein uploadfs (LittleFS wird neu geschrieben) überstehen.
+// Anzeigenamen der Slaves und ihrer Temperaturen (Luft, Wasser).
+// Standard aus devices.json (name, name_air, name_water), im Frontend änderbar.
+// Gespeichert im NVS (Namespace "names", Schlüssel "s<Nummer>" Slave, "a<Nummer>" Luft,
+// "w<Nummer>" Wasser), damit sie ein uploadfs (LittleFS wird neu geschrieben) überstehen.
 constexpr char NVS_NS[] = "names";
 constexpr size_t NAME_LEN = sizeof(devices::Entry::name);  // 24 inkl. Nullbyte
-char names[devices::MAX_SLAVES][NAME_LEN];
 
-// Name übernehmen: Leerzeichen am Rand weg, leer = Standard aus devices.json
-void applyName(uint8_t i, const char* value) {
-  const devices::Data& d = devices::get();
-  String v = value ? String(value) : String();
-  v.trim();
-  if (v.length() == 0) v = d.slaves[i].name;
-  strlcpy(names[i], v.c_str(), NAME_LEN);
+enum NameKind : uint8_t { SLAVE_NAME, AIR_NAME, WATER_NAME, NAME_KINDS };
+constexpr char KIND_PREFIX[NAME_KINDS] = {'s', 'a', 'w'};
+const char* const KIND_JSON[NAME_KINDS] = {"name", "air", "water"};
+
+char names[NAME_KINDS][devices::MAX_SLAVES][NAME_LEN];
+
+// Standardname aus devices.json
+const char* defaultName(uint8_t kind, uint8_t i) {
+  const devices::Entry& e = devices::get().slaves[i];
+  switch (kind) {
+    case AIR_NAME:   return e.nameAir;
+    case WATER_NAME: return e.nameWater;
+    default:         return e.name;
+  }
 }
 
-String nvsKey(uint8_t i) { return "s" + String(devices::get().slaves[i].number); }
+// Name übernehmen: Leerzeichen am Rand weg, leer = Standard aus devices.json
+void applyName(uint8_t kind, uint8_t i, const char* value) {
+  String v = value ? String(value) : String();
+  v.trim();
+  if (v.length() == 0) v = defaultName(kind, i);
+  strlcpy(names[kind][i], v.c_str(), NAME_LEN);
+}
+
+String nvsKey(uint8_t kind, uint8_t i) {
+  return String(KIND_PREFIX[kind]) + String(devices::get().slaves[i].number);
+}
 
 void loadNames() {
   const devices::Data& d = devices::get();
-  for (uint8_t i = 0; i < d.count; i++) strlcpy(names[i], d.slaves[i].name, NAME_LEN);
+  for (uint8_t k = 0; k < NAME_KINDS; k++) {
+    for (uint8_t i = 0; i < d.count; i++) strlcpy(names[k][i], defaultName(k, i), NAME_LEN);
+  }
 
   Preferences prefs;
   if (!prefs.begin(NVS_NS, true)) return;  // noch keine eigenen Namen gespeichert
-  for (uint8_t i = 0; i < d.count; i++) {
-    String key = nvsKey(i);
-    if (prefs.isKey(key.c_str())) applyName(i, prefs.getString(key.c_str()).c_str());
+  for (uint8_t k = 0; k < NAME_KINDS; k++) {
+    for (uint8_t i = 0; i < d.count; i++) {
+      String key = nvsKey(k, i);
+      if (prefs.isKey(key.c_str())) applyName(k, i, prefs.getString(key.c_str()).c_str());
+    }
   }
   prefs.end();
 }
@@ -70,12 +91,14 @@ bool saveNames() {
   Preferences prefs;
   if (!prefs.begin(NVS_NS, false)) return false;
   bool ok = true;
-  for (uint8_t i = 0; i < d.count; i++) {
-    String key = nvsKey(i);
-    if (strcmp(names[i], d.slaves[i].name) == 0) {
-      if (prefs.isKey(key.c_str())) ok &= prefs.remove(key.c_str());
-    } else {
-      ok &= prefs.putString(key.c_str(), names[i]) > 0;
+  for (uint8_t k = 0; k < NAME_KINDS; k++) {
+    for (uint8_t i = 0; i < d.count; i++) {
+      String key = nvsKey(k, i);
+      if (strcmp(names[k][i], defaultName(k, i)) == 0) {
+        if (prefs.isKey(key.c_str())) ok &= prefs.remove(key.c_str());
+      } else {
+        ok &= prefs.putString(key.c_str(), names[k][i]) > 0;
+      }
     }
   }
   prefs.end();
@@ -117,7 +140,8 @@ void begin() {
   loadNames();
   mlog::printf("Slaves in devices.json: %u\n", d.count);
   for (uint8_t i = 0; i < d.count; i++) {
-    mlog::printf("  %u: %s\n", d.slaves[i].number, names[i]);
+    mlog::printf("  %u: %s (%s, %s)\n", d.slaves[i].number, names[SLAVE_NAME][i],
+                 names[AIR_NAME][i], names[WATER_NAME][i]);
   }
 }
 
@@ -125,7 +149,15 @@ bool setNames(JsonObjectConst values) {
   const devices::Data& d = devices::get();
   for (uint8_t i = 0; i < d.count; i++) {
     String key(d.slaves[i].number);
-    if (values[key].is<const char*>()) applyName(i, values[key].as<const char*>());
+    JsonVariantConst v = values[key];
+    if (v.is<const char*>()) {
+      // älteres Format: nur der Slave-Name
+      applyName(SLAVE_NAME, i, v.as<const char*>());
+    } else if (v.is<JsonObjectConst>()) {
+      for (uint8_t k = 0; k < NAME_KINDS; k++) {
+        if (v[KIND_JSON[k]].is<const char*>()) applyName(k, i, v[KIND_JSON[k]].as<const char*>());
+      }
+    }
   }
   bool ok = saveNames();
   mlog::printf("Slave-Namen %s", ok ? "gespeichert" : "FEHLER beim Speichern");
@@ -221,8 +253,13 @@ String stateJson(uint32_t nowMs, uint32_t clients) {
     const SlaveState& s = states[i];
     JsonObject o = arr.add<JsonObject>();
     o["number"] = d.slaves[i].number;
-    o["name"] = names[i];
+    o["name"] = names[SLAVE_NAME][i];
     o["default_name"] = d.slaves[i].name;
+    // Namen der Temperaturen (Luft, Wasser), Standard aus devices.json
+    o["name_air"] = names[AIR_NAME][i];
+    o["default_name_air"] = d.slaves[i].nameAir;
+    o["name_water"] = names[WATER_NAME][i];
+    o["default_name_water"] = d.slaves[i].nameWater;
     o["seen"] = s.seen;
     o["online"] = s.online;
     o["age_s"] = s.seen ? (int32_t)((nowMs - s.lastSeenMs) / 1000) : -1;

@@ -209,8 +209,8 @@
       </div>
       <dl>
         <dt>Nummer</dt><dd>${s.number}</dd>
-        <dt>Lufttemperatur</dt><dd>${fmt(s.temp_air)} °C</dd>
-        <dt>Wassertemperatur</dt><dd>${fmt(s.temp_water)} °C</dd>
+        <dt class="n-air"></dt><dd>${fmt(s.temp_air)} °C</dd>
+        <dt class="n-water"></dt><dd>${fmt(s.temp_water)} °C</dd>
         <dt>Neigungs-Ereignisse</dt><dd>${s.tilt_count ?? "–"}</dd>
         <dt>Ankerschutz</dt><dd>${fmtAnchor(s.anchorswitch)}</dd>
         <dt>Letzte Meldung</dt><dd>${age}</dd>
@@ -221,6 +221,8 @@
       ${alarmText ? `<p class="alarm-text"></p>` : ""}
     `;
     card.querySelector(".name").textContent = s.name;
+    card.querySelector(".n-air").textContent = s.name_air || "Lufttemperatur";
+    card.querySelector(".n-water").textContent = s.name_water || "Wassertemperatur";
     if (alarmText) card.querySelector(".alarm-text").textContent = alarmText;
     return card;
   }

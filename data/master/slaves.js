@@ -10,23 +10,41 @@
     $("saveBtn").disabled = !ok || !formBuilt;
   }
 
+  // Felder je Slave: Name des Slaves, Temperatur Luft, Temperatur Wasser
+  const FIELDS = [
+    { kind: "name",  label: "Name",             value: "name",       def: "default_name" },
+    { kind: "air",   label: "Temperatur Luft",   value: "name_air",   def: "default_name_air" },
+    { kind: "water", label: "Temperatur Wasser", value: "name_water", def: "default_name_water" },
+  ];
+
   function buildForm(slaves) {
     const box = $("names");
     box.replaceChildren(...slaves.map((s) => {
-      const row = document.createElement("div");
-      row.className = "name-row";
-      const label = document.createElement("label");
-      label.htmlFor = `name${s.number}`;
-      label.textContent = `Slave ${s.number}`;
-      const input = document.createElement("input");
-      input.id = `name${s.number}`;
-      input.dataset.number = s.number;
-      input.maxLength = 23;
-      input.placeholder = s.default_name || "";
-      // Eigener Name nur vorbelegen, wenn er vom Standard abweicht
-      input.value = s.name !== s.default_name ? s.name : "";
-      row.append(label, input);
-      return row;
+      const group = document.createElement("fieldset");
+      group.className = "slave-group";
+      const legend = document.createElement("legend");
+      legend.textContent = `Slave ${s.number}`;
+      group.append(legend);
+      for (const f of FIELDS) {
+        const row = document.createElement("div");
+        row.className = "name-row";
+        const label = document.createElement("label");
+        label.htmlFor = `${f.kind}${s.number}`;
+        label.textContent = f.label;
+        const input = document.createElement("input");
+        input.id = `${f.kind}${s.number}`;
+        input.dataset.number = s.number;
+        input.dataset.kind = f.kind;
+        input.maxLength = 23;
+        const def = s[f.def] || "";
+        const cur = s[f.value] || "";
+        input.placeholder = def;
+        // Eigener Name nur vorbelegen, wenn er vom Standard abweicht
+        input.value = cur !== def ? cur : "";
+        row.append(label, input);
+        group.append(row);
+      }
+      return group;
     }));
     formBuilt = true;
     $("saveBtn").disabled = false;
@@ -37,7 +55,9 @@
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
     const names = {};
     for (const input of $("names").querySelectorAll("input")) {
-      names[input.dataset.number] = input.value.trim();
+      const n = input.dataset.number;
+      names[n] = names[n] || {};
+      names[n][input.dataset.kind] = input.value.trim();
     }
     ws.send(JSON.stringify({ type: "set_names", names }));
     $("saveBtn").disabled = true;

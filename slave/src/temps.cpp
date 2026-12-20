@@ -11,7 +11,8 @@ namespace {
 constexpr char    TEMPS_FILE[] = "/temps.json";
 constexpr uint8_t MAX_BUS = 8;
 constexpr size_t  NAME_LEN = 24;  // inkl. Nullbyte
-const char* const DEFAULT_NAMES[temps::COUNT] = {"Lufttemperatur", "Wassertemperatur"};
+// Standardnamen aus devices.json (name_air, name_water), sonst "Lufttemperatur" / "Wassertemperatur"
+char defaultNames[temps::COUNT][NAME_LEN] = {{0}};
 const char* const INPUT_KEYS[temps::COUNT] = {"air", "water"};
 
 OneWire oneWire(PIN_ONEWIRE);
@@ -65,7 +66,7 @@ void addrHex(const uint8_t a[8], char out[17]) {
 void applyConfig(State& s) {
   for (uint8_t i = 0; i < temps::COUNT; i++) {
     const Override& o = s.overrides[i];
-    strlcpy(s.effName[i], o.hasName ? o.name : DEFAULT_NAMES[i], NAME_LEN);
+    strlcpy(s.effName[i], o.hasName ? o.name : defaultNames[i], NAME_LEN);
     switch (o.mode) {
       case Mode::Default: memcpy(s.effDs[i], s.defDs[i], 8); break;
       case Mode::Auto:    memset(s.effDs[i], 0, 8); break;
@@ -232,7 +233,9 @@ bool saveFile(const Override (&ov)[temps::COUNT]) {
 
 namespace temps {
 
-void begin(const uint8_t* defAir, const uint8_t* defWater) {
+void begin(const uint8_t* defAir, const uint8_t* defWater, const char* nameAir, const char* nameWater) {
+  strlcpy(defaultNames[0], nameAir && nameAir[0] ? nameAir : devices::DEFAULT_NAME_AIR, NAME_LEN);
+  strlcpy(defaultNames[1], nameWater && nameWater[0] ? nameWater : devices::DEFAULT_NAME_WATER, NAME_LEN);
   for (uint8_t b = 0; b < MAX_BUS; b++) st.busValues[b] = NAN;
   if (defAir) memcpy(st.defDs[0], defAir, 8);
   if (defWater) memcpy(st.defDs[1], defWater, 8);
@@ -290,7 +293,7 @@ String infoJson() {
     JsonObject in = inputs.add<JsonObject>();
     in["key"] = INPUT_KEYS[i];
     in["name"] = o.hasName ? o.name : "";  // leer = Standardname
-    in["default_name"] = DEFAULT_NAMES[i];
+    in["default_name"] = defaultNames[i];
     if (addrSet(s.defDs[i])) {
       addrHex(s.defDs[i], hex);
       in["default_ds"] = hex;
