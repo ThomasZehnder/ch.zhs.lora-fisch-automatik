@@ -33,7 +33,7 @@ Lade-Eingang: Powerbank über USB-C laden (nicht über den Lolin32-Lader).
 - Kein Boost-Regler nötig. Keine NiMH-Zellen im Aufbau.
 - Der JST-Stecker des Lolin32 Lite bleibt frei. Er gehört zum Lithium-Lader des Boards, und die Powerbank wird nicht darüber angeschlossen.
 - Der Servo wird **nicht** über den 3.3-V-Regler des ESP32 versorgt (Stromspitzen beim Anfahren).
-- **Auto-Off:** Viele Powerbanks schalten bei sehr kleinem Strom ab. Die Firmware schaltet deshalb alle 10 s einen Lastwiderstand von 33 Ω an 3.3 V zu (ca. 95 mA, Lastpuls an GPIO 4, Standard 5000 ms), auch im Deep-Sleep-Betrieb. Dauer (10 bis 5000 ms) und Intervall sind auf der Lasttest-Seite des Slaves einstellbar. Schaltung und Bauteile: [powerbank lastpuls.md](powerbank%20lastpuls.md). Das Verhalten muss mit der konkreten Powerbank gemessen werden.
+- **Auto-Off:** Viele Powerbanks schalten bei sehr kleinem Strom ab. Die Firmware erzeugt deshalb alle 10 s einen Lastpuls (Standard 5000 ms), auch im Deep-Sleep-Betrieb. Standard ist der WLAN-Puls: Das Funkmodul sucht für die Pulsdauer aktiv nach Netzen (Stromspitzen ca. 150–250 mA). Alternativ oder zusätzlich schaltet GPIO 4 einen Lastwiderstand von 33 Ω an 3.3 V zu (ca. 95 mA). Lastquelle, Dauer (10 bis 5000 ms) und Intervall sind auf der Lasttest-Seite des Slaves einstellbar. Schaltung und Bauteile: [powerbank lastpuls.md](powerbank%20lastpuls.md). Das Verhalten muss mit der konkreten Powerbank gemessen werden.
 
 ---
 

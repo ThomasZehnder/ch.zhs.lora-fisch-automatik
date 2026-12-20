@@ -50,14 +50,14 @@ struct Settings {
   uint32_t pauseMs = PAUSE_DEFAULT_MS;
   uint32_t intervalMs = LOAD_PULSE_INTERVAL_MS;
   uint32_t loadPulseMs = LOAD_PULSE_MS;
-  LoadSource source = LoadSource::Pin;
+  LoadSource source = LoadSource::Wifi;  // Standard: nur WLAN-Puls
 };
 
 // Gespeicherte Takt-Werte, über Deep-Sleep erhalten. Damit sind Pulsdauer und Lastquelle
 // beim Timer-Aufwachen schon bekannt, bevor LittleFS bereit ist.
 RTC_DATA_ATTR uint32_t rtcIntervalMs = LOAD_PULSE_INTERVAL_MS;
 RTC_DATA_ATTR uint32_t rtcLoadPulseMs = LOAD_PULSE_MS;
-RTC_DATA_ATTR uint8_t rtcSource = (uint8_t)LoadSource::Pin;
+RTC_DATA_ATTR uint8_t rtcSource = (uint8_t)LoadSource::Wifi;
 
 Settings cfg;
 volatile bool outOn = false;      // Lastpuls (oder Lasttest) aktiv, LED folgt
@@ -113,7 +113,7 @@ bool parseSource(const char* s, LoadSource& out) {
 }
 
 LoadSource sourceFromRtc(uint8_t v) {
-  return v <= (uint8_t)LoadSource::Both ? (LoadSource)v : LoadSource::Pin;
+  return v <= (uint8_t)LoadSource::Both ? (LoadSource)v : LoadSource::Wifi;
 }
 
 bool usesPin(LoadSource s)  { return s != LoadSource::Wifi; }

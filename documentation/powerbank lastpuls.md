@@ -49,7 +49,7 @@ Intervall und Dauer sind im Webfrontend einstellbar: beim Slave auf der Lasttest
 | Intervall | 1 bis 60 s, Standard `LOAD_PULSE_INTERVAL_MS` = 10 s | Abstand von Pulsbeginn zu Pulsbeginn. Im Sleep-Betrieb kommt die Boot-Zeit dazu. |
 | Lastpuls-Dauer | 10 bis 5000 ms, höchstens das halbe Intervall (5000 ms also ab 10 s Intervall), Standard `LOAD_PULSE_MS` = 5000 ms. | Lastwiderstand ist für diese Zeit zugeschaltet. |
 | Pin | `PIN_LOAD_PULSE` = GPIO 4 (RTC-fähig, für sicheren Pulldown im Deep-Sleep) | Steuert die Basis des BC337 über 270 Ω. |
-| Lastquelle (nur Slave) | Nur Pin 4 (Standard), nur WLAN-Puls oder beide zusammen | Was während der Lastpuls-Dauer Strom zieht. |
+| Lastquelle (nur Slave) | Nur WLAN-Puls (Standard), nur Pin 4 oder beide zusammen | Was während der Lastpuls-Dauer Strom zieht. |
 
 Ablauf je Intervall:
 1. GPIO 4 auf HIGH: BC337 leitet, der Lastwiderstand zieht Strom aus der Powerbank.
@@ -70,6 +70,6 @@ Die Seite ist in die Slave-Firmware integriert. Aufruf in der Wartung (WLAN an):
 - **Pulsmuster:** Pulslänge 10 bis 60 000 ms, Pausendauer 10 bis 600 000 ms
 - **Lastpuls im Normalbetrieb:** Lastquelle (Pin 4, WLAN oder beide), Lastpuls-Dauer und Lastpuls-Intervall, gelten gespeichert auch im Sleep-Betrieb. Der Lasttest (EIN, Pulsmuster) schaltet immer Pin 4.
 - **Speichern:** sichert alle Werte nach `/powertest.json`, wird beim Start geladen
-- **Werkseinstellung:** AUS, Pulslänge 50 ms, Pausendauer 10 s, Lastquelle Pin 4, Lastpuls-Dauer 5000 ms, Lastpuls-Intervall 10 s
+- **Werkseinstellung:** AUS, Pulslänge 50 ms, Pausendauer 10 s, Lastquelle nur WLAN-Puls, Lastpuls-Dauer 5000 ms, Lastpuls-Intervall 10 s
 
 Die Test-Firmware hat keine Slave-Funktionen. Sie dient nur zum Prüfen des Lastausgangs.
