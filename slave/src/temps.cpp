@@ -11,7 +11,8 @@ namespace {
 constexpr char    TEMPS_FILE[] = "/temps.json";
 constexpr uint8_t MAX_BUS = 8;
 constexpr size_t  NAME_LEN = 24;  // inkl. Nullbyte
-// Standardnamen aus devices.json (name_air, name_water), sonst "Lufttemperatur" / "Wassertemperatur"
+// Namen aus devices.json (name_air, name_water), sonst "Lufttemperatur" / "Wassertemperatur".
+// Auf dem Slave nicht änderbar; eigene Namen pflegt der Master (Seite Slaves).
 char defaultNames[temps::COUNT][NAME_LEN] = {{0}};
 const char* const INPUT_KEYS[temps::COUNT] = {"air", "water"};
 
@@ -23,8 +24,6 @@ enum class Mode : uint8_t { Default, Auto, Fixed };
 
 // Einstellung aus dem Frontend (/temps.json). Fehlt sie, gilt devices.json.
 struct Override {
-  bool hasName = false;
-  char name[NAME_LEN] = {0};
   Mode mode = Mode::Default;  // Default = Adresse aus devices.json
   uint8_t ds[8] = {0};        // nur bei Mode::Fixed
 };
@@ -66,7 +65,7 @@ void addrHex(const uint8_t a[8], char out[17]) {
 void applyConfig(State& s) {
   for (uint8_t i = 0; i < temps::COUNT; i++) {
     const Override& o = s.overrides[i];
-    strlcpy(s.effName[i], o.hasName ? o.name : defaultNames[i], NAME_LEN);
+    strlcpy(s.effName[i], defaultNames[i], NAME_LEN);
     switch (o.mode) {
       case Mode::Default: memcpy(s.effDs[i], s.defDs[i], 8); break;
       case Mode::Auto:    memset(s.effDs[i], 0, 8); break;
@@ -178,14 +177,9 @@ bool parseMode(const char* s, Override& o) {
   return false;
 }
 
-// Eingang als JSON-Objekt {"name":"…","ds":"…"} lesen. false bei ungültiger Adresse.
+// Eingang als JSON-Objekt {"ds":"…"} lesen. false bei ungültiger Adresse.
+// Ein Feld "name" (ältere temps.json) wird ignoriert.
 bool parseInput(JsonObjectConst in, Override& o) {
-  String n = in["name"] | "";
-  n.trim();
-  if (n.length() > 0) {
-    o.hasName = true;
-    strlcpy(o.name, n.c_str(), NAME_LEN);
-  }
   return parseMode(in["ds"] | "default", o);
 }
 
@@ -218,8 +212,7 @@ bool saveFile(const Override (&ov)[temps::COUNT]) {
   char ds[17];
   for (uint8_t i = 0; i < temps::COUNT; i++) {
     JsonObject in = doc[INPUT_KEYS[i]].to<JsonObject>();
-    in["name"] = ov[i].hasName ? ov[i].name : "";
-    modeText(ov[i], ds);
+   modeText(ov[i], ds);
     in["ds"] = ds;
   }
   File f = LittleFS.open(TEMPS_FILE, "w");
@@ -292,8 +285,7 @@ String infoJson() {
     const Override& o = s.overrides[i];
     JsonObject in = inputs.add<JsonObject>();
     in["key"] = INPUT_KEYS[i];
-    in["name"] = o.hasName ? o.name : "";  // leer = Standardname
-    in["default_name"] = defaultNames[i];
+    in["name"] = defaultNames[i];  // aus devices.json, nur Anzeige
     if (addrSet(s.defDs[i])) {
       addrHex(s.defDs[i], hex);
       in["default_ds"] = hex;

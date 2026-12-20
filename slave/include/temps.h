@@ -5,8 +5,8 @@
 //   - Standard aus shared/devices.json (slaves[].ds_air / ds_water)
 //   - auf der Seite temps.html überschreibbar, gespeichert als /temps.json auf LittleFS
 // Adresse leer bzw. "auto" = nächster freier Sensor in Busreihenfolge.
-// Die Namen gelten nur auf dem Slave (Webfrontend, Log), per LoRa gehen nur die Werte.
-// Der Master führt eigene Namen (Seite Slaves), mit denselben Standardnamen aus devices.json.
+// Namen: fest aus devices.json (name_air, name_water), nur Anzeige auf dem Slave.
+// Eigene Namen pflegt der Master (Seite Slaves). Per LoRa gehen nur die Werte.
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include "hw.h"
@@ -35,7 +35,7 @@ const char* name(uint8_t index);
 String infoJson();
 
 // Einstellungen aus dem Frontend übernehmen und in /temps.json speichern.
-// inputs: [{"name":"…","ds":"default"|"auto"|"<16 Hex>"}, …]; leerer Name = Standard.
+// inputs: [{"ds":"default"|"auto"|"<16 Hex>"}, …]
 // Liefert false bei ungültiger Eingabe oder wenn das Speichern scheitert.
 bool configure(JsonArrayConst inputs);
 

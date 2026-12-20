@@ -56,7 +56,7 @@
 
     <section class="panel">
       <h2>Eingänge</h2>
-      <p class="hint">Name max. 23 Zeichen, leer = Standardname. „Standard“ = Adresse aus devices.json. Die Einstellungen werden auf dem Slave gespeichert (temps.json) und gelten sofort. Der Master erhält per LoRa weiterhin nur die Werte Luft und Wasser, nicht die Namen.</p>
+      <p class="hint">„Standard“ = Adresse aus devices.json. Die Zuordnung wird auf dem Slave gespeichert (temps.json) und gilt sofort. Die Namen kommen aus devices.json (<code>name_air</code>, <code>name_water</code>); eigene Namen werden auf dem Master unter „Slaves“ gepflegt.</p>
       <form id="form">
         <div id="inputs" class="input-grid"></div>
         <button id="saveBtn" class="btn-primary" type="submit" disabled>Speichern</button>

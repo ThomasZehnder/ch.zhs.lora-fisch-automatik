@@ -91,7 +91,7 @@ Beide Sensoren am selben Bus:
 | DATA (gelb) | GPIO 16 |
 
 - Ein gemeinsamer Pull-Up **4.7 kΩ** zwischen DATA und 3.3 V (nur einmal im Bus).
-- Sensor „Luft“ und Sensor „Wasser“: Standard-Adressen in `shared/devices.json` (`ds_air`, `ds_water`). Zuordnung und Namen lassen sich auf der Seite „Temperaturen“ des Slaves ändern (gespeichert in `/temps.json`). Ohne Adresse gilt die Busreihenfolge.
+- Sensor „Luft“ und Sensor „Wasser“: Standard-Adressen in `shared/devices.json` (`ds_air`, `ds_water`). Die Zuordnung lässt sich auf der Seite „Temperaturen“ des Slaves ändern (gespeichert in `/temps.json`). Ohne Adresse gilt die Busreihenfolge. Namen: Standard in `shared/devices.json` (`name_air`, `name_water`), eigene Namen auf dem Master unter „Slaves“.
 - Wassersensor: wasserdicht vergossene Version verwenden.
 
 ---

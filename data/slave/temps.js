@@ -21,7 +21,7 @@
   function inputName(i) {
     const inp = last && last.inputs[i];
     if (!inp) return `Eingang ${i + 1}`;
-    return inp.name || inp.default_name;
+    return inp.name;
   }
 
   function renderBus(d) {
@@ -74,16 +74,7 @@
       const row = document.createElement("div");
       row.className = "input-row";
       const h = document.createElement("h3");
-      h.textContent = TITLES[inp.key] || `Eingang ${i + 1}`;
-
-      const nameLabel = document.createElement("label");
-      nameLabel.htmlFor = `name${i}`;
-      nameLabel.textContent = "Name";
-      const name = document.createElement("input");
-      name.id = `name${i}`;
-      name.maxLength = 23;
-      name.placeholder = inp.default_name;
-      name.value = inp.name;
+      h.textContent = `${TITLES[inp.key] || `Eingang ${i + 1}`}: ${inp.name}`;
 
       const dsLabel = document.createElement("label");
       dsLabel.htmlFor = `ds${i}`;
@@ -95,7 +86,7 @@
       active.className = "hint";
       active.id = `active${i}`;
 
-      row.append(h, nameLabel, name, dsLabel, sel, active);
+      row.append(h, dsLabel, sel, active);
       return row;
     }));
     formBuilt = true;
@@ -138,10 +129,7 @@
   $("form").addEventListener("submit", (ev) => {
     ev.preventDefault();
     if (!last) return;
-    const inputs = last.inputs.map((_, i) => ({
-      name: $(`name${i}`).value.trim(),
-      ds: $(`ds${i}`).value,
-    }));
+    const inputs = last.inputs.map((_, i) => ({ ds: $(`ds${i}`).value }));
     send({ type: "temps_set", inputs });
     $("saveBtn").disabled = true;
     $("saveHint").textContent = "Speichere …";
