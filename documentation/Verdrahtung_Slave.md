@@ -39,7 +39,7 @@ Lade-Eingang: Powerbank über USB-C laden (nicht über den Lolin32-Lader).
 
 ## 2. Masse (GND)
 
-Ein gemeinsamer Sternpunkt für GND: Powerbank-Minus, Servo-GND, ESP32-GND, DS18B20-GND, E220-GND, Neigungsschalter-GND.
+Ein gemeinsamer Sternpunkt für GND: Powerbank-Minus, Servo-GND, ESP32-GND, DS18B20-GND, E220-GND, Neigungsschalter-GND, Ankerschutz-GND.
 
 ---
 
@@ -66,7 +66,21 @@ Interner Pull-Up (`INPUT_PULLUP`). LOW = geneigt. GPIO 32 ist RTC-fähig und wec
 
 ---
 
-## 5. Temperatur (2 × DS18B20)
+## 5. Ankerschutz-Schalter
+
+| Anschluss | Verbindung |
+|---|---|
+| Schalter-Kontakt 1 | GPIO 17 |
+| Schalter-Kontakt 2 | GND |
+
+- Interner Pull-Up (`INPUT_PULLUP`, ca. 45 kΩ). LOW = Kontakt **geschlossen**, HIGH = **offen**.
+- Bei langer Leitung zum Schalter zusätzlich einen externen Pull-Up **10 kΩ** nach 3.3 V und **100 nF** gegen GND direkt am Board setzen.
+- GPIO 17 ist kein RTC-Pin: Ein Wechsel am Schalter weckt den Slave nicht. Der Zustand wird bei jedem LoRa-Paket gelesen (Telemetrie im Sendeintervall und Neigungsalarm) und an den Master übertragen.
+- Anzeige: Slave-Hauptseite (Signale) und Master-HMI (Slave-Karte) als „Ankerschutz: geschlossen / offen“. Datenfeld `anchorswitch` (`true` = geschlossen). Am Master steht „–“, solange der Slave den Zustand nicht meldet (z. B. ältere Firmware).
+
+---
+
+## 6. Temperatur (2 × DS18B20)
 
 Beide Sensoren am selben Bus:
 
@@ -77,12 +91,12 @@ Beide Sensoren am selben Bus:
 | DATA (gelb) | GPIO 16 |
 
 - Ein gemeinsamer Pull-Up **4.7 kΩ** zwischen DATA und 3.3 V (nur einmal im Bus).
-- Sensor „Luft“ und Sensor „Wasser“: Adressen nach dem ersten Start notieren und in `include/config.h` eintragen.
+- Sensor „Luft“ und Sensor „Wasser“: Standard-Adressen in `shared/devices.json` (`ds_air`, `ds_water`). Zuordnung und Namen lassen sich auf der Seite „Temperaturen“ des Slaves ändern (gespeichert in `/temps.json`). Ohne Adresse gilt die Busreihenfolge.
 - Wassersensor: wasserdicht vergossene Version verwenden.
 
 ---
 
-## 6. LoRa E220-900T22D
+## 7. LoRa E220-900T22D
 
 | E220-Pin | Verbindung |
 |---|---|
@@ -102,7 +116,7 @@ Beide Sensoren am selben Bus:
 
 ---
 
-## 7. Übersicht Pin-Belegung
+## 8. Übersicht Pin-Belegung
 
 | GPIO | Funktion | Richtung | Hinweis |
 |---|---|---|---|
@@ -110,6 +124,7 @@ Beide Sensoren am selben Bus:
 | 13 | Servo PWM | Ausgang | |
 | 14 | LoRa M0 | Ausgang | gibt beim Booten kurz Signale aus, unkritisch |
 | 16 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ, kein Strapping-Pin |
+| 17 | Ankerschutz-Schalter | Eingang | Pull-Up intern, LOW = geschlossen, weckt nicht |
 | 22 | Onboard-LED | Ausgang | Active LOW, leuchtet bei aktivem Lastausgang und Neigungsalarm, blinkt bei WLAN |
 | 25 | LoRa RX (RX2) | Eingang | ← E220 TXD |
 | 26 | LoRa TX (TX2) | Ausgang | → E220 RXD |
@@ -119,12 +134,13 @@ Beide Sensoren am selben Bus:
 
 ---
 
-## 8. Vor dem ersten Einschalten
+## 9. Vor dem ersten Einschalten
 
 1. Sichtprüfung auf Kurzschlüsse zwischen +5 V, 3.3 V und GND (Multimeter, Durchgang).
 2. Nur USB anschliessen, Powerbank noch nicht aufstecken: Servo darf nicht zucken, LoRa-Verhalten prüfen.
 3. Danach Powerbank anschliessen und Auto-Off im Deep-Sleep prüfen (Strommessgerät, Dauer bis zur Abschaltung).
-4. DS18B20-Adressen auslesen und in `include/config.h` eintragen.
+4. DS18B20-Adressen auslesen (Seite „Temperaturen“ oder Log) und in `shared/devices.json` eintragen.
+5. Ankerschutz-Schalter betätigen und die Anzeige auf der Slave-Hauptseite prüfen („geschlossen“ / „offen“).
 
 ---
 
