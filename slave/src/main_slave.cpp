@@ -12,6 +12,7 @@
 #include "net.h"
 #include "params.h"
 #include "powertest.h"
+#include "slog.h"
 #include "../../shared/protocol.h"
 #include "../../shared/devices.h"
 #include "../../shared/e220.h"
@@ -43,7 +44,7 @@ char loraStatus[20] = "-";
 void noteAck(const proto::Packet& ack, uint8_t rssiHere) {
   rtcRssiSlave = rssiHere;
   rtcRssiMaster = ack.rssi;
-  Serial.printf("LoRa Feldstärke: am Slave %d dBm, am Master %d dBm\n",
+  slog::out.printf("LoRa Feldstärke: am Slave %d dBm, am Master %d dBm\n",
                 proto::rssiDbm(rtcRssiSlave), proto::rssiDbm(rtcRssiMaster));
 }
 
@@ -103,7 +104,7 @@ void waitTiltReleased() {
   int64_t sleepUs = intervalUs - sinceLastPulseUs;
   if (sleepUs < MIN_SLEEP_US) sleepUs = MIN_SLEEP_US;
   esp_sleep_enable_timer_wakeup((uint64_t)sleepUs);
-  Serial.printf("Deep-Sleep: %lld ms (seit Beginn des letzten Pulses %lld ms)\n",
+  slog::out.printf("Deep-Sleep: %lld ms (seit Beginn des letzten Pulses %lld ms)\n",
                 (long long)(sleepUs / 1000), (long long)(sinceLastPulseUs / 1000));
   Serial.flush();
   esp_deep_sleep_start();
@@ -169,7 +170,7 @@ void sendTelemetry() {
   } else {
     strlcpy(loraStatus, waitAck(p.seq, TELE_ACK_MS) ? "ok" : "keine Quittung", sizeof(loraStatus));
   }
-  Serial.printf("LoRa Telemetrie: %s (Seq %u, Nr %u)\n", loraStatus, p.seq, p.number);
+  slog::out.printf("LoRa Telemetrie: %s (Seq %u, Nr %u)\n", loraStatus, p.seq, p.number);
   hw::loraSleep();
   lastLoraTeleMs = millis();
 }
@@ -207,7 +208,7 @@ void sendAlarm() {
   for (uint8_t attempt = 1; attempt <= ALARM_MAX_TRIES && !acked; attempt++) {
     hw::loraSend(&p, sizeof(p));
     acked = waitAck(p.seq, ALARM_RETRY_MS);
-    Serial.printf("LoRa Alarm Versuch %u/%u: %s\n", attempt, ALARM_MAX_TRIES, acked ? "quittiert" : "keine Quittung");
+    slog::out.printf("LoRa Alarm Versuch %u/%u: %s\n", attempt, ALARM_MAX_TRIES, acked ? "quittiert" : "keine Quittung");
   }
   strlcpy(loraStatus, acked ? "ok" : "keine Quittung", sizeof(loraStatus));
   hw::loraSleep();
@@ -239,7 +240,7 @@ void tiltWatchTask(void*) {
     if (e != seen) {
       rtcTiltCount += e - seen;
       seen = e;
-      Serial.println("Neigungs-Ereignis (während Timer-Aufwachen)");
+      slog::out.println("Neigungs-Ereignis (während Timer-Aufwachen)");
       xSemaphoreTake(loraMutex, portMAX_DELAY);
       sendAlarm();
       xSemaphoreGive(loraMutex);
@@ -315,9 +316,9 @@ void txStart(bool alarm) {
 // Diagnose nach jedem Sendevorgang: hat das Modul wirklich gesendet?
 void logTxAux() {
   if (txAuxLowSeen) {
-    Serial.printf("LoRa TX: AUX %lu ms LOW (Modul hat gesendet)\n", (unsigned long)txAuxLowMs);
+    slog::out.printf("LoRa TX: AUX %lu ms LOW (Modul hat gesendet)\n", (unsigned long)txAuxLowMs);
   } else {
-    Serial.println("LoRa TX: AUX nie LOW (Modul hat vermutlich nicht gesendet)");
+    slog::out.println("LoRa TX: AUX nie LOW (Modul hat vermutlich nicht gesendet)");
   }
 }
 
@@ -325,7 +326,7 @@ void logTxAux() {
 void txFinish(const char* status) {
   strlcpy(loraStatus, status, sizeof(loraStatus));
   if (!txIsAlarm) {
-    Serial.printf("LoRa Telemetrie: %s (Seq %u, Nr %u)\n", loraStatus, txPacket.seq, txPacket.number);
+    slog::out.printf("LoRa Telemetrie: %s (Seq %u, Nr %u)\n", loraStatus, txPacket.seq, txPacket.number);
   }
   hw::loraSleep();
   txState = TxState::Idle;
@@ -341,7 +342,7 @@ void txFailAttempt(const char* why, bool noAck = false) {
     txFinish(status);
     return;
   }
-  Serial.printf("LoRa Alarm Versuch %u/%u: %s\n", txAttempt, ALARM_MAX_TRIES, why);
+  slog::out.printf("LoRa Alarm Versuch %u/%u: %s\n", txAttempt, ALARM_MAX_TRIES, why);
   if (txAttempt >= ALARM_MAX_TRIES) {
     noteNoAck();
     txFinish(status);
@@ -390,7 +391,7 @@ void txUpdate() {
       proto::Packet r;
       if (loraRx.poll(Serial2, r) && r.type == proto::ACK && r.number == ownNumber &&
           r.seq == txPacket.seq) {
-        if (txIsAlarm) Serial.printf("LoRa Alarm Versuch %u/%u: quittiert\n", txAttempt, ALARM_MAX_TRIES);
+        if (txIsAlarm) slog::out.printf("LoRa Alarm Versuch %u/%u: quittiert\n", txAttempt, ALARM_MAX_TRIES);
         noteAck(r, loraRx.lastRssi());
         txFinish("ok");
       } else if (el > (txIsAlarm ? ALARM_RETRY_MS : TELE_ACK_MS)) {
@@ -431,9 +432,9 @@ void setup() {
 
   esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
   ownNumber = devices::numberFor(ownMac);
-  Serial.printf("MAC %02X:%02X:%02X:%02X:%02X:%02X, Slave-Nummer %u\n",
+  slog::out.printf("MAC %02X:%02X:%02X:%02X:%02X:%02X, Slave-Nummer %u\n",
                 ownMac[0], ownMac[1], ownMac[2], ownMac[3], ownMac[4], ownMac[5], ownNumber);
-  if (ownNumber == 0) Serial.println("Hinweis: MAC nicht in shared/devices.json, Master verwirft die Pakete");
+  if (ownNumber == 0) slog::out.println("Hinweis: MAC nicht in shared/devices.json, Master verwirft die Pakete");
   net::setNumber(ownNumber);  // Anzeige im Webfrontend
   // DS18B20-Adressen dieses Slaves aus devices.json (leer = Busreihenfolge)
   if (const devices::Entry* e = devices::byNumber(ownNumber)) {
@@ -447,17 +448,17 @@ void setup() {
     // Neigung in der ganzen Wachzeit sofort alarmieren.
     startTiltWatch();
     if (rtcCycleStep == 0) {
-      Serial.println("Timer: Jigging-Zyklus");
+      slog::out.println("Timer: Jigging-Zyklus");
       hw::servoJiggingAwake();
       if (alarmSentThisWake) {
-        Serial.println("Telemetrie entfällt: der Alarm enthielt die aktuellen Messwerte");
+        slog::out.println("Telemetrie entfällt: der Alarm enthielt die aktuellen Messwerte");
       } else {
         xSemaphoreTake(loraMutex, portMAX_DELAY);
         sendTelemetry();
         xSemaphoreGive(loraMutex);
       }
     } else {
-      Serial.printf("Timer: nur Lastpuls (%u/%u)\n", rtcCycleStep, cycleLength());
+      slog::out.printf("Timer: nur Lastpuls (%u/%u)\n", rtcCycleStep, cycleLength());
     }
     while (powertest::outputOn()) delay(2);  // Pulsende abwarten, Neigung bleibt überwacht
     stopTiltWatch();
@@ -470,7 +471,7 @@ void setup() {
     // Der Aufwachgrund LOW ist das Ereignis. Ein kurzes Anschlagen ist daher
     // auch dann gültig, wenn der Schalter schon wieder losgelassen hat.
     rtcTiltCount++;
-    Serial.println("Neigungs-Ereignis");
+    slog::out.println("Neigungs-Ereignis");
     hw::setLed(true);  // LED an beim Aufwachen
     // Kein Puls beim Neigungs-Aufwachen: Bezug für den Takt ist der Beginn dieses Aufwachens
     startAlarmTask();
@@ -489,10 +490,10 @@ void setup() {
   }
 
   // Kaltstart: einmalige WLAN-Suche (30 s), bei Erfolg Wartungsmodus
-  Serial.println("Kaltstart: WLAN-Suche");
+  slog::out.println("Kaltstart: WLAN-Suche");
   char hostname[40];
   makeHostname(hostname, sizeof(hostname));
-  Serial.printf("Hostname: %s.local\n", hostname);
+  slog::out.printf("Hostname: %s.local\n", hostname);
   powertest::reserveWifi();  // WLAN-Lastpuls beenden, das WLAN gehört jetzt der Wartung
   if (!net::connect(WIFI_SSID, WIFI_PASSWORD, WIFI_SCAN_TIMEOUT_MS, hostname) || !net::begin()) {
     goSleep();
@@ -525,7 +526,7 @@ void loop() {
     tiltSeen = edges;
     lastTiltMs = millis();
     haveTiltThisSession = true;
-    Serial.printf("Neigungs-Ereignis (Wartung%s)\n", hw::jigActive() ? ", während Jigging" : "");
+    slog::out.printf("Neigungs-Ereignis (Wartung%s)\n", hw::jigActive() ? ", während Jigging" : "");
     alarmPending = true;  // ein laufender Alarm wird danach erneut gesendet
   }
 
@@ -557,13 +558,13 @@ void loop() {
 
   // Servo-Zyklus aus dem Manuell-Modus (blockiert ca. 1.7 s)
   if (net::takeServoCycleRequest()) {
-    Serial.println("Servo-Zyklus (manuell)");
+    slog::out.println("Servo-Zyklus (manuell)");
     hw::servoSequence();
   }
 
   // Jigging-Zyklus aus dem Manuell-Modus (läuft ca. 38 s, nicht blockierend)
   if (net::takeJigCycleRequest()) {
-    Serial.println("Jigging-Zyklus (manuell)");
+    slog::out.println("Jigging-Zyklus (manuell)");
     hw::jigStart();
   }
 
@@ -574,19 +575,19 @@ void loop() {
 
   // Jigging-Test von der Seite Jigging-Parameter (jeder Modus, nicht blockierend)
   if (net::takeJigTestRequest()) {
-    Serial.println("Jigging-Zyklus (Test)");
+    slog::out.println("Jigging-Zyklus (Test)");
     hw::jigStart(true);
   }
 
   // Benutzer hat „WLAN aus“ gewählt (laufendes LoRa-Senden erst abschliessen)
   if (net::shutdownRequested() && txIdle()) {
-    Serial.println("WLAN durch Benutzer ausgeschaltet");
+    slog::out.println("WLAN durch Benutzer ausgeschaltet");
     goSleep();
   }
 
   // Keine Bedienung über Timeout: zurück in den Deep-Sleep
   if (net::idleMs() > (uint32_t)params::get().webInactivityMs && txIdle()) {
-    Serial.println("Inaktivität, Wartung beendet");
+    slog::out.println("Inaktivität, Wartung beendet");
     goSleep();
   }
 }

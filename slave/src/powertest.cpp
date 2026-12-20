@@ -5,6 +5,7 @@
 #include <WiFi.h>
 #include <esp_wifi.h>
 #include "config.h"
+#include "slog.h"
 #include "hw.h"
 #include <driver/rtc_io.h>
 #include <esp_timer.h>
@@ -129,7 +130,7 @@ uint32_t clampU(int32_t v, uint32_t lo, uint32_t hi) {
 void setOutput(bool on) {
   const bool test = cfg.mode != TestMode::Off;
   if (on != outOn && test) {  // der normale Takt wird nicht gemeldet
-    Serial.printf("Lasttest: Lastausgang %s\n", on ? "EIN" : "AUS");
+    slog::out.printf("Lasttest: Lastausgang %s\n", on ? "EIN" : "AUS");
   }
   outOn = on;
   const bool pin = on && (test || usesPin(cfg.source));
@@ -141,7 +142,7 @@ void setOutput(bool on) {
 // Moduswechsel (nur mit Lock). Das Pulsmuster beginnt mit einem Puls.
 // Nach dem Lasttest folgt der nächste Lastpuls nach einem ganzen Intervall.
 void setMode(TestMode m) {
-  Serial.printf("Lasttest: Modus %s\n", modeName(m));
+  slog::out.printf("Lasttest: Modus %s\n", modeName(m));
   cfg.mode = m;
   phaseStart = millis();
   lastPulseUs = esp_timer_get_time();
@@ -263,7 +264,7 @@ void onCommand(uint8_t* data, size_t len) {
     ws.textAll(stateJson());
   } else if (strcmp(type, "save") == 0) {
     bool ok = saveSettings();
-    Serial.printf("Lasttest speichern: %s\n", ok ? "ok" : "FEHLER");
+    slog::out.printf("Lasttest speichern: %s\n", ok ? "ok" : "FEHLER");
     ws.textAll(resultJson("save", ok));
     ws.textAll(stateJson());
   } else if (strcmp(type, "factory") == 0) {
@@ -273,7 +274,7 @@ void onCommand(uint8_t* data, size_t len) {
       setMode(cfg.mode);
     }
     bool ok = saveSettings();
-    Serial.printf("Lasttest Werkseinstellung: %s\n", ok ? "ok" : "FEHLER");
+    slog::out.printf("Lasttest Werkseinstellung: %s\n", ok ? "ok" : "FEHLER");
     ws.textAll(resultJson("factory", ok));
     ws.textAll(stateJson());
   }

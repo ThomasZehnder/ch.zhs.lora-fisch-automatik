@@ -21,6 +21,7 @@ Konzept und Protokoll: `Master_Slave_Lora_Netzwerk.md`.
 | `lolin32_master` | Master | USB, COM3 |
 | `lolin32_master_ota` | Master | WLAN (OTA), `fischmaster.local` |
 | `lolin32_slave` | Slave | USB, COM6 |
+| `lolin32_slave1_ota` … `lolin32_slave3_ota` | Slave 1–3 | WLAN (OTA), `fischautomatik-slave-<Nr>.local`, nur im Wartungsmodus |
 | `e220_check_master` / `e220_check_slave` | E220-Prüfwerkzeug | USB, COM3 / COM6 |
 
 ```bash
@@ -33,7 +34,7 @@ pio run -e lolin32_master -t uploadfs   # Webfrontend (LittleFS)
 
 ### Zugangsdaten
 
-- Slave: `slave/include/credentials.h` (nicht im Git, Vorlage: `slave/include/credentials.example.h`).
+- Slave: `slave/include/credentials.h` (nicht im Git, Vorlage: `slave/include/credentials.example.h`) mit `WIFI_SSID`, `WIFI_PASSWORD` und `OTA_PASSWORD`. Fehlt `OTA_PASSWORD`, nimmt der Slave OTA-Updates ohne Passwort an und meldet eine Warnung im Logger.
 - Master: `master/include/credentials.h` (nicht im Git) mit `WIFI_SSID`, `WIFI_PASSWORD`, `AP_PASSWORD` und `OTA_PASSWORD`. Fehlt `OTA_PASSWORD`, nimmt der Master OTA-Updates ohne Passwort an und meldet eine Warnung im Logger.
 
 ### OTA (Master)
@@ -49,6 +50,27 @@ pio run -e lolin32_master_ota -t uploadfs
 
 - Wird `fischmaster.local` nicht aufgelöst, in `platformio.ini` bei `upload_port` die IP eintragen.
 - Während des Uploads empfängt der Master keine LoRa-Pakete.
+
+### OTA (Slave)
+
+Der Slave ist nur im Wartungsmodus im WLAN: nach einem Kaltstart (Strom aus/ein oder Reset) mit erreichbarem WLAN, danach bis zur Inaktivitäts-Abschaltung (Standard 5 min).
+
+1. Einmal über USB flashen (`lolin32_slave`, Firmware und `uploadfs`).
+2. Slave neu starten, warten bis die LED im WLAN-Takt blinkt, dann (PowerShell):
+
+```powershell
+$env:FISCH_SLAVE_OTA_PW = "…"   # gleicher Wert wie OTA_PASSWORD des Slaves
+pio run -e lolin32_slave1_ota -t upload     # Slave 1, analog slave2 / slave3
+pio run -e lolin32_slave1_ota -t uploadfs
+```
+
+- Wird der Name nicht aufgelöst: `--upload-port <IP>` anhängen. Ohne Eintrag in `shared/devices.json` heisst er `fischautomatik-xxyyzz` (letzte 3 Bytes der MAC).
+- Nach dem Firmware-Upload startet der Slave neu, also wieder ein Kaltstart mit Wartungsmodus. `uploadfs` kann direkt folgen.
+- Ein laufender Jigging-Zyklus wird beim Start des Uploads gestoppt. Während der Übertragung ruht die Bedienung.
+
+### Logger (Slave)
+
+Im Wartungsmodus zeigt die Seite **Logger** (`http://fischautomatik-slave-1.local/log.html`) die letzten 40 Meldungen der seriellen Konsole seit dem Start, auch die Bootmeldungen vor dem WLAN-Aufbau. Meldungen aus früheren Timer-Aufwachzyklen gehen beim Deep-Sleep verloren, dafür braucht es weiterhin USB. Ein offenes Logger-Fenster zählt nicht als Bedienung und hält den Slave nicht wach.
 
 ![WEMOS LOLIN32 Lite](Documentation/WEMOS_LOLIN32_Lite_klein.png)
 

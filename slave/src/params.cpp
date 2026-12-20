@@ -1,4 +1,5 @@
 #include "params.h"
+#include "slog.h"
 #include <LittleFS.h>
 #include "config.h"
 
@@ -66,24 +67,24 @@ namespace params {
 void begin() {
   setDefaults();
   if (!LittleFS.begin(true)) {
-    Serial.println("LittleFS konnte nicht geladen werden, Standardwerte");
+    slog::out.println("LittleFS konnte nicht geladen werden, Standardwerte");
     return;
   }
   File f = LittleFS.open(PARAMS_FILE, "r");
   if (!f) {
-    Serial.println("params.json fehlt, Standardwerte");
+    slog::out.println("params.json fehlt, Standardwerte");
     return;
   }
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, f);
   f.close();
   if (err) {
-    Serial.printf("params.json fehlerhaft (%s), Standardwerte\n", err.c_str());
+    slog::out.printf("params.json fehlerhaft (%s), Standardwerte\n", err.c_str());
     setDefaults();
     return;
   }
   applyObject(doc.as<JsonObjectConst>());
-  Serial.println("params.json geladen");
+  slog::out.println("params.json geladen");
 }
 
 const Params& get() {

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fischautomatik – Logger</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Logger</h1>
+    <div class="header-right">
+      <a class="nav-link" href="index.html">Übersicht</a>
+      <a class="nav-link" href="params.html">Jigging-Parameter</a>
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Letzte Meldungen des Slaves</h2>
+      <p class="hint">Die neuesten 40 Zeilen der seriellen Konsole seit dem letzten Start, neueste oben. Zeit = Laufzeit seit dem Start. Aktualisiert alle 2 s. Diese Seite zählt nicht als Bedienung: der Slave schläft nach der Inaktivitätszeit trotzdem ein.</p>
+      <ul id="log" class="log-list"></ul>
+    </section>
+  </main>
+
+  <script src="log.js"></script>
+</body>
+</html>

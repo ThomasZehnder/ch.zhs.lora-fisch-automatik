@@ -1,4 +1,5 @@
 #include "hw.h"
+#include "slog.h"
 #include <driver/rtc_io.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
@@ -103,11 +104,11 @@ void jigSetPhase(JigPhase p) {
   jigLastToggle = millis();
   const Params& P = params::get();
   switch (p) {
-    case JigPhase::Settle:  Serial.println("Jigging: Start (Vorlauf)"); break;
-    case JigPhase::Up:      Serial.printf("Jigging Phase 1: Sprung auf %d° (Rampe %lu ms, gesamt %ld ms, Takt %ld ms)\n",
+    case JigPhase::Settle:  slog::out.println("Jigging: Start (Vorlauf)"); break;
+    case JigPhase::Up:      slog::out.printf("Jigging Phase 1: Sprung auf %d° (Rampe %lu ms, gesamt %ld ms, Takt %ld ms)\n",
                                           (int)P.jigAngleUp, (unsigned long)upRampMs(P), (long)P.jigUpMs, (long)P.jigRampStepMs); break;
-    case JigPhase::Drop:    Serial.printf("Jigging Phase 2: Absinken auf %d° (Rampe %ld ms)\n", SERVO_MIN, (long)P.jigDropMs); break;
-    case JigPhase::Tremble: Serial.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs); break;
+    case JigPhase::Drop:    slog::out.printf("Jigging Phase 2: Absinken auf %d° (Rampe %ld ms)\n", SERVO_MIN, (long)P.jigDropMs); break;
+    case JigPhase::Tremble: slog::out.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs); break;
     case JigPhase::Idle:    break;
   }
 }
@@ -146,10 +147,10 @@ void jigStep() {
     case JigPhase::Tremble:
       if (el >= (uint32_t)P.jigTrembleMs) {    // Phase 3 beendet: Phase 4 sofort, Servo ohne Signal
         servoWriteAngle(SERVO_MIN);
-        Serial.println("Jigging Phase 4: Servo ohne Signal");
+        slog::out.println("Jigging Phase 4: Servo ohne Signal");
         jigPhase = JigPhase::Idle;
         servoPowerOff();
-        Serial.println("Jigging: Zyklus beendet");
+        slog::out.println("Jigging: Zyklus beendet");
       } else if (millis() - jigLastToggle >= (uint32_t)P.jigTrembleStepMs) {
         jigToggle = !jigToggle;
         servoWriteAngle(jigToggle ? P.jigTrembleDeg : SERVO_MIN);
@@ -164,7 +165,7 @@ void jigStep() {
 
 void jigAbort() {
   if (jigActive()) {
-    Serial.println("Jigging: abgebrochen");
+    slog::out.println("Jigging: abgebrochen");
     jigPhase = JigPhase::Idle;
     servoOffAt = millis() + SERVO_OFF_DELAY_MS;
     servoOffScheduled = true;
@@ -250,13 +251,13 @@ void initPins() {
 void initSensors() {
   sensors.begin();
   sensors.setWaitForConversion(true);
-  Serial.printf("DS18B20 am Bus gefunden: %u\n", sensors.getDeviceCount());
+  slog::out.printf("DS18B20 am Bus gefunden: %u\n", sensors.getDeviceCount());
   for (uint8_t i = 0; i < sensors.getDeviceCount(); i++) {
     uint8_t addr[8];
     if (sensors.getAddress(addr, i)) {
-      Serial.printf("  Index %u: ", i);
-      for (int b = 0; b < 8; b++) Serial.printf("%02X", addr[b]);
-      Serial.println();
+      slog::out.printf("  Index %u: ", i);
+      for (int b = 0; b < 8; b++) slog::out.printf("%02X", addr[b]);
+      slog::out.println();
     }
   }
 }
@@ -265,7 +266,7 @@ void setSensorAddrs(const uint8_t air[8], const uint8_t water[8]) {
   memcpy(dsAddrAir, air, 8);
   memcpy(dsAddrWater, water, 8);
   if (!addrSet(dsAddrAir) || !addrSet(dsAddrWater)) {
-    Serial.println("Hinweis: DS18B20-Adressen nicht vollständig, Auswahl über Busreihenfolge.");
+    slog::out.println("Hinweis: DS18B20-Adressen nicht vollständig, Auswahl über Busreihenfolge.");
   }
 }
 
@@ -366,7 +367,7 @@ void jigStart(bool anyMode) {
 
 void jigStop() {
   if (!::jigActive()) return;
-  Serial.println("Jigging: gestoppt, Servo bleibt stehen (ohne Signal)");
+  slog::out.println("Jigging: gestoppt, Servo bleibt stehen (ohne Signal)");
   jigPhase = JigPhase::Idle;
   // PWM sofort aus: Das Servo bleibt an der Position, an der es gerade ist
   servoPowerOff();
@@ -374,20 +375,20 @@ void jigStop() {
 
 void servoJiggingAwake() {
   const Params& P = params::get();
-  Serial.println("Jigging (Timer): Start");
+  slog::out.println("Jigging (Timer): Start");
   servoPowerOn();
   delay(SERVO_SETTLE_MS);
 
   uint32_t rampUp = upRampMs(P);
-  Serial.printf("Jigging Phase 1: Sprung auf %d° (Rampe %lu ms, gesamt %ld ms, Takt %ld ms)\n",
+  slog::out.printf("Jigging Phase 1: Sprung auf %d° (Rampe %lu ms, gesamt %ld ms, Takt %ld ms)\n",
                 (int)P.jigAngleUp, (unsigned long)rampUp, (long)P.jigUpMs, (long)P.jigRampStepMs);
   rampBlocking(SERVO_MIN, P.jigAngleUp, rampUp, P.jigRampStepMs);
   delay((uint32_t)P.jigUpMs - rampUp);  // oben halten
 
-  Serial.printf("Jigging Phase 2: Absinken auf %d° (Rampe %ld ms)\n", SERVO_MIN, (long)P.jigDropMs);
+  slog::out.printf("Jigging Phase 2: Absinken auf %d° (Rampe %ld ms)\n", SERVO_MIN, (long)P.jigDropMs);
   rampBlocking(P.jigAngleUp, SERVO_MIN, P.jigDropMs, P.jigRampStepMs);
 
-  Serial.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs);
+  slog::out.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs);
   uint32_t t0 = millis();
   bool up = false;
   while (millis() - t0 < (uint32_t)P.jigTrembleMs) {
@@ -397,7 +398,7 @@ void servoJiggingAwake() {
   }
   servoWriteAngle(SERVO_MIN);
 
-  Serial.println("Jigging Phase 4: Servo ohne Signal. (Im Hintergrund läuft der Lastpulstakt.)");
+  slog::out.println("Jigging Phase 4: Servo ohne Signal. (Im Hintergrund läuft der Lastpulstakt.)");
   servoPowerOff();
 }
 

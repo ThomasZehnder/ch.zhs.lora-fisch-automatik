@@ -4,9 +4,18 @@
 #include <LittleFS.h>
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
+#include <ArduinoOTA.h>
 #include "config.h"
+#include "credentials.h"
 #include "params.h"
 #include "powertest.h"
+#include "slog.h"
+
+// OTA-Passwort in credentials.h setzen: #define OTA_PASSWORD "..."
+// Fehlt es, ist OTA ohne Passwort offen (Warnung im Log).
+#ifndef OTA_PASSWORD
+#define OTA_PASSWORD ""
+#endif
 
 namespace {
 
@@ -20,6 +29,7 @@ bool jigCycleReq = false;
 bool jigTestReq = false;
 bool jigStopReq = false;
 char hostName[40] = "fischautomatik";  // wird in connect() gesetzt
+bool otaStarted = false;
 
 void onCommand(uint8_t* data, size_t len) {
   JsonDocument doc;
@@ -27,25 +37,25 @@ void onCommand(uint8_t* data, size_t len) {
 
   const char* type = doc["type"] | "";
   if (strcmp(type, "wlan_off") == 0) {
-    Serial.println("WLAN-Aus vom UI angefordert");
+    slog::out.println("WLAN-Aus vom UI angefordert");
     shutdownReq = true;
   } else if (strcmp(type, "servo_cycle") == 0) {
     if (hw::mode() == Mode::Manual) {
-      Serial.println("Servo-Zyklus vom UI angefordert");
+      slog::out.println("Servo-Zyklus vom UI angefordert");
       servoCycleReq = true;
     }
   } else if (strcmp(type, "jig_cycle") == 0) {
     if (hw::mode() == Mode::Manual) {
-      Serial.println("Jigging-Zyklus vom UI angefordert");
+      slog::out.println("Jigging-Zyklus vom UI angefordert");
       jigCycleReq = true;
     }
   } else if (strcmp(type, "jig_test") == 0) {
     // Test von der Seite Jigging-Parameter: unabhängig vom Modus
-    Serial.println("Jigging-Test von der Seite Jigging-Parameter angefordert");
+    slog::out.println("Jigging-Test von der Seite Jigging-Parameter angefordert");
     jigTestReq = true;
   } else if (strcmp(type, "jig_stop") == 0) {
     // Stop gilt in jedem Modus; noch nicht gestartete Anforderungen verwerfen
-    Serial.println("Jigging-Stop vom UI angefordert");
+    slog::out.println("Jigging-Stop vom UI angefordert");
     jigCycleReq = false;
     jigTestReq = false;
     jigStopReq = true;
@@ -55,17 +65,17 @@ void onCommand(uint8_t* data, size_t len) {
   } else if (strcmp(type, "servo") == 0) {
     if (doc["angle"].is<int>()) {
       int angle = doc["angle"].as<int>();
-      Serial.printf("Servo-Befehl vom UI: %d°\n", angle);
+      slog::out.printf("Servo-Befehl vom UI: %d°\n", angle);
       hw::servoRequest(angle);
     }
   } else if (strcmp(type, "params_get") == 0) {
     ws.textAll(params::toJson(true));
   } else if (strcmp(type, "params_set") == 0) {
-    Serial.println("Parameter vom UI gespeichert");
+    slog::out.println("Parameter vom UI gespeichert");
     bool ok = params::update(doc["values"].as<JsonObjectConst>());
     ws.textAll(params::toJson(ok));
   } else if (strcmp(type, "params_reset") == 0) {
-    Serial.println("Parameter auf Werkseinstellung zurückgesetzt");
+    slog::out.println("Parameter auf Werkseinstellung zurückgesetzt");
     bool ok = params::resetDefaults();
     ws.textAll(params::toJson(ok));
   }
@@ -76,11 +86,11 @@ void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventT
   switch (type) {
     case WS_EVT_CONNECT:
       lastActivity = millis();
-      Serial.printf("WS-Client %u verbunden\n", client->id());
+      slog::out.printf("WS-Client %u verbunden\n", client->id());
       break;
 
     case WS_EVT_DISCONNECT:
-      Serial.printf("WS-Client %u getrennt\n", client->id());
+      slog::out.printf("WS-Client %u getrennt\n", client->id());
       if (ws.count() == 0) {
         // Letzter Client weg: Manuell-Modus verlassen, Servo nach 3 s ohne Signal
         hw::setMode(Mode::Auto);
@@ -102,6 +112,37 @@ void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventT
   }
 }
 
+// OTA für Firmware (pio -t upload) und LittleFS (pio -t uploadfs) über espota.
+// Nur im Wartungsmodus erreichbar. mDNS läuft bereits, daher nur den Dienst anmelden.
+// ArduinoOTA.handle() blockiert während der Übertragung, loop() steht dann still.
+void startOta() {
+  const bool auth = OTA_PASSWORD[0] != '\0';
+  ArduinoOTA.setHostname(hostName);
+  ArduinoOTA.setMdnsEnabled(false);
+  if (auth) ArduinoOTA.setPassword(OTA_PASSWORD);
+
+  ArduinoOTA.onStart([]() {
+    lastActivity = millis();
+    hw::jigStop();  // laufenden Jigging-Zyklus abbrechen, loop() steht während des Uploads
+    const bool fs = ArduinoOTA.getCommand() == U_SPIFFS;
+    if (fs) LittleFS.end();  // Dateisystem wird überschrieben
+    slog::out.printf("OTA Start: %s\n", fs ? "Dateisystem" : "Firmware");
+  });
+  ArduinoOTA.onEnd([]() { slog::out.println("OTA fertig, Neustart"); });
+  ArduinoOTA.onError([](ota_error_t e) {
+    // Nach dem Abbruch nicht sofort wegen Inaktivität einschlafen
+    lastActivity = millis();
+    slog::out.printf("FEHLER OTA (Code %u)\n", (unsigned)e);
+    // Dateisystem war für den Upload abgemeldet: wieder einbinden
+    if (ArduinoOTA.getCommand() == U_SPIFFS) LittleFS.begin(false);
+  });
+
+  ArduinoOTA.begin();
+  otaStarted = true;
+  MDNS.enableArduino(3232, auth);
+  slog::out.printf("OTA bereit (Port 3232)%s\n", auth ? "" : ", WARNUNG: ohne Passwort");
+}
+
 }  // namespace
 
 namespace net {
@@ -115,15 +156,15 @@ bool connect(const char* ssid, const char* pass, uint32_t timeoutMs, const char*
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED) {
     if (millis() - t0 > timeoutMs) {
-      Serial.println("WLAN nicht erreichbar (Timeout), WLAN wird abgeschaltet");
+      slog::out.println("WLAN nicht erreichbar (Timeout), WLAN wird abgeschaltet");
       WiFi.disconnect(true, true);
       WiFi.mode(WIFI_OFF);
       return false;
     }
     delay(100);
   }
-  Serial.print("WLAN verbunden, IP: ");
-  Serial.println(WiFi.localIP());
+  slog::out.print("WLAN verbunden, IP: ");
+  slog::out.println(WiFi.localIP());
   return true;
 }
 
@@ -134,11 +175,16 @@ void setNumber(uint8_t number) {
 bool begin() {
   // LittleFS ist bereits durch params::begin() gemountet
   if (LittleFS.totalBytes() == 0) {
-    Serial.println("LittleFS nicht verfügbar");
+    slog::out.println("LittleFS nicht verfügbar");
     return false;
   }
   // Lasttest zuerst registrieren, damit /powertest/ nicht vom Slave-Frontend verdeckt wird
   powertest::attach(server);
+  // Logger-Seite: letzte Logzeilen als JSON (vor serveStatic registrieren).
+  // Zählt nicht als Aktivität, ein offenes Logger-Fenster hält den Slave nicht wach.
+  server.on("/log", HTTP_GET, [](AsyncWebServerRequest* req) {
+    req->send(200, "application/json", slog::json());
+  });
   // Webfrontend liegt in data/slave/ (auf LittleFS unter /slave/)
   server.serveStatic("/", LittleFS, "/slave/").setDefaultFile("index.html");
   ws.onEvent(onEvent);
@@ -148,13 +194,16 @@ bool begin() {
   if (MDNS.begin(hostName)) {
     MDNS.addService("http", "tcp", 80);
   }
+  startOta();
   lastActivity = millis();
-  Serial.printf("Webfrontend: http://%s.local/ oder http://%s/\n", hostName,
+  slog::out.printf("Webfrontend: http://%s.local/ oder http://%s/\n", hostName,
                 WiFi.localIP().toString().c_str());
   return true;
 }
 
 void stop() {
+  if (otaStarted) ArduinoOTA.end();
+  otaStarted = false;
   ws.closeAll();
   server.end();
   MDNS.end();
@@ -163,6 +212,7 @@ void stop() {
 }
 
 void loop() {
+  if (otaStarted) ArduinoOTA.handle();
   ws.cleanupClients();
 }
 
