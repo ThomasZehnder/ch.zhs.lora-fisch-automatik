@@ -1,15 +1,10 @@
 #include "hw.h"
 #include "slog.h"
 #include <driver/rtc_io.h>
-#include <OneWire.h>
-#include <DallasTemperature.h>
 #include "config.h"
 #include "params.h"
 
 namespace {
-
-OneWire oneWire(PIN_ONEWIRE);
-DallasTemperature sensors(&oneWire);
 
 Mode currentMode = Mode::Auto;
 
@@ -21,10 +16,6 @@ uint32_t servoPowerOnAt = 0;  // Zeitpunkt des Einschaltens (für Vorlauf)
 uint32_t servoOffAt = 0;
 bool servoOffScheduled = false;
 
-// DS18B20-Adressen dieses Slaves (aus shared/devices.json), Null = nicht konfiguriert
-uint8_t dsAddrAir[8] = {0};
-uint8_t dsAddrWater[8] = {0};
-
 // Onboard-LED: zwei Quellen aus verschiedenen Tasks, daher gemeinsam geschützt
 portMUX_TYPE ledMux = portMUX_INITIALIZER_UNLOCKED;
 bool ledProgram = false;
@@ -32,13 +23,6 @@ bool ledLoad = false;
 
 void writeLed() {
   digitalWrite(PIN_LED, (ledProgram || ledLoad) ? LOW : HIGH);  // Active LOW
-}
-
-bool addrSet(const uint8_t* a) {
-  for (int i = 0; i < 8; i++) {
-    if (a[i] != 0) return true;
-  }
-  return false;
 }
 
 void servoWriteAngle(int angle) {
@@ -172,30 +156,6 @@ void jigAbort() {
   }
 }
 
-// Laufende DS18B20-Wandlung (nicht blockierender Ablauf)
-bool converting = false;
-uint32_t convStart = 0;
-uint32_t convWaitMs = 0;
-
-// Ergebnisse der letzten Wandlung abholen
-void fetchTemps(Telemetry& t) {
-  int count = sensors.getDeviceCount();
-  float air = NAN;
-  float water = NAN;
-  if (addrSet(dsAddrAir)) {
-    air = sensors.getTempC(dsAddrAir);
-  } else if (count > 0) {
-    air = sensors.getTempCByIndex(0);
-  }
-  if (addrSet(dsAddrWater)) {
-    water = sensors.getTempC(dsAddrWater);
-  } else if (count > 1) {
-    water = sensors.getTempCByIndex(1);
-  }
-  t.tempAir = (air == DEVICE_DISCONNECTED_C) ? NAN : air;
-  t.tempWater = (water == DEVICE_DISCONNECTED_C) ? NAN : water;
-}
-
 bool waitAux(uint32_t timeoutMs) {
   uint32_t t0 = millis();
   while (digitalRead(PIN_LORA_AUX) == LOW) {
@@ -248,28 +208,6 @@ void initPins() {
   analogReadResolution(12);
 }
 
-void initSensors() {
-  sensors.begin();
-  sensors.setWaitForConversion(true);
-  slog::out.printf("DS18B20 am Bus gefunden: %u\n", sensors.getDeviceCount());
-  for (uint8_t i = 0; i < sensors.getDeviceCount(); i++) {
-    uint8_t addr[8];
-    if (sensors.getAddress(addr, i)) {
-      slog::out.printf("  Index %u: ", i);
-      for (int b = 0; b < 8; b++) slog::out.printf("%02X", addr[b]);
-      slog::out.println();
-    }
-  }
-}
-
-void setSensorAddrs(const uint8_t air[8], const uint8_t water[8]) {
-  memcpy(dsAddrAir, air, 8);
-  memcpy(dsAddrWater, water, 8);
-  if (!addrSet(dsAddrAir) || !addrSet(dsAddrWater)) {
-    slog::out.println("Hinweis: DS18B20-Adressen nicht vollständig, Auswahl über Busreihenfolge.");
-  }
-}
-
 void shutdownForSleep() {
   servoPowerOff();
   setLed(false);
@@ -278,28 +216,6 @@ void shutdownForSleep() {
 
 bool tiltLow() {
   return digitalRead(PIN_TILT) == LOW;
-}
-
-void readTelemetry(Telemetry& t) {
-  sensors.requestTemperatures();  // blockiert bis zum Ende der Wandlung
-  converting = false;
-  fetchTemps(t);
-}
-
-void sensorsStart() {
-  sensors.setWaitForConversion(false);
-  sensors.requestTemperatures();  // kehrt sofort zurück
-  sensors.setWaitForConversion(true);
-  convStart = millis();
-  convWaitMs = sensors.millisToWaitForConversion();
-  converting = true;
-}
-
-bool sensorsPoll(Telemetry& t) {
-  if (!converting || millis() - convStart < convWaitMs) return false;
-  converting = false;
-  fetchTemps(t);
-  return true;
 }
 
 Mode mode() {

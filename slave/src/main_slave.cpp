@@ -13,6 +13,7 @@
 #include "params.h"
 #include "powertest.h"
 #include "slog.h"
+#include "temps.h"
 #include "../../shared/protocol.h"
 #include "../../shared/devices.h"
 #include "../../shared/e220.h"
@@ -161,7 +162,7 @@ bool waitAck(uint16_t seq, uint32_t timeoutMs) {
 // Telemetrie senden, Quittung abwarten (nur für die Feldstärke, ohne Wiederholung)
 void sendTelemetry() {
   hw::loraNormal();
-  hw::readTelemetry(tel);
+  temps::readBlocking(tel);
   proto::Packet p = makePacket(proto::TELE, 0);
   bool ok = hw::loraSend(&p, sizeof(p));
   if (!ok) {
@@ -202,7 +203,7 @@ SemaphoreHandle_t loraMutex = nullptr;
 // Neigungsalarm senden, bis der Master quittiert oder die Versuche aufgebraucht sind
 void sendAlarm() {
   hw::loraNormal();
-  hw::readTelemetry(tel);
+  temps::readBlocking(tel);
   proto::Packet p = makePacket(proto::ALARM, proto::FLAG_TILT);
   bool acked = false;
   for (uint8_t attempt = 1; attempt <= ALARM_MAX_TRIES && !acked; attempt++) {
@@ -420,7 +421,6 @@ void setup() {
   params::begin();  // vor Servo, Sensoren und Zeiten, die davon abhängen
   tiltDebounceMs = (uint32_t)params::get().tiltDebounceMs;
   powertest::begin();
-  hw::initSensors();
   Serial2.begin(LORA_BAUD, SERIAL_8N1, PIN_LORA_RX, PIN_LORA_TX);
   // Nur beim Kaltstart (nicht nach Deep-Sleep): Modulkonfiguration prüfen,
   // bei Abweichung Soll aus shared/e220.h schreiben. Danach Modul wieder schlafen.
@@ -436,10 +436,9 @@ void setup() {
                 ownMac[0], ownMac[1], ownMac[2], ownMac[3], ownMac[4], ownMac[5], ownNumber);
   if (ownNumber == 0) slog::out.println("Hinweis: MAC nicht in shared/devices.json, Master verwirft die Pakete");
   net::setNumber(ownNumber);  // Anzeige im Webfrontend
-  // DS18B20-Adressen dieses Slaves aus devices.json (leer = Busreihenfolge)
-  if (const devices::Entry* e = devices::byNumber(ownNumber)) {
-    hw::setSensorAddrs(e->dsAir, e->dsWater);
-  }
+  // DS18B20: Standard-Adressen aus devices.json (leer = Busreihenfolge), Einstellungen aus temps.json
+  const devices::Entry* dev = devices::byNumber(ownNumber);
+  temps::begin(dev ? dev->dsAir : nullptr, dev ? dev->dsWater : nullptr);
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
@@ -500,7 +499,7 @@ void setup() {
   }
 
   webActive = true;
-  hw::readTelemetry(tel);
+  temps::readBlocking(tel);
   lastSensorMs = lastTelemetryMs = lastLoraTeleMs = millis();
   tiltEdges = 0;
   attachTilt();  // Neigung per Interrupt, auch während Jigging oder Servo-Zyklus
@@ -544,10 +543,10 @@ void loop() {
 
   // Temperaturen nicht blockierend: Wandlung anstossen, Werte später abholen
   if (millis() - lastSensorMs >= SENSOR_MS) {
-    hw::sensorsStart();
+    temps::start();
     lastSensorMs = millis();
   }
-  hw::sensorsPoll(tel);
+  temps::poll(tel);
 
   if (millis() - lastTelemetryMs >= TELEMETRY_MS) {
     int32_t tiltLastS = haveTiltThisSession ? (int32_t)((millis() - lastTiltMs) / 1000) : -1;

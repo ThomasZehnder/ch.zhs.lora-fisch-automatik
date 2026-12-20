@@ -10,6 +10,7 @@
 #include "params.h"
 #include "powertest.h"
 #include "slog.h"
+#include "temps.h"
 
 // OTA-Passwort in credentials.h setzen: #define OTA_PASSWORD "..."
 // Fehlt es, ist OTA ohne Passwort offen (Warnung im Log).
@@ -31,12 +32,26 @@ bool jigStopReq = false;
 char hostName[40] = "fischautomatik";  // wird in connect() gesetzt
 bool otaStarted = false;
 
-void onCommand(uint8_t* data, size_t len) {
+// Liefert false, wenn der Befehl nicht als Bedienung zählt (Abfragen im Takt der Seite)
+bool onCommand(uint8_t* data, size_t len) {
   JsonDocument doc;
-  if (deserializeJson(doc, data, len)) return;
+  if (deserializeJson(doc, data, len)) return true;
 
   const char* type = doc["type"] | "";
-  if (strcmp(type, "wlan_off") == 0) {
+  if (strcmp(type, "temps_get") == 0) {
+    // Die Temperaturseite fragt alle 2 s ab: hält den Slave nicht wach
+    ws.textAll(temps::infoJson());
+    return false;
+  } else if (strcmp(type, "temps_set") == 0) {
+    bool ok = temps::configure(doc["inputs"].as<JsonArrayConst>());
+    JsonDocument r;
+    r["type"] = "temps_saved";
+    r["ok"] = ok;
+    String out;
+    serializeJson(r, out);
+    ws.textAll(out);
+    ws.textAll(temps::infoJson());
+  } else if (strcmp(type, "wlan_off") == 0) {
     slog::out.println("WLAN-Aus vom UI angefordert");
     shutdownReq = true;
   } else if (strcmp(type, "servo_cycle") == 0) {
@@ -79,6 +94,7 @@ void onCommand(uint8_t* data, size_t len) {
     bool ok = params::resetDefaults();
     ws.textAll(params::toJson(ok));
   }
+  return true;
 }
 
 void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventType type,
@@ -98,11 +114,12 @@ void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventT
       break;
 
     case WS_EVT_DATA: {
-      lastActivity = millis();
       AwsFrameInfo* info = (AwsFrameInfo*)arg;
       // Nur vollständige Textnachrichten in einem Frame auswerten
       if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT) {
-        onCommand(data, len);
+        if (onCommand(data, len)) lastActivity = millis();
+      } else {
+        lastActivity = millis();
       }
       break;
     }
@@ -186,7 +203,7 @@ bool begin() {
     req->send(200, "application/json", slog::json());
   });
   // Gespeicherte Parameterdateien zur Kontrolle (vor serveStatic registrieren)
-  for (const char* path : {"/params.json", "/powertest.json"}) {
+  for (const char* path : {"/params.json", "/powertest.json", "/temps.json"}) {
     server.on(path, HTTP_GET, [path](AsyncWebServerRequest* req) {
       if (LittleFS.exists(path)) {
         req->send(LittleFS, path, "application/json");
@@ -272,6 +289,8 @@ void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const 
   // NaN wird von ArduinoJson als null serialisiert
   doc["temp_air"] = (double)t.tempAir;
   doc["temp_water"] = (double)t.tempWater;
+  doc["name_air"] = temps::name(0);
+  doc["name_water"] = temps::name(1);
   doc["tilt_count"] = tiltCount;
   doc["tilt_last_s"] = tiltLastS;
   doc["lora"] = lora;

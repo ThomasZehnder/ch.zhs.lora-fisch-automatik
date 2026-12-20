@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fischautomatik – Temperaturen</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .input-grid { display: grid; gap: 16px; }
+    .input-row { display: grid; gap: 6px; }
+    .input-row h3 { margin: 0; font-size: 1rem; }
+    .input-row label { color: var(--muted); font-size: 0.9rem; }
+    .input-row input, .input-row select {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--fg);
+      font-size: 1rem;
+      max-width: 100%;
+    }
+    .bus-list { display: grid; gap: 8px; margin-top: 8px; }
+    .bus-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .bus-item code { font-size: 0.95rem; word-break: break-all; }
+    .bus-item .val { font-weight: 600; }
+    .bus-item .use { color: var(--muted); width: 100%; font-size: 0.9rem; }
+    #saveBtn { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Temperaturen</h1>
+    <div class="header-right">
+      <a class="nav-link" href="index.html">Übersicht</a>
+      <a class="nav-link" href="params.html">Jigging-Parameter</a>
+      <a class="nav-link" href="log.html">Logger</a>
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Sensoren am Bus</h2>
+      <p class="hint">Alle 5 s neu gemessen. Einen Sensor erkennst du, indem du ihn kurz in der Hand anwärmst.</p>
+      <div id="bus" class="bus-list"><p class="hint">Warte auf Daten …</p></div>
+    </section>
+
+    <section class="panel">
+      <h2>Eingänge</h2>
+      <p class="hint">Name max. 23 Zeichen, leer = Standardname. „Standard“ = Adresse aus devices.json. Die Einstellungen werden auf dem Slave gespeichert (temps.json) und gelten sofort. Der Master erhält per LoRa weiterhin nur die Werte Luft und Wasser, nicht die Namen.</p>
+      <form id="form">
+        <div id="inputs" class="input-grid"></div>
+        <button id="saveBtn" class="btn-primary" type="submit" disabled>Speichern</button>
+        <p class="hint" id="saveHint"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="temps.js"></script>
+</body>
+</html>

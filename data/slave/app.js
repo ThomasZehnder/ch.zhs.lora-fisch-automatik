@@ -115,6 +115,8 @@
 
     $("tempAir").textContent = fmt(d.temp_air);
     $("tempWater").textContent = fmt(d.temp_water);
+    if (d.name_air) $("nameAir").textContent = d.name_air;
+    if (d.name_water) $("nameWater").textContent = d.name_water;
 
     $("tiltCount").textContent = d.tilt_count ?? "–";
     $("tiltLast").textContent = d.tilt_last_s >= 0 ? `vor ${d.tilt_last_s} s` : "keines";

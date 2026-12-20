@@ -18,18 +18,12 @@ void initPins();
 void setLed(bool on);      // Anzeige des Programms (Alarm, WLAN-Takt)
 void setLedLoad(bool on);  // folgt dem Lastausgang, nur von powertest aufgerufen
 
-void initSensors();
-void setSensorAddrs(const uint8_t air[8], const uint8_t water[8]);  // Adressen aus devices.json, Null = Busreihenfolge
 void shutdownForSleep();  // Servo aus, LoRa schlafen, LED aus
 
 // Neigungsschalter
 bool tiltLow();
 
-// Temperaturen blockierend (DS18B20-Wandlung ca. 750 ms), für die Deep-Sleep-Abläufe
-void readTelemetry(Telemetry& t);
-// Temperaturen nicht blockierend, für den Wartungsmodus
-void sensorsStart();                // Wandlung anstossen, kehrt sofort zurück
-bool sensorsPoll(Telemetry& t);     // true, sobald die Werte abgeholt sind
+// Temperaturen (DS18B20): siehe temps.h
 
 // Modus (Auto = Servo gesperrt, Manuell = Slider aktiv)
 Mode mode();
