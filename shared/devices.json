@@ -2,7 +2,7 @@
   "slaves": [
     {
       "number": 1,
-      "mac": "AA:BB:CC:DD:EE:03",
+      "mac": "08:AD:0A:5B:CF:2C",
       "name": "Teich Slave 1",
       "ds_air": "2874A3E3000000E6",
       "ds_water": "28D147E300000094"
