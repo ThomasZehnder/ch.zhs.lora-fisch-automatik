@@ -185,6 +185,14 @@ bool begin() {
   server.on("/log", HTTP_GET, [](AsyncWebServerRequest* req) {
     req->send(200, "application/json", slog::json());
   });
+  // Gespeicherte Parameterdatei zur Kontrolle (vor serveStatic registrieren)
+  server.on("/params.json", HTTP_GET, [](AsyncWebServerRequest* req) {
+    if (LittleFS.exists("/params.json")) {
+      req->send(LittleFS, "/params.json", "application/json");
+    } else {
+      req->send(404, "text/plain", "params.json fehlt (noch nie gespeichert)");
+    }
+  });
   // Webfrontend liegt in data/slave/ (auf LittleFS unter /slave/)
   server.serveStatic("/", LittleFS, "/slave/").setDefaultFile("index.html");
   ws.onEvent(onEvent);
