@@ -22,7 +22,13 @@ und fragt den Master alle 2 s per HTTP ab (`GET /state`).
 
 Benötigt Android Studio (bringt SDK und JDK mit).
 
-1. Ordner `android/` in Android Studio öffnen (Gradle-Sync läuft automatisch).
+**Einfachster Weg:** `android\build_apk.bat` ausführen. Das Skript baut die APK und kopiert sie nach
+`data/master/fischmonitor.apk`. Android Studio muss installiert und einmal eingerichtet sein (SDK).
+Danach Dateisystem auf den Master laden (`pio run -e lolin32_master_ota -t uploadfs`).
+
+In Android Studio:
+
+1. Ordner `android/` öffnen (Gradle-Sync läuft automatisch).
 2. *Build > Build App Bundle(s) / APK(s) > Build APK(s)*.
 3. `android/app/build/outputs/apk/debug/app-debug.apk` nach `data/master/fischmonitor.apk` kopieren.
 4. Dateisystem auf den Master laden (`pio run -e lolin32_master_ota -t uploadfs`).

@@ -7,3 +7,6 @@
 *.jpg binary
 *.pdf binary
 *.wav binary
+
+# Batchdateien brauchen CRLF (cmd.exe)
+*.bat text eol=crlf
