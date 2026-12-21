@@ -23,6 +23,7 @@ namespace {
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 uint32_t lastStateMs = 0;
+constexpr char APK_PATH[] = "/master/fischmonitor.apk";  // Android-App, siehe android/README.md
 
 String stateJson(uint32_t nowMs) { return fleet::stateJson(nowMs, ws.count()); }
 
@@ -146,6 +147,23 @@ void begin() {
   // Logger-Seite: letzte Logzeilen als JSON (vor serveStatic registrieren)
   server.on("/log", HTTP_GET, [](AsyncWebServerRequest* req) {
     req->send(200, "application/json", mlog::json());
+  });
+  // Android-App (Fischmonitor): fragt den Zustand per HTTP ab und quittiert ohne WebSocket
+  server.on("/state", HTTP_GET, [](AsyncWebServerRequest* req) {
+    req->send(200, "application/json", stateJson(millis()));
+  });
+  server.on("/ack", HTTP_POST, [](AsyncWebServerRequest* req) {
+    fleet::ackAll();
+    ws.textAll(stateJson(millis()));
+    req->send(200, "application/json", "{\"ok\":true}");
+  });
+  // App-Download mit passendem Content-Type, damit Android die Installation anbietet
+  server.on("/fischmonitor.apk", HTTP_GET, [](AsyncWebServerRequest* req) {
+    if (!LittleFS.exists(APK_PATH)) {
+      req->send(404, "text/plain", "Fischmonitor-App ist nicht auf dem Master abgelegt");
+      return;
+    }
+    req->send(LittleFS, APK_PATH, "application/vnd.android.package-archive", true);
   });
   server.serveStatic("/", LittleFS, "/master/").setDefaultFile("index.html");
   ws.onEvent(onEvent);

@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ch.fischautomatik.monitor'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'ch.fischautomatik.monitor'
+        minSdk 26
+        // 34: kein erzwungenes Edge-to-Edge (Android 15), Layout bleibt einfach
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Keine Abhängigkeiten: nur Android-Framework (HttpURLConnection, org.json)

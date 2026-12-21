@@ -7,3 +7,11 @@
 
 # Zugangsdaten (WLAN-Passwort) niemals committen
 **/include/credentials.h
+
+# Android-App (Fischmonitor)
+android/.gradle/
+android/.idea/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties

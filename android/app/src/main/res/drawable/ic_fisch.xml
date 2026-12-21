@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einfacher Fisch, einfarbig (Launcher und Benachrichtigung) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF5AA9E6"
+        android:pathData="M2,12C4.5,7.5 9,6 13,6C17,6 20,9 21,12C20,15 17,18 13,18C9,18 4.5,16.5 2,12ZM2,12L0,8L0,16Z" />
+    <path
+        android:fillColor="#FF14191F"
+        android:pathData="M16.5,10.5m-1.2,0a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0" />
+</vector>
