@@ -15,6 +15,13 @@ void begin();
 // Leerer Name = Standard aus devices.json. Liefert false, wenn das Speichern scheitert.
 bool setNames(JsonObjectConst values);
 
+// Standort eines Slaves setzen (WGS84, Grad) und im NVS speichern.
+// Liefert false bei unbekannter Nummer, ungültiger Position oder Speicherfehler.
+bool setPosition(uint8_t number, double lat, double lon);
+
+// Gespeicherten Standort löschen: danach gilt wieder lat/lon aus devices.json
+bool clearPosition(uint8_t number);
+
 // Verarbeitet ein gültiges Paket. rssi = RSSI-Rohwert, mit dem der Master es empfangen hat.
 // Liefert true, wenn der Master eine Quittung senden soll (jedes Paket eines bekannten Slaves).
 bool onPacket(const proto::Packet& p, uint8_t rssi, uint32_t nowMs);

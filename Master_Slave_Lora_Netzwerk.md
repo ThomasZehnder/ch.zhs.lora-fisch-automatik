@@ -41,7 +41,7 @@ Eine Datei, die Master und Slaves gemeinsam nutzen. Sie liegt im Repo und wird b
 {
   "slaves": [
     { "number": 1, "mac": "AA:BB:CC:DD:EE:01", "name": "Slave 1",
-      "ds_air": "28…", "ds_water": "28…" },
+      "ds_air": "28…", "ds_water": "28…", "lat": 47.1234567, "lon": 8.1234567 },
     { "number": 2, "mac": "AA:BB:CC:DD:EE:02", "name": "Slave 2" },
     { "number": 3, "mac": "AA:BB:CC:DD:EE:03", "name": "Slave 3" }
   ],
@@ -56,6 +56,7 @@ Eine Datei, die Master und Slaves gemeinsam nutzen. Sie liegt im Repo und wird b
 - Der **Master** nutzt dieselbe JSON, um Pakete zu prüfen. Unbekannte MACs werden verworfen.
 - `ds_air` und `ds_water` (optional) ordnen die beiden DS18B20 eines Slaves über ihre Adresse Luft und Wasser zu.
 - `name` ist der Standardname. Im Master-Frontend (Seite **Slaves**) lässt er sich überschreiben.
+- `lat` und `lon` (optional, Grad WGS84, `null` = unbekannt) sind der Standardstandort des Slaves. Auf der Seite **Positionen** des Masters lässt er sich mit dem Handy einmessen (gespeichert im NVS des Masters, Namespace `geo`); die Seite **Karte** zeigt die Slaves und das Handy live. Die Handy-Ortung verlangt im Browser HTTPS: über `http://fischmaster.local` in Chrome (Android) unter `chrome://flags` die Adresse bei „Insecure origins treated as secure“ eintragen. Die Karte lädt Leaflet und die Kartenkacheln aus dem Internet.
 - Schwellwerte stehen ebenfalls in der JSON, damit sie an einer Stelle gepflegt werden.
 
 ## LoRa-Protokoll

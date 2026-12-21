@@ -38,6 +38,21 @@ void onCommand(AsyncWebSocketClient* client, uint8_t* data, size_t len) {
     bool ok = fleet::setNames(doc["names"].as<JsonObjectConst>());
     client->text(ok ? "{\"type\":\"names_saved\",\"ok\":true}" : "{\"type\":\"names_saved\",\"ok\":false}");
     ws.textAll(stateJson(millis()));
+  } else if (strcmp(type, "set_pos") == 0 || strcmp(type, "clear_pos") == 0) {
+    // {"type":"set_pos","number":1,"lat":47.1,"lon":8.5} bzw. {"type":"clear_pos","number":1}
+    uint8_t number = doc["number"] | 0;
+    bool ok;
+    if (type[0] == 's') {
+      ok = doc["lat"].is<double>() && doc["lon"].is<double>() &&
+           fleet::setPosition(number, doc["lat"].as<double>(), doc["lon"].as<double>());
+    } else {
+      ok = fleet::clearPosition(number);
+    }
+    char reply[64];
+    snprintf(reply, sizeof(reply), "{\"type\":\"pos_saved\",\"number\":%u,\"ok\":%s}", number,
+             ok ? "true" : "false");
+    client->text(reply);
+    ws.textAll(stateJson(millis()));
   } else if (strcmp(type, "get_temps") == 0) {
     client->text(temps::infoJson());
   } else if (strcmp(type, "set_temps") == 0) {

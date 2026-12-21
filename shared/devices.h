@@ -7,6 +7,7 @@
 #include <ArduinoJson.h>
 #include <string.h>
 #include <stdlib.h>
+#include <math.h>
 
 extern const uint8_t _binary_shared_devices_json_start[];
 extern const uint8_t _binary_shared_devices_json_end[];
@@ -23,7 +24,14 @@ struct Entry {
   uint8_t dsWater[8] = {0};  // DS18B20-Adresse Wasser, Null = nicht konfiguriert
   char nameAir[24];          // Anzeigename Temperatur Luft (Standard "Lufttemperatur")
   char nameWater[24];        // Anzeigename Temperatur Wasser (Standard "Wassertemperatur")
+  double lat = NAN;          // Standort (WGS84, Grad), NAN = nicht eingetragen
+  double lon = NAN;
 };
+
+// Gültige Geoposition (WGS84, Grad)
+inline bool validPos(double lat, double lon) {
+  return !isnan(lat) && !isnan(lon) && lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0;
+}
 
 constexpr char DEFAULT_NAME_AIR[] = "Lufttemperatur";
 constexpr char DEFAULT_NAME_WATER[] = "Wassertemperatur";
@@ -95,6 +103,12 @@ inline const Data& get() {
     const char* nw = s["name_water"] | "";
     strlcpy(e.nameAir, na[0] ? na : DEFAULT_NAME_AIR, sizeof(e.nameAir));
     strlcpy(e.nameWater, nw[0] ? nw : DEFAULT_NAME_WATER, sizeof(e.nameWater));
+    // Standort: "lat"/"lon" in Grad (WGS84). Fehlt einer oder ist ungültig: kein Standort.
+    if (s["lat"].is<double>() && s["lon"].is<double>()) {
+      double lat = s["lat"].as<double>();
+      double lon = s["lon"].as<double>();
+      if (validPos(lat, lon)) { e.lat = lat; e.lon = lon; }
+    }
     data.count++;
   }
   JsonArrayConst mt = doc["master"]["temps"].as<JsonArrayConst>();

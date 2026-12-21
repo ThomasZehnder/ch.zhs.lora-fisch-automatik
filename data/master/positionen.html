@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ma Fischautomatik Positionen</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .pos-grid { display: grid; gap: 16px; }
+    .slave-group {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .slave-group legend { font-weight: 600; padding: 0 4px; }
+    .slave-group dl { font-size: 0.95rem; }
+    .manual { display: flex; gap: 8px; }
+    .manual input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--fg);
+      font-size: 1rem;
+    }
+    .phone-acc.good { color: var(--ok); }
+    .phone-acc.poor { color: var(--warn); }
+    pre.json {
+      margin: 8px 0 0;
+      padding: 10px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Positionen</h1>
+    <div class="header-right">
+      <a class="nav-link" href="index.html">Übersicht</a>
+      <a class="nav-link" href="karte.html">Karte</a>
+      <a class="nav-link" href="slaves.html">Slaves</a>
+      <a class="nav-link" href="log.html">Logger</a>
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Handy-Position</h2>
+      <dl>
+        <dt>Breite</dt><dd id="phoneLat">–</dd>
+        <dt>Länge</dt><dd id="phoneLon">–</dd>
+        <dt>Genauigkeit</dt><dd id="phoneAcc" class="phone-acc">–</dd>
+      </dl>
+      <p class="hint" id="phoneHint">Ortung startet …</p>
+    </section>
+
+    <section class="panel">
+      <h2>Standorte der Slaves</h2>
+      <p class="hint">Mit dem Handy direkt beim Slave stehen, warten bis die Genauigkeit klein ist (unter ca. 10 m), dann „Handy-Position übernehmen“. Alternativ Koordinaten eintragen, z. B. „47.1234567, 8.1234567“ (wie aus einer Karten-App kopiert). Die Standorte werden auf dem Master gespeichert. „Zurücksetzen“ = Standort aus devices.json.</p>
+      <div id="slaves" class="pos-grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Für devices.json</h2>
+      <p class="hint">Aktuelle Standorte zum Übernehmen in <code>shared/devices.json</code> (je Slave <code>"lat"</code> und <code>"lon"</code>). Dann gelten sie auch nach einem Löschen des Master-Speichers.</p>
+      <pre class="json" id="json">–</pre>
+    </section>
+  </main>
+
+  <script src="geo.js"></script>
+  <script src="positionen.js"></script>
+</body>
+</html>

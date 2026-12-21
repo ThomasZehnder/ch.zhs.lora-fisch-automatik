@@ -105,6 +105,58 @@ bool saveNames() {
   return ok;
 }
 
+// Standorte der Slaves. Standard aus devices.json (lat, lon), auf der Seite
+// positionen.html mit dem Handy einmessbar. Gespeichert im NVS (Namespace "geo",
+// Schlüssel "la<Nummer>" / "lo<Nummer>"), übersteht wie die Namen ein uploadfs.
+constexpr char GEO_NS[] = "geo";
+double posLat[devices::MAX_SLAVES];
+double posLon[devices::MAX_SLAVES];
+bool posSaved[devices::MAX_SLAVES];  // true = eingemessen (NVS), false = devices.json
+
+void geoKeys(uint8_t i, String& la, String& lo) {
+  String n(devices::get().slaves[i].number);
+  la = "la" + n;
+  lo = "lo" + n;
+}
+
+void loadPositions() {
+  const devices::Data& d = devices::get();
+  for (uint8_t i = 0; i < d.count; i++) {
+    posLat[i] = d.slaves[i].lat;
+    posLon[i] = d.slaves[i].lon;
+    posSaved[i] = false;
+  }
+  Preferences prefs;
+  if (!prefs.begin(GEO_NS, true)) return;  // noch nichts eingemessen
+  for (uint8_t i = 0; i < d.count; i++) {
+    String la, lo;
+    geoKeys(i, la, lo);
+    if (!prefs.isKey(la.c_str()) || !prefs.isKey(lo.c_str())) continue;
+    double lat = prefs.getDouble(la.c_str(), NAN);
+    double lon = prefs.getDouble(lo.c_str(), NAN);
+    if (!devices::validPos(lat, lon)) continue;
+    posLat[i] = lat;
+    posLon[i] = lon;
+    posSaved[i] = true;
+  }
+  prefs.end();
+}
+
+// Index des Slaves zur Nummer bzw. -1
+int indexOfNumber(uint8_t number) {
+  const devices::Data& d = devices::get();
+  for (uint8_t i = 0; i < d.count; i++) {
+    if (d.slaves[i].number == number) return i;
+  }
+  return -1;
+}
+
+// Koordinate auf 7 Nachkommastellen (ca. 1 cm), null wenn nicht gesetzt
+void putCoord(JsonObject o, const char* key, double v) {
+  if (isnan(v)) o[key] = nullptr;
+  else o[key] = round(v * 1e7) / 1e7;
+}
+
 // Index des Slaves zu Paket bzw. -1
 int indexOf(uint8_t number, const uint8_t mac[6]) {
   const devices::Data& d = devices::get();
@@ -138,6 +190,7 @@ namespace fleet {
 void begin() {
   const devices::Data& d = devices::get();
   loadNames();
+  loadPositions();
   mlog::printf("Slaves in devices.json: %u\n", d.count);
   for (uint8_t i = 0; i < d.count; i++) {
     mlog::printf("  %u: %s (%s, %s)\n", d.slaves[i].number, names[SLAVE_NAME][i],
@@ -161,6 +214,49 @@ bool setNames(JsonObjectConst values) {
   }
   bool ok = saveNames();
   mlog::printf("Slave-Namen %s", ok ? "gespeichert" : "FEHLER beim Speichern");
+  return ok;
+}
+
+bool setPosition(uint8_t number, double lat, double lon) {
+  int i = indexOfNumber(number);
+  if (i < 0 || !devices::validPos(lat, lon)) return false;
+  String la, lo;
+  geoKeys(i, la, lo);
+  Preferences prefs;
+  bool ok = prefs.begin(GEO_NS, false);
+  if (ok) {
+    ok = prefs.putDouble(la.c_str(), lat) > 0 && prefs.putDouble(lo.c_str(), lon) > 0;
+    prefs.end();
+  }
+  if (ok) {
+    posLat[i] = lat;
+    posLon[i] = lon;
+    posSaved[i] = true;
+  }
+  mlog::printf("Standort Slave %u %s: %.6f, %.6f\n", number, ok ? "gespeichert" : "FEHLER beim Speichern",
+               lat, lon);
+  return ok;
+}
+
+bool clearPosition(uint8_t number) {
+  int i = indexOfNumber(number);
+  if (i < 0) return false;
+  String la, lo;
+  geoKeys(i, la, lo);
+  Preferences prefs;
+  bool ok = prefs.begin(GEO_NS, false);
+  if (ok) {
+    if (prefs.isKey(la.c_str())) ok &= prefs.remove(la.c_str());
+    if (prefs.isKey(lo.c_str())) ok &= prefs.remove(lo.c_str());
+    prefs.end();
+  }
+  if (ok) {
+    const devices::Entry& e = devices::get().slaves[i];
+    posLat[i] = e.lat;
+    posLon[i] = e.lon;
+    posSaved[i] = false;
+  }
+  mlog::printf("Standort Slave %u %s\n", number, ok ? "auf devices.json zurückgesetzt" : "FEHLER beim Zurücksetzen");
   return ok;
 }
 
@@ -277,6 +373,12 @@ String stateJson(uint32_t nowMs, uint32_t clients) {
     else o["rssi_master"] = nullptr;
     if (s.rssiSlave != proto::RSSI_NONE) o["rssi_slave"] = proto::rssiDbm(s.rssiSlave);
     else o["rssi_slave"] = nullptr;
+    // Standort (WGS84), null = nicht bekannt. pos_saved: eingemessen statt devices.json
+    putCoord(o, "lat", posLat[i]);
+    putCoord(o, "lon", posLon[i]);
+    o["pos_saved"] = posSaved[i];
+    putCoord(o, "default_lat", d.slaves[i].lat);
+    putCoord(o, "default_lon", d.slaves[i].lon);
     o["tilt_open"] = s.tiltOpen;
     o["offline_open"] = s.offlineOpen;
   }
