@@ -30,22 +30,14 @@ window.Geo = (() => {
 
   const fmtCoord = (v) => (typeof v === "number" ? v.toFixed(7) : "–");
 
-  // In der Fischmonitor-App liefert die App die Position (window.FischApp), da die
-  // Web-Ansicht über HTTP keine Ortung erlaubt.
+  // Handy-Position gibt es nur in der Fischmonitor-App (window.FischApp). Im Browser
+  // über HTTP sperrt der Browser die Ortung; dort zeigen die Seiten nur die Standorte.
   const inApp = () => typeof window.FischApp !== "undefined";
 
-  // Ortung nur im sicheren Kontext (HTTPS oder localhost). Über http://fischmaster.local
-  // blockieren Chrome und Safari die Position: Text mit Abhilfe, sonst null.
-  function blockedReason() {
-    if (inApp()) return null;
-    const app = "Am einfachsten: diese Seite in der Fischmonitor-App öffnen (Knöpfe „Karte“ und „Positionen einmessen“), die App liefert die Position selbst. ";
-    if (!("geolocation" in navigator)) return "Dieser Browser unterstützt keine Ortung. " + app;
-    if (window.isSecureContext === false) {
-      return "Der Browser gibt die Handy-Position nur über HTTPS frei, das Frontend läuft aber über HTTP. " + app +
-        "Alternativ in Chrome (Android): chrome://flags öffnen, nach „Insecure origins treated as secure“ suchen, " +
-        `dort ${location.origin} eintragen, auf „Enabled“ stellen und Chrome neu starten.`;
-    }
-    return null;
+  // Elemente mit class="app-only" ausserhalb der App ausblenden
+  function hideAppOnly() {
+    if (inApp()) return;
+    for (const e of document.querySelectorAll(".app-only")) e.hidden = true;
   }
 
   // Position aus der App jede Sekunde abfragen
@@ -71,28 +63,10 @@ window.Geo = (() => {
     return () => clearInterval(id);
   }
 
-  // Handy-Position fortlaufend verfolgen. onFix({lat, lon, acc, time}), onError(Text).
-  // Liefert eine Funktion zum Beenden, oder null, wenn Ortung nicht möglich ist.
+  // Handy-Position fortlaufend verfolgen (nur in der App). onFix({lat, lon, acc, time}),
+  // onError(Text). Liefert eine Funktion zum Beenden, ausserhalb der App null.
   function watch(onFix, onError) {
-    if (inApp()) return watchApp(onFix, onError);
-    const blocked = blockedReason();
-    if (blocked) {
-      onError(blocked);
-      return null;
-    }
-    const id = navigator.geolocation.watchPosition(
-      (p) => onFix({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, time: p.timestamp }),
-      (e) => {
-        const text = {
-          1: "Ortung verweigert. Standortfreigabe für diese Seite im Browser erlauben.",
-          2: "Position nicht verfügbar (GPS ausgeschaltet?).",
-          3: "Zeitüberschreitung bei der Ortung, versuche weiter …",
-        }[e.code] || "Fehler bei der Ortung: " + e.message;
-        onError(text);
-      },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }
-    );
-    return () => navigator.geolocation.clearWatch(id);
+    return inApp() ? watchApp(onFix, onError) : null;
   }
 
   // Koordinaten aus Text, z. B. "47.1234, 8.5678" (wie aus Google Maps kopiert)
@@ -105,5 +79,5 @@ window.Geo = (() => {
     return { lat, lon };
   }
 
-  return { inApp, hasPos, distance, direction, fmtDist, fmtCoord, blockedReason, watch, parseCoords };
+  return { inApp, hideAppOnly, hasPos, distance, direction, fmtDist, fmtCoord, watch, parseCoords };
 })();

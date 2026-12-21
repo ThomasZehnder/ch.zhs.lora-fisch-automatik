@@ -55,7 +55,7 @@
   </header>
 
   <main>
-    <section class="panel">
+    <section class="panel app-only">
       <h2>Handy-Position</h2>
       <dl>
         <dt>Breite</dt><dd id="phoneLat">–</dd>
@@ -67,7 +67,8 @@
 
     <section class="panel">
       <h2>Standorte der Slaves</h2>
-      <p class="hint">Mit dem Handy direkt beim Slave stehen, warten bis die Genauigkeit klein ist (unter ca. 10 m), dann „Handy-Position übernehmen“. Alternativ Koordinaten eintragen, z. B. „47.1234567, 8.1234567“ (wie aus einer Karten-App kopiert). Die Standorte werden auf dem Master gespeichert. „Zurücksetzen“ = Standort aus devices.json.</p>
+      <p class="hint app-only">Mit dem Handy direkt beim Slave stehen, warten bis die Genauigkeit klein ist (unter ca. 10 m), dann „Handy-Position übernehmen“.</p>
+      <p class="hint">Koordinaten von Hand: z. B. „47.1234567, 8.1234567“ (wie aus einer Karten-App kopiert). Die Standorte werden auf dem Master gespeichert. „Zurücksetzen“ = Standort aus devices.json.</p>
       <div id="slaves" class="pos-grid"></div>
     </section>
 

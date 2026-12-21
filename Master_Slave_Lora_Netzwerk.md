@@ -56,7 +56,7 @@ Eine Datei, die Master und Slaves gemeinsam nutzen. Sie liegt im Repo und wird b
 - Der **Master** nutzt dieselbe JSON, um Pakete zu prüfen. Unbekannte MACs werden verworfen.
 - `ds_air` und `ds_water` (optional) ordnen die beiden DS18B20 eines Slaves über ihre Adresse Luft und Wasser zu.
 - `name` ist der Standardname. Im Master-Frontend (Seite **Slaves**) lässt er sich überschreiben.
-- `lat` und `lon` (optional, Grad WGS84, `null` = unbekannt) sind der Standardstandort des Slaves. Auf der Seite **Positionen** des Masters lässt er sich mit dem Handy einmessen (gespeichert im NVS des Masters, Namespace `geo`); die Seite **Karte** zeigt die Slaves und das Handy live. Die Handy-Ortung verlangt im Browser HTTPS, darum beide Seiten in der Fischmonitor-App öffnen (Knöpfe „Karte“ und „Positionen einmessen“): Die App liefert die Position selbst. Alternativ in Chrome (Android) unter `chrome://flags` die Adresse bei „Insecure origins treated as secure“ eintragen. Die Karte lädt Leaflet und die Kartenkacheln aus dem Internet.
+- `lat` und `lon` (optional, Grad WGS84, `null` = unbekannt) sind der Standardstandort des Slaves. Auf der Seite **Positionen** des Masters lässt er sich mit dem Handy einmessen (gespeichert im NVS des Masters, Namespace `geo`); die Seite **Karte** zeigt die Slaves und das Handy live. Die Handy-Position gibt es nur in der Fischmonitor-App (Knöpfe „Karte“ und „Positionen einmessen“), die App liefert sie selbst. Im Browser zeigen beide Seiten nur die Standorte der Slaves; Koordinaten lassen sich dort von Hand eintragen. Die Karte lädt Leaflet und die Kartenkacheln aus dem Internet.
 - Schwellwerte stehen ebenfalls in der JSON, damit sie an einer Stelle gepflegt werden.
 
 ## LoRa-Protokoll

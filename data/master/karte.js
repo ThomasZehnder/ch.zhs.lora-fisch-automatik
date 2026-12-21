@@ -147,7 +147,7 @@
       const dist = document.createElement("span");
       dist.className = "dist";
       if (!Geo.hasPos(s)) dist.textContent = "kein Standort";
-      else if (!phone) dist.textContent = "–";
+      else if (!phone) dist.textContent = Geo.inApp() ? "–" : "";
       else dist.textContent = `${Geo.fmtDist(Geo.distance(phone.lat, phone.lon, s.lat, s.lon))} ${Geo.direction(phone.lat, phone.lon, s.lat, s.lon)}`;
       if (Geo.hasPos(s) && hasMap) {
         li.style.cursor = "pointer";
@@ -201,5 +201,6 @@
     };
   }
 
+  Geo.hideAppOnly();
   connect();
 })();

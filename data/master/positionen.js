@@ -45,7 +45,7 @@
     (text) => {
       const hint = $("phoneHint");
       hint.className = "hint warn";
-      hint.textContent = text + " Koordinaten können unten auch von Hand eingetragen werden.";
+      hint.textContent = text;
     }
   );
 
@@ -93,7 +93,7 @@
   function buildSlaves() {
     $("slaves").replaceChildren(...slaves.map((s) => {
       const n = s.number;
-      const takeBtn = el("button", { type: "button", className: "btn-primary", id: "take" + n, textContent: "Handy-Position übernehmen" });
+      const takeBtn = el("button", { type: "button", className: "btn-primary app-only", id: "take" + n, textContent: "Handy-Position übernehmen" });
       const resetBtn = el("button", { type: "button", className: "btn-secondary", id: "reset" + n, textContent: "Zurücksetzen" });
       const manInput = el("input", { id: "man" + n, inputMode: "decimal", placeholder: "Breite, Länge", autocomplete: "off" });
       const manBtn = el("button", { type: "button", className: "btn-secondary", id: "manBtn" + n, textContent: "Speichern" });
@@ -110,11 +110,12 @@
           el("dt", { textContent: "Breite" }), el("dd", { id: "lat" + n }),
           el("dt", { textContent: "Länge" }), el("dd", { id: "lon" + n }),
           el("dt", { textContent: "Quelle" }), el("dd", { id: "src" + n }),
-          el("dt", { textContent: "Abstand zum Handy" }), el("dd", { id: "dist" + n })),
+          el("dt", { className: "app-only", textContent: "Abstand zum Handy" }), el("dd", { className: "app-only", id: "dist" + n })),
         el("div", { className: "actions" }, takeBtn, resetBtn),
         el("div", { className: "manual" }, manInput, manBtn),
         el("p", { className: "hint", id: "st" + n }));
     }));
+    Geo.hideAppOnly();
     built = true;
   }
 
@@ -170,6 +171,7 @@
     };
   }
 
+  Geo.hideAppOnly();
   updatePhone();
   connect();
 })();
