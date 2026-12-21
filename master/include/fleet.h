@@ -22,6 +22,11 @@ bool setPosition(uint8_t number, double lat, double lon);
 // Gespeicherten Standort löschen: danach gilt wieder lat/lon aus devices.json
 bool clearPosition(uint8_t number);
 
+// Position des Handys mit der Fischmonitor-App (WGS84, Grad, Genauigkeit in m).
+// Nur im RAM; im Zustand bis PHONE_MAX_AGE_S nach dem letzten Empfang.
+// Liefert false bei ungültiger Position.
+bool setPhone(double lat, double lon, float accM, uint32_t nowMs);
+
 // Verarbeitet ein gültiges Paket. rssi = RSSI-Rohwert, mit dem der Master es empfangen hat.
 // Liefert true, wenn der Master eine Quittung senden soll (jedes Paket eines bekannten Slaves).
 bool onPacket(const proto::Packet& p, uint8_t rssi, uint32_t nowMs);

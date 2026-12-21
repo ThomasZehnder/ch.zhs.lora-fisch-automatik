@@ -65,3 +65,4 @@ Rechner bauen, sonst muss die App vorher deinstalliert werden.
 | `/ack`              | POST    | alle Alarme quittieren                         |
 | `/fischmonitor.apk` | GET     | App-Download (404, wenn keine APK abgelegt ist) |
 | `/karte.html`, `/positionen.html` | GET | in der App angezeigt, Standorte über WebSocket (`set_pos`, `clear_pos`) |
+| `/phone?lat=…&lon=…&acc=…` | POST | Handy-Position für die Karte im Web-Frontend (alle 5 s während der Überwachung, abschaltbar) |

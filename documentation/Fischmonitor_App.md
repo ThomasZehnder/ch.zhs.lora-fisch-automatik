@@ -42,6 +42,7 @@ Die App löst beides. Sie läuft als Dienst im Hintergrund weiter und liest die 
 | **Karte** | Karte mit Slaves und Handy-Position öffnen (Abschnitt 4) |
 | **Positionen einmessen** | Standorte der Slaves einmessen (Abschnitt 5) |
 | Verbindungszeile | Zustand der Verbindung und Alter der letzten Daten |
+| **Handy-Position an den Master senden** | Während der Überwachung meldet die App ihre Position alle paar Sekunden an den Master. Die Karte im Web-Frontend zeigt dann dieses Handy und die Abstände zu den Slaves. Darunter steht, ob gesendet wird. Standard: ein. |
 | **Akku-Optimierung … ausschalten** | nur sichtbar, solange die Optimierung aktiv ist |
 | Kacheln Master | Temperaturen des Masters (Namen wie im Web-Frontend unter „Temperaturen“) |
 | Kacheln je Slave | Luft- und Wassertemperatur, Ankerschutz, Neigungsereignisse |
@@ -73,8 +74,10 @@ Nach **Start** fragt die App den Master alle 2 s ab. Sie läuft im Hintergrund w
 - **Handy:** blauer Punkt mit hellblauem Kreis. Der Kreis zeigt die Genauigkeit der Ortung.
 - **Grundkarte:** oben rechts umschaltbar zwischen Luftbild (swisstopo) und Karte (OpenStreetMap). Die Wahl bleibt gespeichert.
 - **Alle zeigen:** Ausschnitt auf alle Slaves und das Handy.
-- **Mir folgen:** Die Karte wandert mit dem Handy mit. Verschieben von Hand beendet das Folgen.
-- **Liste unter der Karte:** je Slave Zustand, Abstand und Himmelsrichtung vom Handy aus, z. B. „34 m NO“. Antippen zeigt den Slave auf der Karte.
+- **Handy folgen:** Die Karte wandert mit dem Handy mit. Verschieben von Hand beendet das Folgen.
+- **Liste unter der Karte:** je Slave Zustand, die beiden Temperaturen sowie Abstand und Himmelsrichtung vom Handy aus, z. B. „34 m NO“. Antippen zeigt den Slave auf der Karte.
+
+Die Karte im **Browser** (Web-Frontend) zeigt dasselbe. Als Handy erscheint dort das Handy mit der Fischmonitor-App, sofern es seine Position an den Master sendet (Abschnitt 3.1). Ist die letzte Meldung älter als 10 min, verschwindet der Punkt.
 
 Die Karte braucht Internet für das Kartenmaterial. Ohne Internet erscheint ein Hinweis; die Liste mit den Abständen funktioniert trotzdem.
 
@@ -102,7 +105,7 @@ Die Standorte werden auf dem Master gespeichert und gelten sofort für alle Ger�
 | Berechtigung | Wofür |
 |---|---|
 | Benachrichtigungen | Überwachung und Alarme |
-| Standort | Handy-Position auf Karte und Einrichtseite. Geortet wird nur, solange eine dieser Seiten offen ist. |
+| Standort | Handy-Position auf Karte und Einrichtseite, und während der Überwachung für die Meldung an den Master (abschaltbar). „Nur während der Nutzung der App“ genügt. |
 | Akku-Optimierung ausschalten | Überwachung im Hintergrund |
 | WLAN, Netzwerk | Verbindung zum Master (nur HTTP im lokalen Netz) |
 
@@ -126,5 +129,7 @@ Die Standorte werden auf dem Master gespeichert und gelten sofort für alle Ger�
 ## 8. Technik in Kürze
 
 - Die App fragt `GET /state` beim Master ab und quittiert mit `POST /ack`. Den Fischalarm-Ton lädt sie einmal von `/fischalarm.wav`.
+- Die Handy-Position meldet sie mit `POST /phone?lat=…&lon=…&acc=…`. Der Master hält sie nur im RAM und gibt sie im Zustand als `phone` weiter (`lat`, `lon`, `acc`, `age_s`), bis 10 min nach der letzten Meldung.
+- Die Ortung im Hintergrund braucht GPS und kostet Akku. Wer das Handy nur zur Alarmierung nutzt, schaltet die Meldung aus.
 - Karte und Einrichtseite sind die Seiten `karte.html` und `positionen.html` des Masters. Die App zeigt sie in einer Web-Ansicht und stellt ihnen das JavaScript-Objekt `FischApp` bereit (`getPosition()`, `getStatus()`). Gespeichert werden die Standorte über den WebSocket des Masters (`set_pos`, `clear_pos`).
 - Bauen der App und Ablegen auf dem Master: siehe [android/README.md](../android/README.md).

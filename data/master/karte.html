@@ -33,7 +33,9 @@
     .dot { width: 0.9em; height: 0.9em; border-radius: 50%; background: var(--muted); }
     .dot.ok { background: var(--ok); }
     .dot.warn { background: var(--warn); }
-    .slave-list .dist { font-variant-numeric: tabular-nums; text-align: right; }
+    .slave-list .name { display: block; }
+    .slave-list .temps { display: block; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+    .slave-list .dist { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
     /* Slave-Nummer mittig im Kreis */
     .leaflet-tooltip.slave-tip {
       padding: 0;
@@ -62,7 +64,7 @@
     <section class="panel">
       <div class="map-tools">
         <button id="fitBtn" class="btn-secondary" type="button">Alle zeigen</button>
-        <button id="followBtn" class="btn-secondary app-only" type="button">Mir folgen</button>
+        <button id="followBtn" class="btn-secondary" type="button">Handy folgen</button>
         <span id="phoneInfo" class="hint" style="margin:0"></span>
       </div>
     </section>
@@ -72,6 +74,7 @@
 
     <section class="panel">
       <h2>Slaves</h2>
+      <p class="hint" style="margin:0 0 6px">Abstand und Richtung vom Handy mit der Fischmonitor-App aus.</p>
       <ul id="list" class="slave-list"></ul>
       <p class="hint" id="phoneHint"></p>
     </section>

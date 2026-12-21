@@ -2,10 +2,12 @@
   const $ = (id) => document.getElementById(id);
   const LAYER_KEY = "fischKarteLayer";  // gewählte Grundkarte (localStorage)
   const fmtT = (v) => (typeof v === "number" ? v.toFixed(1) + " °C" : "–");
+  const fmtAge = (s) => (s < 60 ? s + " s" : Math.floor(s / 60) + " min");
 
   let ws = null;
   let slaves = [];
-  let phone = null;        // {lat, lon, acc, time}
+  // Handy-Position: in der App die eigene, im Browser die vom App-Handy an den Master gemeldete
+  let phone = null;        // {lat, lon, acc, time} bzw. {lat, lon, acc, age_s}
   let follow = false;      // Karte folgt dem Handy
   let initialView = false; // Ausschnitt einmal automatisch gesetzt
 
@@ -100,13 +102,18 @@
   }
 
   function updatePhoneMarker() {
-    if (!hasMap || !phone) return;
+    if (!hasMap) return;
+    if (!phone) {
+      // Position veraltet (App sendet nicht mehr): Punkt entfernen
+      if (phoneDot) { phoneDot.remove(); phoneAcc.remove(); phoneDot = phoneAcc = null; }
+      return;
+    }
     const ll = [phone.lat, phone.lon];
     const blue = "#1a73e8";
     if (!phoneDot) {
       phoneAcc = L.circle(ll, { radius: phone.acc, color: blue, weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
       phoneDot = L.circleMarker(ll, { radius: 7, color: "#fff", weight: 2, fillColor: blue, fillOpacity: 1 })
-        .bindTooltip("Handy", { direction: "top" }).addTo(map);
+        .bindTooltip(Geo.inApp() ? "Handy" : "App-Handy", { direction: "top" }).addTo(map);
     }
     phoneAcc.setLatLng(ll).setRadius(phone.acc);
     phoneDot.setLatLng(ll);
@@ -142,18 +149,25 @@
       const li = document.createElement("li");
       const dot = document.createElement("span");
       dot.className = "dot " + st.cls;
+      // Name und Zustand, darunter die beiden Temperaturen
+      const main = document.createElement("span");
       const name = document.createElement("span");
+      name.className = "name";
       name.textContent = `${s.number}: ${s.name} (${st.text})`;
+      const temps = document.createElement("span");
+      temps.className = "temps";
+      temps.textContent = `${s.name_air || "Luft"} ${fmtT(s.temp_air)} · ${s.name_water || "Wasser"} ${fmtT(s.temp_water)}`;
+      main.append(name, temps);
       const dist = document.createElement("span");
       dist.className = "dist";
       if (!Geo.hasPos(s)) dist.textContent = "kein Standort";
-      else if (!phone) dist.textContent = Geo.inApp() ? "–" : "";
+      else if (!phone) dist.textContent = "–";
       else dist.textContent = `${Geo.fmtDist(Geo.distance(phone.lat, phone.lon, s.lat, s.lon))} ${Geo.direction(phone.lat, phone.lon, s.lat, s.lon)}`;
       if (Geo.hasPos(s) && hasMap) {
         li.style.cursor = "pointer";
         li.onclick = () => { setFollow(false); map.setView([s.lat, s.lon], 19); markers.get(s.number)?.openPopup(); };
       }
-      li.append(dot, name, dist);
+      li.append(dot, main, dist);
       return li;
     }));
   }
@@ -197,6 +211,14 @@
       try { d = JSON.parse(ev.data); } catch { return; }
       if (d.type !== "state") return;
       slaves = d.slaves || [];
+      // Im Browser: Position des App-Handys vom Master
+      if (!Geo.inApp()) {
+        phone = d.phone && typeof d.phone.lat === "number" ? d.phone : null;
+        $("phoneInfo").textContent = phone
+          ? `App-Handy ± ${phone.acc} m, vor ${fmtAge(phone.age_s)}`
+          : "Keine Position von der Fischmonitor-App";
+        if (!phone && follow) setFollow(false);
+      }
       refresh();
     };
   }

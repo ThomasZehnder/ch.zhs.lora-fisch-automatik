@@ -23,6 +23,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -64,6 +65,8 @@ public class MainActivity extends Activity {
     private TextView alarmText;
     private Button muteBtn;
     private Button batteryBtn;
+    private CheckBox sendPosBox;
+    private TextView posText;
     private LinearLayout slavesBox;
     private String lastRendered = "";
 
@@ -112,6 +115,22 @@ public class MainActivity extends Activity {
         connText = text("", 15, MUTED, false);
         root.addView(connText, matchWrap(dp(6)));
 
+        // Handy-Position an den Master senden (Karte im Web-Frontend)
+        sendPosBox = new CheckBox(this);
+        sendPosBox.setText("Handy-Position an den Master senden (Karte im Web-Frontend)");
+        sendPosBox.setTextColor(FG);
+        sendPosBox.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        sendPosBox.setChecked(p.getBoolean(MonitorService.PREF_SEND_POS, true));
+        sendPosBox.setOnCheckedChangeListener((b, on) -> {
+            getSharedPreferences(MonitorService.PREFS, MODE_PRIVATE).edit()
+                    .putBoolean(MonitorService.PREF_SEND_POS, on).apply();
+            if (on && !hasLocationPermission()) requestLocationPermission();
+            serviceAction(MonitorService.ACTION_POS);
+        });
+        root.addView(sendPosBox, matchWrap(dp(4)));
+        posText = text("", 13, MUTED, false);
+        root.addView(posText, matchWrap(0));
+
         batteryBtn = button("Akku-Optimierung für diese App ausschalten", MUTED);
         batteryBtn.setOnClickListener(v -> requestBatteryExemption());
         root.addView(batteryBtn, matchWrap(dp(8)));
@@ -145,7 +164,30 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        } else if (sendPosBox.isChecked() && !hasLocationPermission()) {
+            requestLocationPermission();
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        // Nach den Benachrichtigungen die Standortberechtigung erfragen (immer nur eine Anfrage gleichzeitig)
+        if (requestCode == 1 && sendPosBox.isChecked() && !hasLocationPermission()) {
+            requestLocationPermission();
+        } else if (requestCode == 2) {
+            serviceAction(MonitorService.ACTION_POS);
+        }
+    }
+
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void requestLocationPermission() {
+        requestPermissions(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION}, 2);
     }
 
     @Override
@@ -211,6 +253,9 @@ public class MainActivity extends Activity {
 
         PowerManager pm = getSystemService(PowerManager.class);
         batteryBtn.setVisibility(pm.isIgnoringBatteryOptimizations(getPackageName()) ? View.GONE : View.VISIBLE);
+
+        posText.setText(running ? MonitorService.posInfo : "");
+        posText.setVisibility(running && !MonitorService.posInfo.isEmpty() ? View.VISIBLE : View.GONE);
 
         JSONObject d = MonitorService.lastState;
         boolean online = running && MonitorService.online;

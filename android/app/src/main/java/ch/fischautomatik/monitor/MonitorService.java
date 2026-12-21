@@ -1,5 +1,7 @@
 package ch.fischautomatik.monitor;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -8,14 +10,20 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.ToneGenerator;
 import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
@@ -32,6 +40,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /**
  * Vordergrund-Dienst: fragt den Master alle 2 s über HTTP ab (/state) und
@@ -45,10 +54,12 @@ public class MonitorService extends Service {
     static final String ACTION_STOP = "ch.fischautomatik.monitor.STOP";
     static final String ACTION_ACK = "ch.fischautomatik.monitor.ACK";
     static final String ACTION_MUTE = "ch.fischautomatik.monitor.MUTE";
+    static final String ACTION_POS = "ch.fischautomatik.monitor.POS";   // Einstellung Position senden geändert
 
     static final String PREFS = "fischmonitor";
     static final String PREF_HOST = "host";
     static final String DEFAULT_HOST = "fischmaster.local";
+    static final String PREF_SEND_POS = "send_pos";  // Handy-Position an den Master senden
 
     private static final String CH_RUN = "monitor";
     private static final String CH_ALARM = "alarm";
@@ -58,6 +69,8 @@ public class MonitorService extends Service {
     private static final int TIMEOUT_MS = 2500;      // HTTP-Timeout je Abfrage
     private static final long CONN_LOST_MS = 6000;   // ohne Antwort gilt die Verbindung als getrennt
     private static final long CONN_BEEP_MS = 1500;   // Abstand des Verbindungs-Pieptons
+    private static final long LOC_INTERVAL_MS = 5000; // Ortungsintervall für die Position an den Master
+    private static final long GPS_PREFERRED_MS = 15000; // so lange gilt ein GPS-Fix als besser als Netz-Ortung
 
     // ---------- Zustand für die Anzeige (MainActivity liest nur) ----------
     static volatile boolean running;
@@ -69,6 +82,7 @@ public class MonitorService extends Service {
     static volatile String soundKind = "";  // "", "alarm", "conn"
     static volatile String host = DEFAULT_HOST;
     static volatile String lastError = "";
+    static volatile String posInfo = "";    // Zustand der Positionsmeldung für die Anzeige
 
     private volatile boolean stopRequested;
     private Thread worker;
@@ -81,6 +95,28 @@ public class MonitorService extends Service {
     private long lastConnBeepMs;
     private boolean wavTried;
     private String notifKey = "";
+
+    // Position an den Master (Karte im Web-Frontend)
+    private LocationManager lm;
+    private boolean locActive;
+    private volatile Location lastFix;      // letzte Position
+    private volatile long lastFixMs;        // elapsedRealtime der letzten Position
+    private volatile long sentFixMs;        // lastFixMs der zuletzt gesendeten Position
+    private long lastGpsMs;
+    // Alle Methoden ausgeschrieben: unter Android 8/9 sind sie im Interface noch abstrakt
+    private final LocationListener locListener = new LocationListener() {
+        @Override
+        public void onLocationChanged(Location loc) { onLocation(loc); }
+
+        @Override
+        public void onStatusChanged(String provider, int st, Bundle extras) { }
+
+        @Override
+        public void onProviderEnabled(String provider) { }
+
+        @Override
+        public void onProviderDisabled(String provider) { }
+    };
 
     @Override
     public IBinder onBind(Intent intent) { return null; }
@@ -99,6 +135,7 @@ public class MonitorService extends Service {
         nm.createNotificationChannel(alarm);
 
         vibrator = getSystemService(Vibrator.class);
+        lm = getSystemService(LocationManager.class);
     }
 
     @Override
@@ -110,6 +147,17 @@ public class MonitorService extends Service {
                 shutdown();
                 stopSelf();
                 return START_NOT_STICKY;
+            case ACTION_POS:
+                // Einstellung geändert: Ortung je nach Einstellung starten oder beenden
+                if (!running) {
+                    stopSelf();
+                    return START_NOT_STICKY;
+                }
+                goForeground(buildNotification("Überwachung aktiv", "", false, false, false));
+                notifKey = "";
+                updateLocation();
+                evaluate();
+                return START_STICKY;
             case ACTION_ACK:
             case ACTION_MUTE:
                 // Befehle nur an eine laufende Überwachung (z. B. alte Benachrichtigung nach Prozessende)
@@ -132,11 +180,7 @@ public class MonitorService extends Service {
         SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
         host = normalizeHost(p.getString(PREF_HOST, DEFAULT_HOST));
         Notification n = buildNotification("Überwachung startet …", "Verbinde mit " + host, false, false, false);
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(NOTIF_ID, n);
-        }
+        goForeground(n);
         notifKey = "";
 
         if (worker == null) {
@@ -151,7 +195,106 @@ public class MonitorService extends Service {
             worker = new Thread(this::loop, "poll");
             worker.start();
         }
+        updateLocation();
         return START_STICKY;
+    }
+
+    // ---------- Vordergrund-Dienst ----------
+    // Ab Android 14 braucht der Dienst den Typ "location", um im Hintergrund zu orten.
+    // Wird der Typ abgelehnt (keine Berechtigung, Start aus dem Hintergrund), läuft er ohne Ortung.
+    private boolean locationTypeOk = true;
+
+    private void goForeground(Notification n) {
+        if (Build.VERSION.SDK_INT < 34) {
+            startForeground(NOTIF_ID, n);
+            locationTypeOk = true;
+            return;
+        }
+        if (wantLocation()) {
+            try {
+                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                        | ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+                locationTypeOk = true;
+                return;
+            } catch (SecurityException e) {
+                locationTypeOk = false;
+            }
+        }
+        startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    }
+
+    // ---------- Handy-Position an den Master ----------
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean wantLocation() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_SEND_POS, true) && hasLocationPermission();
+    }
+
+    @SuppressLint("MissingPermission")
+    private void updateLocation() {
+        boolean enabled = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_SEND_POS, true);
+        stopLocation();
+        if (!enabled) {
+            posInfo = "";
+            return;
+        }
+        if (!hasLocationPermission()) {
+            posInfo = "Position wird nicht gesendet: Standortberechtigung fehlt";
+            return;
+        }
+        if (!locationTypeOk) {
+            posInfo = "Position wird nicht gesendet: Überwachung in der App neu starten";
+            return;
+        }
+        boolean gps = lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        boolean net = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+        if (!gps && !net) {
+            posInfo = "Position wird nicht gesendet: Standort am Handy ausgeschaltet";
+            return;
+        }
+        try {
+            if (gps) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, LOC_INTERVAL_MS, 0, locListener, Looper.getMainLooper());
+            if (net) lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, LOC_INTERVAL_MS, 0, locListener, Looper.getMainLooper());
+            locActive = true;
+            posInfo = "Position: warte auf Ortung …";
+        } catch (Exception e) {
+            posInfo = "Position wird nicht gesendet: " + e.getMessage();
+        }
+    }
+
+    private void stopLocation() {
+        if (lm != null && locActive) lm.removeUpdates(locListener);
+        locActive = false;
+    }
+
+    private void onLocation(Location loc) {
+        long now = SystemClock.elapsedRealtime();
+        boolean isGps = LocationManager.GPS_PROVIDER.equals(loc.getProvider());
+        // Netz-Position nur verwenden, solange kein aktueller GPS-Fix vorliegt
+        if (isGps) lastGpsMs = now;
+        else if (lastGpsMs != 0 && now - lastGpsMs < GPS_PREFERRED_MS) return;
+        lastFix = loc;
+        lastFixMs = now;
+    }
+
+    // Neue Position an den Master senden (aus der Abfrageschleife)
+    private void sendPosition() {
+        Location loc = lastFix;
+        long fixMs = lastFixMs;
+        if (loc == null || fixMs == sentFixMs) return;
+        String q = String.format(Locale.ROOT, "/phone?lat=%.7f&lon=%.7f&acc=%.0f",
+                loc.getLatitude(), loc.getLongitude(), loc.hasAccuracy() ? loc.getAccuracy() : 9999f);
+        try {
+            http("POST", q);
+            sentFixMs = fixMs;
+            posInfo = String.format(Locale.ROOT, "Position an Master gesendet (± %.0f m)",
+                    loc.hasAccuracy() ? loc.getAccuracy() : 9999f);
+        } catch (Exception e) {
+            // nächster Versuch bei der nächsten Abfrage
+        }
     }
 
     @Override
@@ -198,6 +341,7 @@ public class MonitorService extends Service {
                 wavTried = true;
                 fetchWav();
             }
+            sendPosition();
         } catch (Exception e) {
             lastError = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : "");
             if (online && SystemClock.elapsedRealtime() - lastOkMs > CONN_LOST_MS) online = false;
@@ -437,6 +581,8 @@ public class MonitorService extends Service {
         if (worker != null) worker.interrupt();
         worker = null;
         stopSound();
+        stopLocation();
+        posInfo = "";
         if (tone != null) {
             tone.release();
             tone = null;

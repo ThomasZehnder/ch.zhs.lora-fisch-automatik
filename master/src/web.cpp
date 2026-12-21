@@ -172,6 +172,18 @@ void begin() {
     ws.textAll(stateJson(millis()));
     req->send(200, "application/json", "{\"ok\":true}");
   });
+  // Fischmonitor-App meldet die Handy-Position: POST /phone?lat=..&lon=..&acc=..
+  server.on("/phone", HTTP_POST, [](AsyncWebServerRequest* req) {
+    if (!req->hasParam("lat") || !req->hasParam("lon")) {
+      req->send(400, "application/json", "{\"ok\":false}");
+      return;
+    }
+    double lat = strtod(req->getParam("lat")->value().c_str(), nullptr);
+    double lon = strtod(req->getParam("lon")->value().c_str(), nullptr);
+    float acc = req->hasParam("acc") ? req->getParam("acc")->value().toFloat() : 0;
+    bool ok = fleet::setPhone(lat, lon, acc, millis());
+    req->send(ok ? 200 : 400, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+  });
   // App-Download mit passendem Content-Type, damit Android die Installation anbietet
   server.on("/fischmonitor.apk", HTTP_GET, [](AsyncWebServerRequest* req) {
     if (!LittleFS.exists(APK_PATH)) {

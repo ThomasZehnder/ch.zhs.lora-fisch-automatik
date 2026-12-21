@@ -142,6 +142,16 @@ void loadPositions() {
   prefs.end();
 }
 
+// Position des App-Handys (nur RAM), für die Karte im Web-Frontend
+constexpr uint32_t PHONE_MAX_AGE_S = 600;  // danach gilt die Position als veraltet
+struct Phone {
+  bool known = false;
+  double lat = NAN;
+  double lon = NAN;
+  float acc = 0;
+  uint32_t ms = 0;  // Empfangszeit
+} phone;
+
 // Index des Slaves zur Nummer bzw. -1
 int indexOfNumber(uint8_t number) {
   const devices::Data& d = devices::get();
@@ -260,6 +270,16 @@ bool clearPosition(uint8_t number) {
   return ok;
 }
 
+bool setPhone(double lat, double lon, float accM, uint32_t nowMs) {
+  if (!devices::validPos(lat, lon)) return false;
+  phone.known = true;
+  phone.lat = lat;
+  phone.lon = lon;
+  phone.acc = accM;
+  phone.ms = nowMs;
+  return true;
+}
+
 bool onPacket(const proto::Packet& p, uint8_t rssi, uint32_t nowMs) {
   int i = indexOf(p.number, p.mac);
   if (i < 0) {
@@ -342,6 +362,17 @@ String stateJson(uint32_t nowMs, uint32_t clients) {
     float t = temps::get(i);
     if (isnan(t)) o["value"] = nullptr;
     else o["value"] = roundf(t * 10.0f) / 10.0;
+  }
+  // Position des App-Handys, null = keine aktuelle
+  uint32_t phoneAgeS = (nowMs - phone.ms) / 1000;
+  if (phone.known && phoneAgeS <= PHONE_MAX_AGE_S) {
+    JsonObject ph = doc["phone"].to<JsonObject>();
+    putCoord(ph, "lat", phone.lat);
+    putCoord(ph, "lon", phone.lon);
+    ph["acc"] = roundf(phone.acc);
+    ph["age_s"] = phoneAgeS;
+  } else {
+    doc["phone"] = nullptr;
   }
   doc["offline_after_s"] = d.offlineAfterS;
   JsonArray arr = doc["slaves"].to<JsonArray>();
