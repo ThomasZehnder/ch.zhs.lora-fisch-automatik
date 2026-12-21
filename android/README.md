@@ -18,6 +18,15 @@ und fragt den Master alle 2 s per HTTP ab (`GET /state`).
 - Ton über den Alarm-Audiokanal (Lautstärke «Wecker»), klingt also auch im Lautlos-Modus.
 - **Beenden** in der Benachrichtigung oder **Stop** in der App beendet die Überwachung.
 
+## Karte und Positionen
+
+Die Knöpfe **Karte** und **Positionen einmessen** öffnen die Seiten `karte.html` bzw. `positionen.html`
+des Masters in der App. Der Browser gibt über HTTP (`http://fischmaster.local`) keine Handy-Position
+frei, darum liest die App den Standort selbst (GPS, anfangs Netz-Ortung) und reicht ihn über das
+JavaScript-Objekt `FischApp` an die Seite weiter (`getPosition()`, `getStatus()`, siehe
+`data/master/geo.js`). Beim ersten Öffnen fragt die App nach der Standortberechtigung. Geortet wird
+nur, solange die Seite offen ist. Die Karte braucht Internet (Kartenkacheln).
+
 ## Bauen
 
 Benötigt Android Studio (bringt SDK und JDK mit).
@@ -53,3 +62,4 @@ Rechner bauen, sonst muss die App vorher deinstalliert werden.
 | `/state`            | GET     | gleicher JSON-Zustand wie über den WebSocket   |
 | `/ack`              | POST    | alle Alarme quittieren                         |
 | `/fischmonitor.apk` | GET     | App-Download (404, wenn keine APK abgelegt ist) |
+| `/karte.html`, `/positionen.html` | GET | in der App angezeigt, Standorte über WebSocket (`set_pos`, `clear_pos`) |

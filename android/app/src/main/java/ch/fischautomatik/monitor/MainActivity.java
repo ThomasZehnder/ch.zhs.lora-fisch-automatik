@@ -98,6 +98,17 @@ public class MainActivity extends Activity {
         hostRow.addView(startBtn);
         root.addView(hostRow, matchWrap(dp(8)));
 
+        // Karte und Positionen des Masters (Ortung über die App)
+        LinearLayout pageRow = new LinearLayout(this);
+        pageRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button mapBtn = button("Karte", ACCENT);
+        mapBtn.setOnClickListener(v -> openPage("karte.html"));
+        Button posBtn = button("Positionen einmessen", ACCENT);
+        posBtn.setOnClickListener(v -> openPage("positionen.html"));
+        pageRow.addView(mapBtn, tileParams(true));
+        pageRow.addView(posBtn, tileParams(false));
+        root.addView(pageRow, matchWrap(dp(8)));
+
         connText = text("", 15, MUTED, false);
         root.addView(connText, matchWrap(dp(6)));
 
@@ -163,6 +174,17 @@ public class MainActivity extends Activity {
             startForegroundService(i);
         }
         ui.postDelayed(this::render, 200);
+    }
+
+    // Seite des Masters in der App öffnen; Adresse aus dem Eingabefeld übernehmen
+    private void openPage(String page) {
+        if (!MonitorService.running) {
+            String h = MonitorService.normalizeHost(hostEdit.getText().toString());
+            hostEdit.setText(h);
+            getSharedPreferences(MonitorService.PREFS, MODE_PRIVATE).edit()
+                    .putString(MonitorService.PREF_HOST, h).apply();
+        }
+        startActivity(WebActivity.open(this, page));
     }
 
     private void serviceAction(String action) {

@@ -30,22 +30,51 @@ window.Geo = (() => {
 
   const fmtCoord = (v) => (typeof v === "number" ? v.toFixed(7) : "–");
 
+  // In der Fischmonitor-App liefert die App die Position (window.FischApp), da die
+  // Web-Ansicht über HTTP keine Ortung erlaubt.
+  const inApp = () => typeof window.FischApp !== "undefined";
+
   // Ortung nur im sicheren Kontext (HTTPS oder localhost). Über http://fischmaster.local
   // blockieren Chrome und Safari die Position: Text mit Abhilfe, sonst null.
   function blockedReason() {
-    if (!("geolocation" in navigator)) return "Dieser Browser unterstützt keine Ortung.";
+    if (inApp()) return null;
+    const app = "Am einfachsten: diese Seite in der Fischmonitor-App öffnen (Knöpfe „Karte“ und „Positionen einmessen“), die App liefert die Position selbst. ";
+    if (!("geolocation" in navigator)) return "Dieser Browser unterstützt keine Ortung. " + app;
     if (window.isSecureContext === false) {
-      return "Der Browser gibt die Handy-Position nur über HTTPS frei, das Frontend läuft aber über HTTP. " +
-        "Abhilfe in Chrome (Android): chrome://flags öffnen, nach „Insecure origins treated as secure“ suchen, " +
-        `dort ${location.origin} eintragen, auf „Enabled“ stellen und Chrome neu starten. ` +
-        "Safari (iPhone) bietet keine solche Einstellung.";
+      return "Der Browser gibt die Handy-Position nur über HTTPS frei, das Frontend läuft aber über HTTP. " + app +
+        "Alternativ in Chrome (Android): chrome://flags öffnen, nach „Insecure origins treated as secure“ suchen, " +
+        `dort ${location.origin} eintragen, auf „Enabled“ stellen und Chrome neu starten.`;
     }
     return null;
+  }
+
+  // Position aus der App jede Sekunde abfragen
+  function watchApp(onFix, onError) {
+    let lastTime = null;
+    let lastStatus = null;
+    const poll = () => {
+      let fix = null;
+      try {
+        const json = window.FischApp.getPosition();
+        if (json) fix = JSON.parse(json);
+      } catch { /* noch keine Position */ }
+      const status = window.FischApp.getStatus();
+      if (status && status !== lastStatus) onError(status);
+      lastStatus = status;
+      if (fix && fix.time !== lastTime) {
+        lastTime = fix.time;
+        onFix({ lat: fix.lat, lon: fix.lon, acc: fix.acc, time: fix.time });
+      }
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => clearInterval(id);
   }
 
   // Handy-Position fortlaufend verfolgen. onFix({lat, lon, acc, time}), onError(Text).
   // Liefert eine Funktion zum Beenden, oder null, wenn Ortung nicht möglich ist.
   function watch(onFix, onError) {
+    if (inApp()) return watchApp(onFix, onError);
     const blocked = blockedReason();
     if (blocked) {
       onError(blocked);
@@ -76,5 +105,5 @@ window.Geo = (() => {
     return { lat, lon };
   }
 
-  return { hasPos, distance, direction, fmtDist, fmtCoord, blockedReason, watch, parseCoords };
+  return { inApp, hasPos, distance, direction, fmtDist, fmtCoord, blockedReason, watch, parseCoords };
 })();
