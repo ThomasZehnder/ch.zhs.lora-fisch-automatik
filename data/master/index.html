@@ -7,26 +7,40 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <style>
-    .alarm-banner {
+    .alarm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px;
-      border-radius: 10px;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.55);
+    }
+    .alarm-overlay[hidden] { display: none; }
+    .alarm-dialog {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      width: min(440px, 100%);
+      padding: 28px 24px;
+      border-radius: 14px;
       background: var(--warn);
       color: #fff;
       font-weight: 600;
+      font-size: 1.2rem;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
     }
-    .alarm-banner[hidden] { display: none; }
-    .alarm-banner button {
-      padding: 10px 16px;
+    .alarm-dialog button {
+      padding: 12px 28px;
       border: 0;
       border-radius: 8px;
       background: #fff;
       color: var(--warn);
-      font-weight: 600;
-      font-size: 1rem;
+      font-weight: 700;
+      font-size: 1.1rem;
       cursor: pointer;
     }
     .slaves { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
@@ -84,11 +98,6 @@
   </header>
 
   <main>
-    <section id="alarmBanner" class="alarm-banner" hidden>
-      <span id="alarmText">ALARM</span>
-      <button id="ackBtn" type="button">Quittieren</button>
-    </section>
-
     <section class="panel">
       <button id="soundBtn" class="sound-btn" type="button">Alarmton aktivieren</button>
       <p class="hint" id="soundHint">Der Browser spielt den Ton erst nach einem Klick ab.</p>
@@ -99,6 +108,13 @@
       <div id="slaves" class="slave-list"></div>
     </section>
   </main>
+
+  <div id="alarmBanner" class="alarm-overlay" hidden>
+    <div class="alarm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="alarmText">
+      <div id="alarmText">ALARM</div>
+      <button id="ackBtn" type="button">Quittieren</button>
+    </div>
+  </div>
 
   <div id="offline" class="offline-overlay" hidden>
     <p>Verbindung getrennt</p>
