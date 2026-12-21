@@ -9,17 +9,17 @@
     },
     {
       "number": 2,
-      "mac": "08:AD:0A:5B:D9:80",
+      "mac": "68:09:47:9A:6E:0C",
       "name": "Teich Slave 2",
-      "ds_air": "28A85AE30000000A",
-      "ds_water": "28BF09E400000089"
+      "ds_air": "2874A3E3000000E6",
+      "ds_water": "28D147E300000094"
     },
     {
       "number": 3,
-      "mac": "08:F9:E0:F6:EF:58",
+      "mac": "08:AD:0A:5B:D9:80",
       "name": "Teich Slave 3",
-      "ds_air": "2874A3E3000000E6",
-      "ds_water": "28D147E300000094"
+      "ds_air": "28A85AE30000000A",
+      "ds_water": "28BF09E400000089"
     }
   ],
   "master": {
