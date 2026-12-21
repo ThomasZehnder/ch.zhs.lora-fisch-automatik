@@ -3,6 +3,8 @@
 Kleine App für das Handy: überwacht den Master auch bei dunklem Bildschirm und zeigt je Slave
 vier Kacheln (Luft- und Wassertemperatur, Ankerschutz, Neigungsereignisse).
 
+Bedienungsanleitung für Anwender: [documentation/Fischmonitor_App.md](../documentation/Fischmonitor_App.md).
+
 ## Warum eine App
 
 Im Browser friert Android die Seite im Ruhezustand ein. Der WebSocket wird nicht mehr bedient, und das
