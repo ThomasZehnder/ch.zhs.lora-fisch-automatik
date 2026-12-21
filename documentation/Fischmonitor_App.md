@@ -43,6 +43,7 @@ Die App löst beides. Sie läuft als Dienst im Hintergrund weiter und liest die 
 | **Positionen einmessen** | Standorte der Slaves einmessen (Abschnitt 5) |
 | Verbindungszeile | Zustand der Verbindung und Alter der letzten Daten |
 | **Akku-Optimierung … ausschalten** | nur sichtbar, solange die Optimierung aktiv ist |
+| Kacheln Master | Temperaturen des Masters (Namen wie im Web-Frontend unter „Temperaturen“) |
 | Kacheln je Slave | Luft- und Wassertemperatur, Ankerschutz, Neigungsereignisse |
 
 Graue Werte sind veraltet: Entweder der Slave ist offline, oder die App hat keine Verbindung zum Master.

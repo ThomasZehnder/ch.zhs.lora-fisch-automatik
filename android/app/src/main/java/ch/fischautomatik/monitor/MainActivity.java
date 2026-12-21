@@ -244,6 +244,9 @@ public class MainActivity extends Activity {
         slavesBox.removeAllViews();
         if (d == null || !running) return;
 
+        View master = masterView(d, online);
+        if (master != null) slavesBox.addView(master, matchWrap(dp(14)));
+
         JSONArray arr = d.optJSONArray("slaves");
         if (arr == null) return;
         for (int i = 0; i < arr.length(); i++) {
@@ -255,6 +258,32 @@ public class MainActivity extends Activity {
     private String age() {
         long s = (SystemClock.elapsedRealtime() - MonitorService.lastOkMs) / 1000;
         return s < 60 ? "vor " + s + " s" : "vor " + (s / 60) + " min";
+    }
+
+    // Temperaturen des Masters, je zwei Kacheln pro Zeile. null, wenn der Master keine meldet.
+    private View masterView(JSONObject d, boolean online) {
+        JSONObject m = d.optJSONObject("master");
+        JSONArray temps = m == null ? null : m.optJSONArray("temps");
+        if (temps == null || temps.length() == 0) return null;
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(text("Master", 17, FG, true));
+        LinearLayout r = null;
+        for (int i = 0; i < temps.length(); i++) {
+            JSONObject t = temps.optJSONObject(i);
+            if (t == null) continue;
+            if (r == null || r.getChildCount() == 2) {
+                r = row();
+                box.addView(r, matchWrap(dp(8)));
+            }
+            String name = t.optString("name", "");
+            r.addView(tile(name.isEmpty() ? "Temperatur " + (i + 1) : name, temp(t, "value"), false, !online),
+                    tileParams(r.getChildCount() == 0));
+        }
+        // Einzelne Kachel in der letzten Zeile nur halb breit
+        if (r != null && r.getChildCount() == 1) r.addView(new View(this), tileParams(false));
+        return box;
     }
 
     private View slaveView(JSONObject s, boolean online) {
