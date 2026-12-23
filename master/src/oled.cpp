@@ -123,6 +123,24 @@ void drawSlave(uint8_t index, uint8_t n) {
   text(56, buf);
 }
 
+// Alarmseite: liegt ein offener Alarm vor, ersetzt sie die Seiten bis zur Quittierung
+void drawAlarm() {
+  text(4, "ALARM");
+
+  char buf[32];
+  uint8_t row = 0;
+  const uint8_t count = fleet::slaveCount();
+  for (uint8_t i = 0; i < count && row < 5; i++) {
+    fleet::SlaveView v;
+    if (!fleet::slaveView(i, v) || !v.hasAlarm) continue;
+    const char* reason = (v.tiltOpen && v.offlineOpen) ? "Neig.+off." : (v.tiltOpen ? "Neigung" : "offline");
+    snprintf(buf, sizeof(buf), "S%u %.6s: %s", i + 1, v.name, reason);
+    text(16 + 8 * row, buf);
+    row++;
+  }
+  text(56, "Quittieren: Taste 23");
+}
+
 void draw() {
   const uint8_t n = pageCount();
   if (page >= n) page = 0;
@@ -132,7 +150,8 @@ void draw() {
   display.setTextColor(SSD1306_WHITE);
   display.setTextWrap(false);  // zu lange Zeilen kürzen, nicht in die nächste Zeile umbrechen
 
-  if (page == 0) drawNetwork(n);
+  if (fleet::alarmOpen()) drawAlarm();
+  else if (page == 0) drawNetwork(n);
   else if (page == 1) drawMaster(n);
   else drawSlave(page - 2, n);
 
