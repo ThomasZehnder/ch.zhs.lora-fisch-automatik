@@ -10,7 +10,7 @@ Prüfen, ob die Anzahl freier PIN's noch genügt, Vorschlag für Verdrahtung am 
 4 (Lastpuls), 14, 27, 33 (E220 M0/M1/AUX), 16 (DS18B20), 19 (Summer), 22 (LED), 23 (Quittier-Taster), 25, 26 (E220 UART).
 
 **Freie GPIO:**
-- Ausgang geeignet: 5, 13, 17, 18, 21, 32
+- Ausgang geeignet: 5, 13, 17, 18, 32 (21 ist auf dem Lolin32 Lite nicht nach aussen geführt)
 - Strapping-Pins (beim Booten heikel, nach Möglichkeit meiden): 0, 2, 12, 15
 - Nur Eingang (ohne internen Pull-up): 34, 35, 36, 39
 
@@ -23,7 +23,7 @@ Prüfen, ob die Anzahl freier PIN's noch genügt, Vorschlag für Verdrahtung am 
 | VCC | 3.3 V | Modul meist 3.3–5 V; 3.3 V verwenden, da Logik-Pegel am ESP32 3.3 V ist |
 | GND | GND | |
 | SCL | 18 | I2C-Takt |
-| SDA | 21 | I2C-Daten (Standard-SDA des ESP32) |
+| SDA | 17 | I2C-Daten |
 
 - Die meisten Module haben Pull-ups (4.7 kΩ bis 10 kΩ) auf SDA und SCL. [prüfen: auf dem Modul vorhanden] Falls nicht, 4.7 kΩ von SDA und SCL nach 3.3 V.
 - Auf dem Modul die Adresse prüfen (0x3C oder 0x3D, oft per Lötbrücke). [prüfen]
@@ -38,7 +38,7 @@ Prüfen, ob die Anzahl freier PIN's noch genügt, Vorschlag für Verdrahtung am 
 - Externer Pull-up 10 kΩ von GPIO 34 nach 3.3 V (GPIO 34 hat keinen internen Pull-up)
 - Alternativ GPIO 35 oder 36 (gleiche Schaltung)
 
-**Belegung nach dem Umbau:** 18 (I2C SCL), 21 (I2C SDA) und 34 (Taster) belegt. Frei bleiben 5, 13, 17, 32 (Ausgang), 0, 2, 12, 15 (Strapping) sowie 35, 36, 39 (nur Eingang).
+**Belegung nach dem Umbau:** 18 (I2C SCL), 17 (I2C SDA) und 34 (Taster) belegt. Frei bleiben 5, 13, 32 (Ausgang), 0, 2, 12, 15 (Strapping) sowie 35, 36, 39 (nur Eingang).
 
 **Offene Punkte (nicht Teil der Pin-Prüfung):**
 - RAM: Der Puffer für 128 × 64 Pixel braucht nur ca. 1 kB. Kein Problem für den Lolin32 Lite ohne PSRAM.
