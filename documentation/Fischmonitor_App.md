@@ -133,4 +133,5 @@ Die Standorte werden auf dem Master gespeichert und gelten sofort für alle Ger�
 - Die Handy-Position meldet sie mit `POST /phone?lat=…&lon=…&acc=…`. Der Master hält sie nur im RAM und gibt sie im Zustand als `phone` weiter (`lat`, `lon`, `acc`, `age_s`), bis 10 min nach der letzten Meldung.
 - Die Ortung im Hintergrund braucht GPS und kostet Akku. Wer das Handy nur zur Alarmierung nutzt, schaltet die Meldung aus.
 - Karte und Einrichtseite sind die Seiten `karte.html` und `positionen.html` des Masters. Die App zeigt sie in einer Web-Ansicht und stellt ihnen das JavaScript-Objekt `FischApp` bereit (`getPosition()`, `getStatus()`, `close()`). In der App blenden die Seiten die Navigation des Web-Frontends aus und zeigen stattdessen **‹ Zurück** zur App-Hauptseite. Gespeichert werden die Standorte über den WebSocket des Masters (`set_pos`, `clear_pos`).
+- Am Access Point des Masters (`Fish-Master`, kein Internet) lädt die App Leaflet und die Kartenkacheln über die mobilen Daten. Dafür müssen die mobilen Daten am Handy eingeschaltet sein.
 - Bauen der App und Ablegen auf dem Master: siehe [android/README.md](../android/README.md).

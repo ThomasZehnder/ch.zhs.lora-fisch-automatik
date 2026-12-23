@@ -9,17 +9,29 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import org.json.JSONObject;
+
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Zeigt eine Seite des Master-Frontends (Karte, Positionen) in einer Web-Ansicht.
@@ -27,6 +39,10 @@ import org.json.JSONObject;
  * liest die App die Position selbst vom Handy und reicht sie über das JavaScript-Objekt
  * "FischApp" an die Seite weiter (siehe data/master/geo.js). Über FischApp.close()
  * kehrt die Seite zur App-Hauptseite zurück; ihre Web-Navigation blendet sie in der App aus.
+ *
+ * Hängt das Handy am Access Point des Masters (WLAN ohne Internet), schickt Android die
+ * Anfragen der Web-Ansicht trotzdem ins WLAN. Leaflet und die Kartenkacheln (alle über
+ * HTTPS, der Master spricht nur HTTP) holt die App dann selbst über die mobilen Daten.
  */
 public class WebActivity extends Activity {
 
@@ -35,8 +51,21 @@ public class WebActivity extends Activity {
     private static final int REQ_LOCATION = 10;
     private static final long GPS_PREFERRED_MS = 10000;  // so lange gilt ein GPS-Fix als besser als Netz-Ortung
 
+    private static final int NET_TIMEOUT_MS = 15000;
+
     private WebView web;
     private LocationManager lm;
+    private ConnectivityManager cm;
+
+    // Mobile Daten für Internet-Anfragen, solange das WLAN kein Internet hat
+    private volatile Network cellular;
+    private final ConnectivityManager.NetworkCallback cellCallback = new ConnectivityManager.NetworkCallback() {
+        @Override
+        public void onAvailable(Network n) { cellular = n; }
+
+        @Override
+        public void onLost(Network n) { if (n.equals(cellular)) cellular = null; }
+    };
 
     // Letzte Position für die Seite (Zugriff aus dem JavaScript-Thread)
     private volatile String positionJson = "";
@@ -76,12 +105,27 @@ public class WebActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return false;
             }
+
+            // Läuft im Hintergrund-Thread der Web-Ansicht, darf also blockieren
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return viaCellular(request);
+            }
         });
         // Ohne WebChromeClient zeigt die Web-Ansicht keine Rückfragen (confirm) an
         web.setWebChromeClient(new WebChromeClient());
         setContentView(web);
 
         lm = getSystemService(LocationManager.class);
+        cm = getSystemService(ConnectivityManager.class);
+        try {
+            cm.requestNetwork(new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build(), cellCallback);
+        } catch (Exception ignored) {
+            // ohne mobile Daten geht alles wie bisher über das Standardnetz
+        }
 
         String host = MonitorService.normalizeHost(
                 getSharedPreferences(MonitorService.PREFS, MODE_PRIVATE)
@@ -119,6 +163,11 @@ public class WebActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try {
+            cm.unregisterNetworkCallback(cellCallback);
+        } catch (Exception ignored) {
+            // war nicht angemeldet
+        }
         web.destroy();
         super.onDestroy();
     }
@@ -133,6 +182,62 @@ public class WebActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         if (requestCode == REQ_LOCATION) startLocation();
+    }
+
+    // ---------- Internet über mobile Daten ----------
+
+    /**
+     * HTTPS-GET über die mobilen Daten holen, wenn das Standardnetz kein Internet hat
+     * (Access Point des Masters). null = Web-Ansicht lädt selbst wie bisher.
+     */
+    private WebResourceResponse viaCellular(WebResourceRequest req) {
+        Network cell = cellular;
+        if (cell == null || !"GET".equals(req.getMethod())) return null;
+        if (!"https".equalsIgnoreCase(req.getUrl().getScheme())) return null;  // Master: nur HTTP
+        NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+        if (nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return null;
+
+        try {
+            HttpURLConnection c = (HttpURLConnection) cell.openConnection(new URL(req.getUrl().toString()));
+            c.setConnectTimeout(NET_TIMEOUT_MS);
+            c.setReadTimeout(NET_TIMEOUT_MS);
+            // Kopfzeilen der Web-Ansicht übernehmen (User-Agent, Referer: OSM verlangt sie).
+            // Kompression handelt HttpURLConnection selbst aus und entpackt.
+            for (Map.Entry<String, String> h : req.getRequestHeaders().entrySet()) {
+                if (!"Accept-Encoding".equalsIgnoreCase(h.getKey())) c.setRequestProperty(h.getKey(), h.getValue());
+            }
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) {  // Umleitung, die HttpURLConnection nicht folgt
+                c.disconnect();
+                return null;
+            }
+            InputStream body = code >= 400 ? c.getErrorStream() : c.getInputStream();
+
+            Map<String, String> headers = new HashMap<>();
+            for (Map.Entry<String, List<String>> h : c.getHeaderFields().entrySet()) {
+                String k = h.getKey();
+                if (k == null || h.getValue().isEmpty()) continue;  // Statuszeile
+                // Inhalt ist bereits entpackt, Länge stimmt nicht mehr
+                if ("Content-Encoding".equalsIgnoreCase(k) || "Content-Length".equalsIgnoreCase(k)) continue;
+                headers.put(k, h.getValue().get(0));
+            }
+            String type = c.getContentType();
+            String mime = "application/octet-stream";
+            String charset = null;
+            if (type != null) {
+                String[] parts = type.split(";");
+                mime = parts[0].trim();
+                for (String p : parts) {
+                    p = p.trim();
+                    if (p.toLowerCase().startsWith("charset=")) charset = p.substring(8);
+                }
+            }
+            String reason = c.getResponseMessage();
+            if (reason == null || reason.isEmpty()) reason = code >= 400 ? "Error" : "OK";
+            return new WebResourceResponse(mime, charset, code, reason, headers, body);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // ---------- Ortung ----------

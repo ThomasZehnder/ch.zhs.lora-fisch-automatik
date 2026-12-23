@@ -27,7 +27,9 @@ des Masters in der App. Der Browser gibt über HTTP (`http://fischmaster.local`)
 frei, darum liest die App den Standort selbst (GPS, anfangs Netz-Ortung) und reicht ihn über das
 JavaScript-Objekt `FischApp` an die Seite weiter (`getPosition()`, `getStatus()`, `close()` für den Knopf «‹ Zurück», siehe
 `data/master/geo.js`). Beim ersten Öffnen fragt die App nach der Standortberechtigung. Geortet wird
-nur, solange die Seite offen ist. Die Karte braucht Internet (Kartenkacheln).
+nur, solange die Seite offen ist. Die Karte braucht Internet (Leaflet, Kartenkacheln). Ist das Handy
+mit dem Access Point des Masters verbunden (WLAN ohne Internet), holt die App diese HTTPS-Anfragen
+über die mobilen Daten; die Seiten des Masters laufen weiter über das WLAN.
 
 ## Bauen
 
