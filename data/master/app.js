@@ -151,7 +151,8 @@
     const uptime = masterInfo && online ? fmtUptime(masterInfo.uptime_s + (since || 0)) : "–";
     let rssi = "–";
     if (masterInfo && typeof masterInfo.rssi === "number") {
-      rssi = `${fmtRssi(masterInfo.rssi)}, Slave ${masterInfo.rssi_slave}, ${fmtSince(masterInfo.rssi_age_s)}`;
+      // Umbruch nach der Qualität: Feldstärke oben, Slave und Alter darunter
+      rssi = `${fmtRssi(masterInfo.rssi)},<br>Slave ${masterInfo.rssi_slave}, ${fmtSince(masterInfo.rssi_age_s)}`;
     }
 
     const mt = masterInfo && Array.isArray(masterInfo.temps) ? masterInfo.temps : [];
