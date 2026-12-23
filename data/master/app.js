@@ -189,7 +189,7 @@
     else status = ["offline", "offline"];
 
     let age = "–";
-    if (s.age_s >= 0) age = s.age_s < 60 ? `vor ${s.age_s} s` : `vor ${Math.round(s.age_s / 60)} min`;
+    if (s.age_s >= 0) age = `vor ${s.age_s.toLocaleString("de-CH")} s`;
 
     // Laufzeit: Stand beim letzten Paket + Alter des Pakets; offline nur der letzte Stand
     let uptime = "–";
