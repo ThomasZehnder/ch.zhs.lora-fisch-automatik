@@ -41,6 +41,7 @@ Die App löst beides. Sie läuft als Dienst im Hintergrund weiter und liest die 
 | **Start** / **Stop** | Überwachung ein- bzw. ausschalten |
 | **Karte** | Karte mit Slaves und Handy-Position öffnen (Abschnitt 4) |
 | **Positionen einmessen** | Standorte der Slaves einmessen (Abschnitt 5) |
+| Oranger Hinweis | steht anstelle der Knöpfe **Karte** und **Positionen einmessen**, solange keine Verbindung zum Master besteht (die Seiten kommen vom Master) |
 | Verbindungszeile | Zustand der Verbindung und Alter der letzten Daten |
 | **Handy-Position an den Master senden** | Während der Überwachung meldet die App ihre Position alle paar Sekunden an den Master. Die Karte im Web-Frontend zeigt dann dieses Handy und die Abstände zu den Slaves. Darunter steht, ob gesendet wird. Standard: ein. |
 | **Akku-Optimierung … ausschalten** | nur sichtbar, solange die Optimierung aktiv ist |

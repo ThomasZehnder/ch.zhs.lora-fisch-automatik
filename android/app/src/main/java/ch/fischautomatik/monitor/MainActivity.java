@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private static final int ACCENT = 0xFF5AA9E6;
     private static final int OK = 0xFF4CC27F;
     private static final int WARN = 0xFFFF6B5B;
+    private static final int ORANGE = 0xFFF5A623;  // Hinweis: Funktion erst mit Master-Verbindung
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
@@ -67,6 +68,8 @@ public class MainActivity extends Activity {
     private Button batteryBtn;
     private CheckBox sendPosBox;
     private TextView posText;
+    private LinearLayout pageRow;   // Knöpfe Karte und Positionen, nur mit Master-Verbindung
+    private TextView pageHint;
     private LinearLayout slavesBox;
     private String lastRendered = "";
 
@@ -102,7 +105,10 @@ public class MainActivity extends Activity {
         root.addView(hostRow, matchWrap(dp(8)));
 
         // Karte und Positionen des Masters (Ortung über die App)
-        LinearLayout pageRow = new LinearLayout(this);
+        // Die Seiten kommen vom Master: ohne Verbindung statt der Knöpfe ein Hinweis
+        pageHint = text("", 14, ORANGE, false);
+        root.addView(pageHint, matchWrap(dp(8)));
+        pageRow = new LinearLayout(this);
         pageRow.setOrientation(LinearLayout.HORIZONTAL);
         Button mapBtn = button("Karte", ACCENT);
         mapBtn.setOnClickListener(v -> openPage("karte.html"));
@@ -259,6 +265,13 @@ public class MainActivity extends Activity {
 
         JSONObject d = MonitorService.lastState;
         boolean online = running && MonitorService.online;
+
+        // Karte und Positionen erst mit Verbindung zum Master
+        pageRow.setVisibility(online ? View.VISIBLE : View.GONE);
+        pageHint.setVisibility(online ? View.GONE : View.VISIBLE);
+        pageHint.setText(running
+                ? "Karte und Positionen einmessen sind verfügbar, sobald die Verbindung zum Master steht."
+                : "Karte und Positionen einmessen sind verfügbar, sobald die Verbindung zum Master steht. Dazu Start antippen.");
         boolean connLost = running && MonitorService.everOnline && !MonitorService.online;
 
         // Verbindungszeile
