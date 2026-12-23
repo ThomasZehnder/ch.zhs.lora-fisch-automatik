@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(14), dp(14), dp(14), dp(14));
 
-        TextView title = text("Fischmonitor", 22, FG, true);
+        TextView title = text("Fischmonitor" + versionSuffix(), 22, FG, true);
         root.addView(title);
 
         // Adresse des Masters
@@ -417,6 +417,16 @@ public class MainActivity extends Activity {
     }
 
     // ---------- kleine Helfer ----------
+
+    // " (1.7)" aus versionName in build.gradle, leer falls nicht lesbar
+    private String versionSuffix() {
+        try {
+            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return v == null || v.isEmpty() ? "" : " (" + v + ")";
+        } catch (PackageManager.NameNotFoundException e) {
+            return "";
+        }
+    }
     private LinearLayout row() {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
