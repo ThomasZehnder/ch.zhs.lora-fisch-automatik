@@ -56,8 +56,8 @@ void drawNetwork(uint8_t n) {
   for (uint8_t i = 0; i < count && i < 3; i++) {
     fleet::SlaveView v;
     if (!fleet::slaveView(i, v)) continue;
-    const char* state = !v.seen ? "keine Daten" : (v.online ? "online" : "offline");
-    snprintf(buf, sizeof(buf), "S%u %.10s: %s", i + 1, v.name, state);
+    const char* state = !v.seen ? "--" : (v.online ? "online" : "offline");
+    snprintf(buf, sizeof(buf), "S%u %.8s: %s", i + 1, v.name, state);
     text(40 + 8 * i, buf);
   }
 }
@@ -130,6 +130,7 @@ void draw() {
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
+  display.setTextWrap(false);  // zu lange Zeilen kürzen, nicht in die nächste Zeile umbrechen
 
   if (page == 0) drawNetwork(n);
   else if (page == 1) drawMaster(n);
