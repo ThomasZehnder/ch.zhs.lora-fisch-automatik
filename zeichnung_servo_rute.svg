@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="420" viewBox="-120 -130 780 420" font-family="Arial, Helvetica, sans-serif">
+  <title>Servo-Hebel und Fischerute im Gehäuse: Drehpunkt und Angriffspunkt</title>
+  <!-- Massstab 1 Einheit = 1 mm. Gehäuse 120 x 80 mm, Rute 550 mm, Hub 300 mm, Servohebel 40 mm -->
+  <rect x="-120" y="-130" width="780" height="420" fill="#ffffff"/>
+
+  <!-- Gehäuse (Kontur, Elektronik innen) -->
+  <rect x="0" y="0" width="120" height="80" fill="#f4f4f4" stroke="#333" stroke-width="2"/>
+  <text x="6" y="14" font-size="11" fill="#555">Gehäuse mit Elektronik</text>
+
+  <!-- Bemassung Gehäuse -->
+  <g stroke="#333" stroke-width="1" fill="none">
+    <line x1="0" y1="-15" x2="120" y2="-15"/>
+    <line x1="0" y1="-21" x2="0" y2="-9"/>
+    <line x1="120" y1="-21" x2="120" y2="-9"/>
+    <line x1="-10" y1="0" x2="-10" y2="80"/>
+    <line x1="-16" y1="0" x2="-4" y2="0"/>
+    <line x1="-16" y1="80" x2="-4" y2="80"/>
+  </g>
+  <text x="60" y="-22" font-size="13" text-anchor="middle" fill="#333">120 mm</text>
+  <text transform="translate(-22,40) rotate(-90)" font-size="13" text-anchor="middle" fill="#333">80 mm</text>
+
+  <!-- Servo am rechten Rand (Gehäuse) -->
+  <rect x="92" y="30" width="24" height="20" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="104" y="44" font-size="9" text-anchor="middle" fill="#2e7d32" font-weight="bold">Servo</text>
+
+  <!-- Bemassung Rutenlänge (horizontal) -->
+  <g stroke="#333" stroke-width="1" fill="none">
+    <line x1="10" y1="250" x2="560" y2="250"/>
+    <line x1="10" y1="244" x2="10" y2="256"/>
+    <line x1="560" y1="244" x2="560" y2="256"/>
+  </g>
+  <text x="285" y="268" font-size="13" text-anchor="middle" fill="#333">Rute 550 mm</text>
+
+  <!-- Bemassung Hub an der Rutenspitze (vertikal) -->
+  <g stroke="#333" stroke-width="1" fill="none">
+    <line x1="600" y1="-90" x2="600" y2="210"/>
+    <line x1="594" y1="-90" x2="606" y2="-90"/>
+    <line x1="594" y1="210" x2="606" y2="210"/>
+  </g>
+  <text transform="translate(622,60) rotate(-90)" font-size="13" text-anchor="middle" fill="#333">Hub 300 mm</text>
+
+  <!-- Bemassung P bis A -->
+  <g stroke="#333" stroke-width="1" fill="none">
+    <line x1="10" y1="108" x2="137" y2="108"/>
+    <line x1="10" y1="102" x2="10" y2="114"/>
+    <line x1="137" y1="102" x2="137" y2="114"/>
+  </g>
+  <text x="73" y="124" font-size="13" text-anchor="middle" fill="#333">127 mm</text>
+
+  <!-- Schwenkbogen Angriffspunkt A (Radius 127 um P, ±15.8°) -->
+  <path d="M132.2 25.4 A127 127 0 0 1 132.2 94.6" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <!-- Schwenkbogen Rutenspitze (Radius 550 um P, ±15.8°) -->
+  <path d="M539.1 -90 A550 550 0 0 1 539.1 210" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+  <!-- Rute: Drehpunkt P, Rute liegt in Ruhelage waagrecht nach rechts -->
+  <line x1="10" y1="60" x2="560" y2="60" stroke="#1f4e79" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="560" cy="60" r="3" fill="#1f4e79"/>
+  <!-- Rute in den Endlagen -->
+  <line x1="10" y1="60" x2="539.1" y2="-90" stroke="#bbb" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="10" y1="60" x2="539.1" y2="210" stroke="#bbb" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- Drehpunkt P (Rutenlager) -->
+  <circle cx="10" cy="60" r="7" fill="#fff" stroke="#c00000" stroke-width="2"/>
+  <circle cx="10" cy="60" r="2" fill="#c00000"/>
+  <text x="10" y="90" font-size="12" text-anchor="middle" fill="#c00000" font-weight="bold">P Drehpunkt</text>
+
+  <!-- Angriffspunkt A (Gestänge am Rutenrohr, 127 mm von P) -->
+  <circle cx="137" cy="60" r="5" fill="#e69500" stroke="#7a4f00" stroke-width="1.5"/>
+  <text x="144" y="128" font-size="11" fill="#7a4f00" font-weight="bold">A Angriffspunkt</text>
+
+  <!-- Servohebel (Ruhelage nach rechts, 180° gedreht), Endlagen ±60° gestrichelt -->
+  <line x1="104" y1="40" x2="124" y2="5.4" stroke="#bbb" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="104" y1="40" x2="124" y2="74.6" stroke="#bbb" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="104" y1="40" x2="144" y2="40" stroke="#2e7d32" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="104" cy="40" r="3" fill="#2e7d32"/>
+  <text x="150" y="30" font-size="11" fill="#2e7d32">Hebel 40 mm</text>
+
+  <!-- Gestänge Hebelspitze zu A -->
+  <line x1="144" y1="40" x2="137" y2="60" stroke="#555" stroke-width="2" stroke-dasharray="6,3"/>
+  <circle cx="144" cy="40" r="3" fill="#2e7d32"/>
+  <text x="150" y="58" font-size="11" fill="#555">Gestänge (Schema)</text>
+
+  <!-- Winkelangaben -->
+  <text x="-110" y="200" font-size="13" fill="#333">Servo-Drehung: 120° (±60°)</text>
+  <text x="-110" y="216" font-size="13" fill="#333">Rutenwinkel: ±15.8°</text>
+</svg>
