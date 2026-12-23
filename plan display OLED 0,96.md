@@ -52,3 +52,14 @@ Prüfen, ob die Anzahl freier PIN's noch genügt, Vorschlag für Verdrahtung am 
  * Umschalten mit einen zusätzlichen Taster (Pullup, ziehen auf GND)
  * Seite 1: Eigene IP Adresse, ob WLAN verbunden oder als Accesspoint arbeitend, Verbindungszustand der 3 Slaves
  * Seite 2-5: Übersicht des Masters und  der Slaves 1-3 mit Temperaturen und den Zuständen des Ankerschalters und Neigungsschalters
+
+### Vorschlag: Gelb-Blau-OLED (zweifarbig)
+
+Ein OLED mit gelbem oberen und blauem unteren Bereich (gleiche Auflösung 128 × 64, gleicher Controller SSD1306, gleiche I2C-Verdrahtung wie oben).
+
+- **Gelber Bereich (oben, ca. 16 Pixelzeilen):** Kopfzeile mit Seitentitel und Status, z. B. Seitennummer, WLAN/AP-Symbol, Verbindungsstatus.
+- **Blauer Bereich (unten, ca. 48 Pixelzeilen):** Inhalt der Seite, z. B. IP-Adresse, Slave-Werte, Temperaturen.
+- Texte in der gelben Zone gut lesbar halten: nur grosse, kurze Angaben, keine dünnen Linien.
+- Die Grenze zwischen Gelb und Blau liegt bei der Pixelzeile 16 [prüfen: Höhe der gelben Zone beim gewählten Modul].
+- Die Software-Helligkeit (Kontrast-Befehl) wirkt auf beide Bereiche gleich. Gelb und Blau lassen sich nicht separat dimmen.
+
