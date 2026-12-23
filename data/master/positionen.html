@@ -6,6 +6,7 @@
   <title>Ma Fischautomatik Positionen</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script src="geo.js"></script>
   <style>
     .pos-grid { display: grid; gap: 16px; }
     .slave-group {
@@ -46,6 +47,7 @@
   <header>
     <h1>Positionen</h1>
     <div class="header-right">
+      <button class="nav-link app-back" type="button" onclick="Geo.appBack()">‹ Zurück</button>
       <a class="nav-link" href="index.html">Übersicht</a>
       <a class="nav-link" href="karte.html">Karte</a>
       <a class="nav-link" href="slaves.html">Slaves</a>
@@ -79,7 +81,6 @@
     </section>
   </main>
 
-  <script src="geo.js"></script>
   <script src="positionen.js"></script>
 </body>
 </html>

@@ -25,7 +25,7 @@ und fragt den Master alle 2 s per HTTP ab (`GET /state`).
 Die Knöpfe **Karte** und **Positionen einmessen** öffnen die Seiten `karte.html` bzw. `positionen.html`
 des Masters in der App. Der Browser gibt über HTTP (`http://fischmaster.local`) keine Handy-Position
 frei, darum liest die App den Standort selbst (GPS, anfangs Netz-Ortung) und reicht ihn über das
-JavaScript-Objekt `FischApp` an die Seite weiter (`getPosition()`, `getStatus()`, siehe
+JavaScript-Objekt `FischApp` an die Seite weiter (`getPosition()`, `getStatus()`, `close()` für den Knopf «‹ Zurück», siehe
 `data/master/geo.js`). Beim ersten Öffnen fragt die App nach der Standortberechtigung. Geortet wird
 nur, solange die Seite offen ist. Die Karte braucht Internet (Kartenkacheln).
 

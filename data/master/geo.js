@@ -34,6 +34,16 @@ window.Geo = (() => {
   // über HTTP sperrt der Browser die Ortung; dort zeigen die Seiten nur die Standorte.
   const inApp = () => typeof window.FischApp !== "undefined";
 
+  // In der App die Web-Navigation durch den Zurück-Knopf ersetzen (siehe style.css).
+  // geo.js wird im <head> geladen, damit die Navigation gar nicht erst aufblitzt.
+  if (inApp()) document.documentElement.classList.add("in-app");
+
+  // Zurück zur App-Hauptseite. Ältere App-Versionen ohne close(): Verlauf zurück.
+  function appBack() {
+    if (inApp() && typeof window.FischApp.close === "function") window.FischApp.close();
+    else history.back();
+  }
+
   // Elemente mit class="app-only" ausserhalb der App ausblenden
   function hideAppOnly() {
     if (inApp()) return;
@@ -79,5 +89,5 @@ window.Geo = (() => {
     return { lat, lon };
   }
 
-  return { inApp, hideAppOnly, hasPos, distance, direction, fmtDist, fmtCoord, watch, parseCoords };
+  return { inApp, appBack, hideAppOnly, hasPos, distance, direction, fmtDist, fmtCoord, watch, parseCoords };
 })();

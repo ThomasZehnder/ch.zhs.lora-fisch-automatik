@@ -25,7 +25,8 @@ import org.json.JSONObject;
  * Zeigt eine Seite des Master-Frontends (Karte, Positionen) in einer Web-Ansicht.
  * Die Web-Ansicht gibt die Ortung über HTTP nicht frei (kein sicherer Kontext), daher
  * liest die App die Position selbst vom Handy und reicht sie über das JavaScript-Objekt
- * "FischApp" an die Seite weiter (siehe data/master/geo.js).
+ * "FischApp" an die Seite weiter (siehe data/master/geo.js). Über FischApp.close()
+ * kehrt die Seite zur App-Hauptseite zurück; ihre Web-Navigation blendet sie in der App aus.
  */
 public class WebActivity extends Activity {
 
@@ -196,6 +197,10 @@ public class WebActivity extends Activity {
         /** Hinweis zur Ortung (fehlende Berechtigung, GPS aus, …), leer = alles gut */
         @JavascriptInterface
         public String getStatus() { return status; }
+
+        /** Zurück zur App-Hauptseite (Knopf "Zurück" der Seite) */
+        @JavascriptInterface
+        public void close() { runOnUiThread(WebActivity.this::finish); }
     }
 
     static Intent open(Context ctx, String page) {
