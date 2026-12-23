@@ -70,12 +70,12 @@ Interner Pull-Up (`INPUT_PULLUP`). LOW = geneigt. GPIO 32 ist RTC-fähig und wec
 
 | Anschluss | Verbindung |
 |---|---|
-| Schalter-Kontakt 1 | GPIO 17 |
+| Schalter-Kontakt 1 | GPIO 23 |
 | Schalter-Kontakt 2 | GND |
 
 - Interner Pull-Up (`INPUT_PULLUP`, ca. 45 kΩ). LOW = Kontakt **geschlossen**, HIGH = **offen**.
 - Bei langer Leitung zum Schalter zusätzlich einen externen Pull-Up **10 kΩ** nach 3.3 V und **100 nF** gegen GND direkt am Board setzen.
-- GPIO 17 ist kein RTC-Pin: Ein Wechsel am Schalter weckt den Slave nicht. Der Zustand wird bei jedem LoRa-Paket gelesen (Telemetrie im Sendeintervall und Neigungsalarm) und an den Master übertragen.
+- GPIO 23 ist kein RTC-Pin: Ein Wechsel am Schalter weckt den Slave nicht. Der Zustand wird bei jedem LoRa-Paket gelesen (Telemetrie im Sendeintervall und Neigungsalarm) und an den Master übertragen.
 - Anzeige: Slave-Hauptseite (Signale) und Master-HMI (Slave-Karte) als „Ankerschutz: geschlossen / offen“. Datenfeld `anchorswitch` (`true` = geschlossen). Am Master steht „–“, solange der Slave den Zustand nicht meldet (z. B. ältere Firmware).
 
 ---
@@ -124,7 +124,7 @@ Beide Sensoren am selben Bus:
 | 13 | Servo PWM | Ausgang | |
 | 14 | LoRa M0 | Ausgang | gibt beim Booten kurz Signale aus, unkritisch |
 | 16 | DS18B20 Bus | Ein-/Ausgang | Pull-Up 4.7 kΩ, kein Strapping-Pin |
-| 17 | Ankerschutz-Schalter | Eingang | Pull-Up intern, LOW = geschlossen, weckt nicht |
+| 23 | Ankerschutz-Schalter | Eingang | Pull-Up intern, LOW = geschlossen, weckt nicht |
 | 22 | Onboard-LED | Ausgang | Active LOW, leuchtet bei aktivem Lastausgang und Neigungsalarm, blinkt bei WLAN |
 | 25 | LoRa RX (RX2) | Eingang | ← E220 TXD |
 | 26 | LoRa TX (TX2) | Ausgang | → E220 RXD |

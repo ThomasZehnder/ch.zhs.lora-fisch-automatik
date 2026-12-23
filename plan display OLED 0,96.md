@@ -11,6 +11,7 @@ Prüfen, ob die Anzahl freier PIN's noch genügt, Vorschlag für Verdrahtung am 
 
 **Freie GPIO:**
 - Ausgang geeignet: 5, 13, 17, 18, 32 (21 ist auf dem Lolin32 Lite nicht nach aussen geführt)
+- Hinweis Slave: Der Ankerschalter wird auf GPIO 23 umgelegt, auf dem Slave ist 23 dann belegt
 - Strapping-Pins (beim Booten heikel, nach Möglichkeit meiden): 0, 2, 12, 15
 - Nur Eingang (ohne internen Pull-up): 34, 35, 36, 39
 
@@ -34,11 +35,12 @@ Prüfen, ob die Anzahl freier PIN's noch genügt, Vorschlag für Verdrahtung am 
 - GPIO 5 bleibt frei.
 
 **Vorschlag Seitentaster (Step 2):**
-- Taster zwischen GPIO 34 und GND
-- Externer Pull-up 10 kΩ von GPIO 34 nach 3.3 V (GPIO 34 hat keinen internen Pull-up)
-- Alternativ GPIO 35 oder 36 (gleiche Schaltung)
+- Taster zwischen GPIO 32 und GND
+- Interner Pull-up (`INPUT_PULLUP`), kein externer Widerstand nötig
+- Gedrückt = LOW, Entprellung wie beim Quittier-Taster (50 ms)
 
-**Belegung nach dem Umbau:** 18 (I2C SCL), 17 (I2C SDA) und 34 (Taster) belegt. Frei bleiben 5, 13, 32 (Ausgang), 0, 2, 12, 15 (Strapping) sowie 35, 36, 39 (nur Eingang).
+**Belegung nach dem Umbau:** 18 (I2C SCL), 17 (I2C SDA) und 32 (Seitentaster) belegt. Frei bleiben 5, 13 (Ausgang), 0, 2, 12, 15 (Strapping) sowie 34, 35, 36, 39 (nur Eingang).
+Quittier-Taster bleibt auf GPIO 23 (Master).
 
 **Offene Punkte (nicht Teil der Pin-Prüfung):**
 - RAM: Der Puffer für 128 × 64 Pixel braucht nur ca. 1 kB. Kein Problem für den Lolin32 Lite ohne PSRAM.
