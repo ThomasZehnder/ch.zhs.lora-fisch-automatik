@@ -21,8 +21,9 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -59,7 +60,7 @@ public class MainActivity extends Activity {
         }
     };
 
-    private EditText hostEdit;
+    private AutoCompleteTextView hostEdit;
     private Button startBtn;
     private TextView connText;
     private LinearLayout alarmBox;
@@ -90,8 +91,11 @@ public class MainActivity extends Activity {
         LinearLayout hostRow = new LinearLayout(this);
         hostRow.setOrientation(LinearLayout.HORIZONTAL);
         hostRow.setGravity(Gravity.CENTER_VERTICAL);
-        hostEdit = new EditText(this);
+        // Eingabe oder Auswahl: fischmaster.local und die bisher verbundenen Adressen
+        hostEdit = new AutoCompleteTextView(this);
         hostEdit.setSingleLine(true);
+        hostEdit.setThreshold(1);
+        hostEdit.setOnClickListener(v -> showHostList());
         hostEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         hostEdit.setTextColor(FG);
         hostEdit.setHintTextColor(MUTED);
@@ -99,6 +103,9 @@ public class MainActivity extends Activity {
         SharedPreferences p = getSharedPreferences(MonitorService.PREFS, MODE_PRIVATE);
         hostEdit.setText(p.getString(MonitorService.PREF_HOST, MonitorService.DEFAULT_HOST));
         hostRow.addView(hostEdit, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button listBtn = button("▾", MUTED);
+        listBtn.setOnClickListener(v -> showHostList());
+        hostRow.addView(listBtn);
         startBtn = button("Start", ACCENT);
         startBtn.setOnClickListener(v -> toggleService());
         hostRow.addView(startBtn);
@@ -233,6 +240,14 @@ public class MainActivity extends Activity {
                     .putString(MonitorService.PREF_HOST, h).apply();
         }
         startActivity(WebActivity.open(this, page));
+    }
+
+    // Auswahlliste der Adressen öffnen. Neuer Adapter = ungefiltert, also alle Einträge.
+    private void showHostList() {
+        if (!hostEdit.isEnabled()) return;
+        hostEdit.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line,
+                MonitorService.hostHistory(this)));
+        hostEdit.showDropDown();
     }
 
     private void serviceAction(String action) {

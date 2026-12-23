@@ -37,7 +37,7 @@ Die App löst beides. Sie läuft als Dienst im Hintergrund weiter und liest die 
 
 | Element | Funktion |
 |---|---|
-| Adressfeld | Adresse des Masters. Während der Überwachung gesperrt. |
+| Adressfeld | Adresse des Masters. Antippen oder **▾** öffnet die Auswahl: `fischmaster.local` und die zuletzt erfolgreich verbundenen Adressen (höchstens 4). Eine neue Adresse kann auch eingetippt werden. Während der Überwachung gesperrt. |
 | **Start** / **Stop** | Überwachung ein- bzw. ausschalten |
 | **Karte** | Karte mit Slaves und Handy-Position öffnen (Abschnitt 4) |
 | **Positionen einmessen** | Standorte der Slaves einmessen (Abschnitt 5) |

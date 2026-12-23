@@ -60,6 +60,8 @@ public class MonitorService extends Service {
     static final String PREF_HOST = "host";
     static final String DEFAULT_HOST = "fischmaster.local";
     static final String PREF_SEND_POS = "send_pos";  // Handy-Position an den Master senden
+    static final String PREF_HOST_HISTORY = "host_history";  // erfolgreich verbundene Adressen, neueste zuerst
+    private static final int HOST_HISTORY_MAX = 4;
 
     private static final String CH_RUN = "monitor";
     private static final String CH_ALARM = "alarm";
@@ -303,6 +305,29 @@ public class MonitorService extends Service {
         super.onDestroy();
     }
 
+    // Adressen für die Auswahl: fischmaster.local, dann die zuletzt verbundenen
+    static java.util.List<String> hostHistory(Context ctx) {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        list.add(DEFAULT_HOST);
+        String saved = ctx.getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_HOST_HISTORY, "");
+        for (String h : saved.split("\n")) {
+            if (!h.isEmpty() && !list.contains(h)) list.add(h);
+        }
+        return list;
+    }
+
+    // Adresse nach erfolgreicher Verbindung vorne in die Auswahl aufnehmen
+    static void rememberHost(Context ctx, String host) {
+        if (DEFAULT_HOST.equals(host)) return;  // steht ohnehin immer oben
+        java.util.List<String> list = hostHistory(ctx);
+        list.remove(DEFAULT_HOST);
+        list.remove(host);
+        list.add(0, host);
+        while (list.size() > HOST_HISTORY_MAX) list.remove(list.size() - 1);
+        ctx.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(PREF_HOST_HISTORY, String.join("\n", list)).apply();
+    }
+
     static String normalizeHost(String h) {
         h = h == null ? "" : h.trim();
         if (h.startsWith("http://")) h = h.substring(7);
@@ -335,6 +360,7 @@ public class MonitorService extends Service {
             if (!online) {
                 online = true;
                 everOnline = true;
+                rememberHost(this, host);
                 connMuted = false;   // nächster Verbindungsverlust warnt wieder
             }
             if (!wavTried) {
