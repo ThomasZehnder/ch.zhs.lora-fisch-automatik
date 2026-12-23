@@ -43,4 +43,23 @@ void ackAll();
 // Zustand als JSON für das Frontend. clients = verbundene WebSocket-Clients (Masterstatus)
 String stateJson(uint32_t nowMs, uint32_t clients);
 
+// Auszug für das OLED am Master
+struct SlaveView {
+  const char* name;      // Anzeigename (Slave)
+  bool seen;             // mindestens ein Paket empfangen
+  bool online;
+  bool hasAlarm;         // offener Alarm (Neigung oder offline)
+  bool tiltOpen;
+  bool offlineOpen;
+  int16_t tempAir;       // proto::TEMP_NONE = unbekannt, sonst in 0.1 °C
+  int16_t tempWater;
+  bool anchorKnown;      // Slave meldet den Ankerschutz
+  bool anchorClosed;
+};
+
+uint8_t slaveCount();
+
+// Liefert false bei ungültigem Index
+bool slaveView(uint8_t index, SlaveView& out);
+
 }  // namespace fleet

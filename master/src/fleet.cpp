@@ -338,6 +338,26 @@ void ackAll() {
   mlog::printf("Alarme quittiert");
 }
 
+uint8_t slaveCount() {
+  return devices::get().count;
+}
+
+bool slaveView(uint8_t index, SlaveView& out) {
+  if (index >= devices::get().count) return false;
+  const SlaveState& s = states[index];
+  out.name = names[SLAVE_NAME][index];
+  out.seen = s.seen;
+  out.online = s.online;
+  out.tiltOpen = s.tiltOpen;
+  out.offlineOpen = s.offlineOpen;
+  out.hasAlarm = s.tiltOpen || s.offlineOpen;
+  out.tempAir = s.tempAir;
+  out.tempWater = s.tempWater;
+  out.anchorKnown = s.anchorKnown;
+  out.anchorClosed = s.anchorClosed;
+  return true;
+}
+
 String stateJson(uint32_t nowMs, uint32_t clients) {
   const devices::Data& d = devices::get();
   JsonDocument doc;

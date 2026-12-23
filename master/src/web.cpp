@@ -23,6 +23,7 @@ namespace {
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 uint32_t lastStateMs = 0;
+bool accessPointActive = false;  // true nach startAccessPoint()
 constexpr char APK_PATH[] = "/master/fischmonitor.apk";  // Android-App, siehe android/README.md
 
 String stateJson(uint32_t nowMs) { return fleet::stateJson(nowMs, ws.count()); }
@@ -113,6 +114,7 @@ void startAccessPoint() {
   WiFi.mode(WIFI_AP);
   // Leeres AP_PASSWORD = offener Access Point
   bool ok = (AP_PASSWORD[0] == '\0') ? WiFi.softAP(AP_SSID) : WiFi.softAP(AP_SSID, AP_PASSWORD);
+  accessPointActive = true;
   mlog::printf("Access Point '%s' %s, IP: %s\n", AP_SSID, ok ? "aktiv" : "FEHLER",
                 WiFi.softAPIP().toString().c_str());
 }
@@ -141,6 +143,14 @@ void startOta() {
 }  // namespace
 
 namespace web {
+
+bool isAccessPoint() {
+  return accessPointActive;
+}
+
+String ipAddress() {
+  return accessPointActive ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
+}
 
 void begin() {
   if (!LittleFS.begin(true)) {

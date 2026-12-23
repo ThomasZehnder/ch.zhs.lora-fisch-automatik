@@ -4,6 +4,7 @@
 #include "fleet.h"
 #include "loadpulse.h"
 #include "mlog.h"
+#include "oled.h"
 #include "temps.h"
 #include "web.h"
 #include "../../shared/protocol.h"
@@ -132,6 +133,7 @@ void setup() {
   esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
   fleet::begin();
   web::begin();
+  oled::begin();
   mlog::printf("Master bereit");
 }
 
@@ -150,6 +152,7 @@ void loop() {
 
   web::loop(now);
   temps::loop(now);
+  oled::loop(now);
 
   if (now - lastDiagMs >= 10000) {
     lastDiagMs = now;

@@ -1,0 +1,182 @@
+#include "oled.h"
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <math.h>
+#include "config.h"
+#include "fleet.h"
+#include "mlog.h"
+#include "temps.h"
+#include "web.h"
+#include "../../shared/protocol.h"
+
+namespace {
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+bool ready = false;
+uint8_t page = 0;
+bool btnPrev = true;      // Pull-Up: HIGH = nicht gedrückt
+uint32_t btnChangedMs = 0;
+uint32_t lastDrawMs = 0;
+bool drawNow = true;
+
+// Seiten: 0 Netzwerk, 1 Master, danach je ein Slave
+uint8_t pageCount() {
+  return 2 + fleet::slaveCount();
+}
+
+// Zeile im blauen Bereich. y = 16, 24, ... 56. Kopfzeile bei y = 4 (gelb).
+void text(int16_t y, const char* s) {
+  display.setCursor(0, y);
+  display.print(s);
+}
+
+// Temperatur in °C mit einer Nachkommastelle, "--" wenn unbekannt
+void fmtTemp(char* out, size_t n, float celsius) {
+  if (isnan(celsius)) snprintf(out, n, "--");
+  else snprintf(out, n, "%.1f C", celsius);
+}
+
+float tempOf(int16_t t) {
+  return t == proto::TEMP_NONE ? NAN : t / 10.0f;
+}
+
+void drawNetwork(uint8_t n) {
+  char head[32];
+  snprintf(head, sizeof(head), "%u/%u Netzwerk", page + 1, n);
+  text(4, head);
+
+  char buf[40];
+  snprintf(buf, sizeof(buf), "IP: %s", web::ipAddress().c_str());
+  text(16, buf);
+  text(24, web::isAccessPoint() ? "Modus: Access Point" : "Modus: WLAN");
+
+  // Verbindungszustand der Slaves, bis zu 3 Zeilen
+  const uint8_t count = fleet::slaveCount();
+  for (uint8_t i = 0; i < count && i < 3; i++) {
+    fleet::SlaveView v;
+    if (!fleet::slaveView(i, v)) continue;
+    const char* state = !v.seen ? "keine Daten" : (v.online ? "online" : "offline");
+    snprintf(buf, sizeof(buf), "S%u %.10s: %s", i + 1, v.name, state);
+    text(40 + 8 * i, buf);
+  }
+}
+
+void drawMaster(uint8_t n) {
+  char head[32];
+  snprintf(head, sizeof(head), "%u/%u Master", page + 1, n);
+  text(4, head);
+
+  char val[16];
+  char buf[40];
+  for (uint8_t i = 0; i < temps::COUNT; i++) {
+    fmtTemp(val, sizeof(val), temps::get(i));
+    snprintf(buf, sizeof(buf), "%.10s: %s", temps::name(i), val);
+    text(16 + 8 * i, buf);
+  }
+
+  bool alarm = false;
+  uint8_t online = 0;
+  const uint8_t count = fleet::slaveCount();
+  for (uint8_t i = 0; i < count; i++) {
+    fleet::SlaveView v;
+    if (!fleet::slaveView(i, v)) continue;
+    if (v.hasAlarm) alarm = true;
+    if (v.online) online++;
+  }
+  snprintf(buf, sizeof(buf), "Alarm: %s", alarm ? "offen" : "keine");
+  text(32, buf);
+  snprintf(buf, sizeof(buf), "Slaves online: %u/%u", online, count);
+  text(40, buf);
+}
+
+void drawSlave(uint8_t index, uint8_t n) {
+  fleet::SlaveView v;
+  if (!fleet::slaveView(index, v)) return;
+
+  char head[32];
+  snprintf(head, sizeof(head), "%u/%u Slave %u", page + 1, n, index + 1);
+  text(4, head);
+
+  char val[16];
+  char buf[40];
+  snprintf(buf, sizeof(buf), "%.21s", v.name);
+  text(16, buf);
+
+  fmtTemp(val, sizeof(val), tempOf(v.tempAir));
+  snprintf(buf, sizeof(buf), "Luft: %s", val);
+  text(24, buf);
+
+  fmtTemp(val, sizeof(val), tempOf(v.tempWater));
+  snprintf(buf, sizeof(buf), "Wasser: %s", val);
+  text(32, buf);
+
+  const char* anchor = !v.anchorKnown ? "--" : (v.anchorClosed ? "geschlossen" : "offen");
+  snprintf(buf, sizeof(buf), "Anker: %s", anchor);
+  text(40, buf);
+
+  snprintf(buf, sizeof(buf), "Neigung: %s", v.tiltOpen ? "ALARM" : "ok");
+  text(48, buf);
+
+  const char* state = !v.seen ? "keine Daten" : (v.online ? "online" : "offline");
+  snprintf(buf, sizeof(buf), "Status: %s", state);
+  text(56, buf);
+}
+
+void draw() {
+  const uint8_t n = pageCount();
+  if (page >= n) page = 0;
+
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+
+  if (page == 0) drawNetwork(n);
+  else if (page == 1) drawMaster(n);
+  else drawSlave(page - 2, n);
+
+  display.display();
+}
+
+// Flanke "gedrückt" mit Entprellung, wie der Quittier-Taster
+void handleButton(uint32_t nowMs) {
+  bool pressed = digitalRead(PIN_PAGE_BTN) == LOW;
+  bool prev = btnPrev;
+  btnPrev = !pressed;
+  if (nowMs - btnChangedMs < ACK_DEBOUNCE_MS) return;
+  if (pressed && prev == HIGH) {
+    btnChangedMs = nowMs;
+    page = (page + 1) % pageCount();
+    drawNow = true;
+  }
+}
+
+}  // namespace
+
+namespace oled {
+
+void begin() {
+  pinMode(PIN_PAGE_BTN, INPUT_PULLUP);
+  Wire.begin(PIN_OLED_SDA, PIN_OLED_SCL);
+  Wire.setClock(400000);
+  ready = display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
+  if (!ready) {
+    mlog::printf("OLED nicht gefunden (I2C 0x%02X), Anzeige aus", OLED_ADDR);
+    return;
+  }
+  display.clearDisplay();
+  display.display();
+  mlog::printf("OLED bereit");
+}
+
+void loop(uint32_t nowMs) {
+  if (!ready) return;
+  handleButton(nowMs);
+  if (drawNow || nowMs - lastDrawMs >= OLED_REFRESH_MS) {
+    lastDrawMs = nowMs;
+    drawNow = false;
+    draw();
+  }
+}
+
+}  // namespace oled

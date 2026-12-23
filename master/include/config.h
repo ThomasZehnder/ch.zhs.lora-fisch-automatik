@@ -33,5 +33,12 @@ constexpr uint8_t  PIN_LOAD_PULSE = 4;
 constexpr uint32_t LOAD_PULSE_INTERVAL_MS = 10000;  // Abstand von Pulsbeginn zu Pulsbeginn
 constexpr uint32_t LOAD_PULSE_MS = 5000;            // Dauer des Lastpulses
 
+// OLED 0,96" (SSD1306, I2C, 128 × 64) und Seitentaster
+constexpr uint8_t  PIN_OLED_SDA   = 17;
+constexpr uint8_t  PIN_OLED_SCL   = 18;
+constexpr uint8_t  PIN_PAGE_BTN   = 32;  // Seitenumschaltung, gegen GND, interner Pull-up
+constexpr uint8_t  OLED_ADDR      = 0x3C;
+constexpr uint32_t OLED_REFRESH_MS = 500;
+
 // Zustand an das Frontend senden
 constexpr uint32_t STATE_INTERVAL_MS = 1000;

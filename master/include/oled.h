@@ -1,0 +1,14 @@
+#pragma once
+// OLED 0,96" (SSD1306, I2C, 128 × 64) am Master: Netzwerk, Master und die Slaves seitenweise.
+// Die obersten 16 Pixelzeilen sind beim Gelb-Blau-Display gelb, darunter blau.
+#include <Arduino.h>
+
+namespace oled {
+
+// Einmal in setup(): Taster und Display einrichten. Ohne Display läuft der Master normal weiter.
+void begin();
+
+// In loop() aufrufen: Taster auswerten und das Display regelmässig aktualisieren
+void loop(uint32_t nowMs);
+
+}  // namespace oled

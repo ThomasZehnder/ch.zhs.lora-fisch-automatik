@@ -45,15 +45,20 @@ Quittier-Taster bleibt auf GPIO 23 (Master).
 **Offene Punkte (nicht Teil der Pin-Prüfung):**
 - RAM: Der Puffer für 128 × 64 Pixel braucht nur ca. 1 kB. Kein Problem für den Lolin32 Lite ohne PSRAM.
 - Stromaufnahme: Ein weisses OLED zieht bei vielen hellen Pixeln einige 10 mA. Es läuft am 3.3-V-Regler, der bereits durch WLAN, LoRa und Lastpuls belastet ist. Messung vor dem Einbau empfohlen. Dunkle Darstellung (wenig weisse Fläche) reduziert den Verbrauch.
-- Bibliothek: z. B. Adafruit SSD1306 oder U8g2 (nicht geprüft). Die Bibliothek muss in `platformio.ini` aufgenommen werden, sobald umgesetzt.
+- Bibliothek: Adafruit SSD1306 @ 2.5.18 und Adafruit GFX Library @ 2.0.1, eingetragen in `platformio.ini` (nur `lolin32_master`). Build noch nicht geprüft.
 - Der I2C-Bus ist nur für das Display gedacht, damit kein Konflikt mit anderen Geräten entsteht.
 - Pinbelegung ist ein Vorschlag, noch nicht am Board verifiziert. Vor dem Verlöten die Pinbezeichnungen am Lolin32 Lite prüfen.
 
 ## Step 2 Anzeige
 
- * Umschalten mit einen zusätzlichen Taster (Pullup, ziehen auf GND)
- * Seite 1: Eigene IP Adresse, ob WLAN verbunden oder als Accesspoint arbeitend, Verbindungszustand der 3 Slaves
- * Seite 2-5: Übersicht des Masters und  der Slaves 1-3 mit Temperaturen und den Zuständen des Ankerschalters und Neigungsschalters
+**Status: Code umgesetzt, Build und Test am Board stehen aus.**
+
+ * Umschalten mit einen zusätzlichen Taster (Pullup, ziehen auf GND): GPIO 32, interner Pull-up, Entprellung 50 ms
+ * Seite 1 Netzwerk: Eigene IP Adresse, ob WLAN verbunden oder als Accesspoint arbeitend, Verbindungszustand der Slaves (bis 3 Zeilen)
+ * Seite 2 Master: Temperaturen beider Master-Eingänge, Alarmstatus, Anzahl Slaves online
+ * Seite 3-5 Slave 1-3: Luft- und Wassertemperatur, Ankerschalter, Neigung, Status
+ * Umsetzung: `master/src/oled.cpp`, `master/include/oled.h`, Pins in `master/include/config.h`, Schnittstellen `fleet::slaveView()` und `web::ipAddress()`/`web::isAccessPoint()`. Aktualisierung alle 500 ms (`OLED_REFRESH_MS`) und beim Seitenwechsel.
+ * Offen: Build mit `lolin32_master`, Test am Board, Messung der I2C-Blockierzeit bei der Aktualisierung.
 
 ### Vorschlag: Gelb-Blau-OLED (zweifarbig)
 
