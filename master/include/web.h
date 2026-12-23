@@ -4,7 +4,7 @@
 
 namespace web {
 
-// WLAN verbinden. Nach 30 s ohne Erfolg Access Point aufspannen. Danach Webserver starten.
+// WLAN verbinden. Nach 15 s ohne Erfolg Access Point aufspannen. Danach Webserver starten.
 void begin();
 
 // In loop() aufrufen: sendet regelmässig den Zustand an alle Clients

@@ -78,7 +78,7 @@ Im Wartungsmodus zeigt die Seite **Logger** (`http://fischautomatik-slave-1.loca
 
 ### Einschalten und WLAN
 
-- Der Master sucht 30 Sekunden lang das WLAN aus `credentials.h`.
+- Der Master sucht 15 Sekunden lang das WLAN aus `credentials.h`.
 - Wird es nicht gefunden, spannt er den Access Point `Fish-Master` auf (IP `192.168.4.1`).
 - Die blaue LED leuchtet, solange der Lastpuls für die Powerbank läuft, im Standard 5 Sekunden ein und 5 Sekunden aus. Sie dient zugleich als Lebenszeichen. Nach dem Einschalten leuchtet sie zum ersten Mal frühestens nach 10 Sekunden.
 

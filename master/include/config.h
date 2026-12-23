@@ -20,7 +20,7 @@ constexpr uint8_t  PIN_ACK_BTN  = 23;  // Quittier-Taster gegen GND, interner Pu
 constexpr uint32_t ACK_DEBOUNCE_MS = 50;
 
 // WLAN: erst Client, nach Timeout Access Point
-constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS = 30000;
+constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS = 15000;
 constexpr char     AP_SSID[]  = "Fish-Master";
 constexpr char     MDNS_NAME[] = "fischmaster";
 

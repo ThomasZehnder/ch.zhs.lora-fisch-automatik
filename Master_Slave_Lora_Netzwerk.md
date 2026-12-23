@@ -9,7 +9,7 @@ Ein Master sammelt die Daten von bis zu drei Slave-Stationen über LoRa und zeig
 - **Zuordnung:** Die Slaves unterscheiden sich über ihre MAC-Adresse. Die gemeinsame JSON ordnet jede MAC einer Slave-Nummer (1, 2, 3) zu.
 - **Hardware:** ESP32 auf beiden Seiten. Für den Slave ist im Projekt bereits der Ebyte E220-900T22D (LLCC68, UART-Anbindung) vorgesehen, nicht ein SX1262. Der Master hat zusätzlich einen Summer.
 - **Frequenz:** EU868. Die Duty-Cycle-Grenze von 1 % ist beim Senden zu beachten.
-- **Netzwerk:** Der Master verbindet sich mit "zhs_22_wil" oder wenn nach 30 Sekunden nicht gefunden spannt er ein eigenen Accesspoint  "Fish-master" auf, damit er auch ohne Router funktioniert. 
+- **Netzwerk:** Der Master verbindet sich mit "zhs_22_wil" oder wenn nach 15 Sekunden nicht gefunden spannt er ein eigenen Accesspoint  "Fish-master" auf, damit er auch ohne Router funktioniert. 
 
 ## Stand im Projekt Lora-Fische-Automatik (Slave-Basis)
 
