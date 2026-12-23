@@ -16,3 +16,4 @@ android/build/
 android/app/build/
 android/local.properties
 android/.gradle-dist/
+data/master/fischmonitor.apk
