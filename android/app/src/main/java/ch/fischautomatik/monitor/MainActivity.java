@@ -394,6 +394,13 @@ public class MainActivity extends Activity {
         row2.addView(tile("Neigungsereignisse", s.has("tilt_count") ? String.valueOf(s.optInt("tilt_count")) : "–",
                 tiltOpen, stale), tileParams(false));
         box.addView(row2, matchWrap(dp(8)));
+
+        // Neigungsschalter beim letzten Paket geneigt (dauerhaft geneigt = nur Status, kein neuer Alarm)
+        String tiltSwitch = !seen ? "–" : s.optBoolean("tilt_low") ? "geneigt" : "frei";
+        LinearLayout row3 = row();
+        row3.addView(tile("Neigungsschalter", tiltSwitch, false, stale), tileParams(true));
+        row3.addView(new View(this), tileParams(false));  // halb breit wie die übrigen Kacheln
+        box.addView(row3, matchWrap(dp(8)));
         return box;
     }
 
