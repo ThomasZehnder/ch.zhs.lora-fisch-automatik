@@ -18,6 +18,7 @@ struct SlaveState {
   uint32_t tiltCount = 0;
   bool anchorKnown = false;   // Slave meldet den Ankerschutz (neuere Firmware)
   bool anchorClosed = false;  // Ankerschutz-Kontakt geschlossen
+  bool tiltLow = false;       // Neigungsschalter beim letzten Paket geneigt
   uint32_t uptimeS = 0;      // Laufzeit des Slaves zum Zeitpunkt des letzten Pakets
   uint8_t rssiMaster = proto::RSSI_NONE;  // Feldstärke des letzten Pakets am Master
   uint8_t rssiSlave = proto::RSSI_NONE;   // Feldstärke der letzten Quittung am Slave (aus dem Paket)
@@ -191,6 +192,11 @@ void updateFromPacket(SlaveState& s, const proto::Packet& p, uint32_t nowMs) {
   }
   s.anchorKnown = known;
   s.anchorClosed = closed;
+  const bool low = p.flags & proto::FLAG_TILT_LOW;
+  if (low != s.tiltLow) {
+    mlog::printf("Slave %u Neigungsschalter: %s\n", p.number, low ? "geneigt" : "frei");
+  }
+  s.tiltLow = low;
 }
 
 }  // namespace
@@ -355,6 +361,7 @@ bool slaveView(uint8_t index, SlaveView& out) {
   out.tempWater = s.tempWater;
   out.anchorKnown = s.anchorKnown;
   out.anchorClosed = s.anchorClosed;
+  out.tiltLow = s.tiltLow;
   return true;
 }
 
@@ -415,6 +422,7 @@ String stateJson(uint32_t nowMs, uint32_t clients) {
     if (s.tempWater == proto::TEMP_NONE) o["temp_water"] = nullptr;
     else o["temp_water"] = (double)s.tempWater / 10.0;
     o["tilt_count"] = s.tiltCount;
+    o["tilt_low"] = s.seen ? s.tiltLow : false;  // Neigungsschalter beim letzten Paket geneigt
     // Ankerschutz: true = Kontakt geschlossen, null = unbekannt (kein Paket oder ältere Firmware)
     if (s.anchorKnown) o["anchorswitch"] = s.anchorClosed;
     else o["anchorswitch"] = nullptr;

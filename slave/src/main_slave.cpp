@@ -20,6 +20,10 @@
 
 // Bleibt über Deep-Sleep erhalten
 RTC_DATA_ATTR uint32_t rtcTiltCount = 0;
+// Neigungsschalter blieb beim Einschlafen geneigt: kein Wecken per Neigung mehr,
+// der Zustand geht nur mit der Telemetrie an den Master. Wird im Timer-Aufwachen
+// gelöscht, sobald der Schalter wieder frei (HIGH) ist.
+RTC_DATA_ATTR bool rtcTiltHeld = false;
 // Position im Jigging-Zyklus: 0 = Jigging, sonst nur Lastpuls
 RTC_DATA_ATTR uint8_t rtcCycleStep = 0;
 // Sequenznummer der LoRa-Pakete, über Deep-Sleep erhalten
@@ -91,11 +95,20 @@ void waitTiltReleased() {
   powertest::endTest();  // Lasttest beenden, der Lastpuls-Takt läuft weiter
   hw::shutdownForSleep();
   net::stop();
-  waitTiltReleased();
+  if (!rtcTiltHeld) waitTiltReleased();  // dauerhaft geneigt: nicht jedes Mal 10 s warten
   // Laufenden Lastpuls zu Ende führen, danach bleibt der Ausgang AUS
   while (!powertest::tryHalt()) delay(2);
 
-  esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_TILT, 0);  // wecken bei LOW
+  if (hw::tiltLow()) {
+    // Schalter bleibt geneigt: ext0 würde sofort wieder wecken und erneut alarmieren.
+    // Nur noch Timer-Aufwachen, dort wird auf das Loslassen geprüft.
+    if (!rtcTiltHeld) slog::out.println("Neigungsschalter bleibt geneigt: Wecken per Neigung aus, Status nur mit Telemetrie");
+    rtcTiltHeld = true;
+  } else {
+    if (rtcTiltHeld) slog::out.println("Neigungsschalter wieder frei: Wecken per Neigung ein");
+    rtcTiltHeld = false;
+    esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_TILT, 0);  // wecken bei LOW
+  }
   // Schlafzeit so bemessen, dass das nächste Timer-Aufwachen ein Intervall nach dem
   // Beginn des letzten Lastpulses liegt. Pulsdauer und Wachzeit werden abgezogen.
   // Dazu kommt nur die Boot-Zeit des ESP32.
@@ -140,7 +153,8 @@ proto::Packet makePacket(uint8_t type, uint8_t flags) {
   p.uptimeS = (uint32_t)time(nullptr);
   p.rssi = rtcRssiSlave;  // Feldstärke der letzten Quittung am Slave
   // Ankerschutz: Zustand beim Erstellen des Pakets
-  p.flags = flags | proto::FLAG_ANCHOR_KNOWN | (hw::anchorClosed() ? proto::FLAG_ANCHOR : 0);
+  p.flags = flags | proto::FLAG_ANCHOR_KNOWN | (hw::anchorClosed() ? proto::FLAG_ANCHOR : 0) |
+            (hw::tiltLow() ? proto::FLAG_TILT_LOW : 0);
   proto::seal(p);
   return p;
 }
@@ -261,8 +275,14 @@ void tiltWatchTask(void*) {
 void armTiltEarly() {
   tiltEdges = 0;
   attachTilt();
-  // Schon geneigt: die Flanke lag in der Boot-Zeit, also als Ereignis zählen
-  if (hw::tiltLow() && tiltEdges == 0) tiltEdges = 1;
+  // Schon geneigt: die Flanke lag in der Boot-Zeit, also als Ereignis zählen.
+  // Ausnahme: der Schalter war schon beim Einschlafen geneigt (kein neues Ereignis).
+  // Neue Ereignisse während der Wachzeit (Loslassen und erneut Neigen) zählt die ISR.
+  if (hw::tiltLow()) {
+    if (!rtcTiltHeld && tiltEdges == 0) tiltEdges = 1;
+  } else {
+    rtcTiltHeld = false;  // wieder frei: Wecken per Neigung beim Einschlafen wieder ein
+  }
 }
 
 void startTiltWatch() {

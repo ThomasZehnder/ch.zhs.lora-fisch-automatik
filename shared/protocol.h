@@ -25,6 +25,9 @@ constexpr uint8_t FLAG_TILT = 0x01;   // Neigungsereignis
 // FLAG_ANCHOR = Kontakt geschlossen (Eingang LOW).
 constexpr uint8_t FLAG_ANCHOR_KNOWN = 0x02;
 constexpr uint8_t FLAG_ANCHOR       = 0x04;
+// Neigungsschalter beim Erstellen des Pakets geneigt (LOW), in jedem TELE/ALARM-Paket.
+// Bleibt er dauerhaft geneigt, meldet der Slave das nur noch mit der Telemetrie.
+constexpr uint8_t FLAG_TILT_LOW     = 0x08;
 constexpr int16_t TEMP_NONE = INT16_MIN;  // Sensor nicht verfügbar
 constexpr uint8_t RSSI_NONE = 0;          // Feldstärke unbekannt
 

@@ -55,6 +55,7 @@ struct SlaveView {
   int16_t tempWater;
   bool anchorKnown;      // Slave meldet den Ankerschutz
   bool anchorClosed;
+  bool tiltLow;          // Neigungsschalter beim letzten Paket geneigt
 };
 
 uint8_t slaveCount();

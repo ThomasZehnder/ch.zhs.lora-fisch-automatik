@@ -213,6 +213,7 @@
         <dt class="n-air"></dt><dd>${fmt(s.temp_air)} °C</dd>
         <dt class="n-water"></dt><dd>${fmt(s.temp_water)} °C</dd>
         <dt>Neigungs-Ereignisse</dt><dd>${s.tilt_count ?? "–"}</dd>
+        <dt>Neigungsschalter</dt><dd>${!s.seen ? "–" : (s.tilt_low ? "geneigt" : "frei")}</dd>
         <dt>Ankerschutz</dt><dd>${fmtAnchor(s.anchorswitch)}</dd>
         <dt>Letzte Meldung</dt><dd>${age}</dd>
         <dt>Laufzeit</dt><dd>${uptime}</dd>

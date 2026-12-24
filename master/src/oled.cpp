@@ -115,7 +115,7 @@ void drawSlave(uint8_t index, uint8_t n) {
   snprintf(buf, sizeof(buf), "Anker: %s", anchor);
   text(40, buf);
 
-  snprintf(buf, sizeof(buf), "Neigung: %s", v.tiltOpen ? "ALARM" : "ok");
+  snprintf(buf, sizeof(buf), "Neigung: %s", v.tiltOpen ? "ALARM" : (v.tiltLow ? "geneigt" : "ok"));
   text(48, buf);
 
   const char* state = !v.seen ? "keine Daten" : (v.online ? "online" : "offline");
