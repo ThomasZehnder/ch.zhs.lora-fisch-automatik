@@ -292,6 +292,7 @@ void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const 
   doc["name_air"] = temps::name(0);
   doc["name_water"] = temps::name(1);
   doc["tilt_count"] = tiltCount;
+  doc["tilt_low"] = hw::tiltLow();  // Neigungsschalter: true = geneigt (LOW)
   doc["anchorswitch"] = hw::anchorClosed();  // Ankerschutz: true = Kontakt geschlossen
   doc["tilt_last_s"] = tiltLastS;
   doc["lora"] = lora;

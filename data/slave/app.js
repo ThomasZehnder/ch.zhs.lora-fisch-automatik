@@ -118,6 +118,7 @@
     if (d.name_air) $("nameAir").textContent = d.name_air;
     if (d.name_water) $("nameWater").textContent = d.name_water;
 
+    $("tiltLow").textContent = typeof d.tilt_low === "boolean" ? (d.tilt_low ? "geneigt" : "frei") : "–";
     $("tiltCount").textContent = d.tilt_count ?? "–";
     $("anchor").textContent = typeof d.anchorswitch === "boolean" ? (d.anchorswitch ? "geschlossen" : "offen") : "–";
     $("tiltLast").textContent = d.tilt_last_s >= 0 ? `vor ${d.tilt_last_s} s` : "keines";
