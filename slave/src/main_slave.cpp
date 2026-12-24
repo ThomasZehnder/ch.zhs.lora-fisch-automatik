@@ -207,6 +207,12 @@ void IRAM_ATTR onTiltIsr() {
   }
 }
 
+// Jigging stoppen: neue Neigung seit dem Aufwachen oder Schalter geneigt
+// (auch dauerhaft geneigt: dann entfällt das Jigging)
+bool jigStopOnTilt() {
+  return tiltEdges != 0 || hw::tiltLow();
+}
+
 void attachTilt() {
   tiltLastEdgeMs = millis();
   attachInterrupt(digitalPinToInterrupt(PIN_TILT), onTiltIsr, FALLING);
@@ -470,7 +476,7 @@ void setup() {
     startTiltWatch();
     if (rtcCycleStep == 0) {
       slog::out.println("Timer: Jigging-Zyklus");
-      hw::servoJiggingAwake();
+      hw::servoJiggingAwake(jigStopOnTilt);
       if (alarmSentThisWake) {
         slog::out.println("Telemetrie entfällt: der Alarm enthielt die aktuellen Messwerte");
       } else {
@@ -549,6 +555,7 @@ void loop() {
     haveTiltThisSession = true;
     slog::out.printf("Neigungs-Ereignis (Wartung%s)\n", hw::jigActive() ? ", während Jigging" : "");
     alarmPending = true;  // ein laufender Alarm wird danach erneut gesendet
+    hw::jigStop();        // Jigging bei Neigung sofort stoppen (ohne Wirkung, wenn keins läuft)
   }
 
   // LoRa nicht blockierend: Alarm hat Vorrang vor der Telemetrie.

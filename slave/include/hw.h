@@ -41,7 +41,10 @@ void servoUpdate();                 // in loop() aufrufen
 void servoSequence();               // Auto-Sequenz 0 -> 90 -> 0 (blockierend)
 void jigStart(bool anyMode = false);  // Jigging-Zyklus (4 Phasen, nicht blockierend); nur Manuell, ausser anyMode (Test)
 void jigStop();                     // laufenden Jigging-Zyklus stoppen: Servo sofort ohne Signal, bleibt stehen
-void servoJiggingAwake();          // Deep-Sleep-Variante: Phasen 1–3 blockierend, danach Servo ohne Signal
+// Deep-Sleep-Variante: Phasen 1–3 blockierend, danach Servo ohne Signal.
+// stop() wird laufend geprüft (alle 5 ms): true = sofort stoppen, Servo bleibt ohne Signal
+// stehen. Ist stop() schon zu Beginn true, entfällt das Jigging. false = gestoppt/entfallen.
+bool servoJiggingAwake(bool (*stop)() = nullptr);
 bool jigActive();                   // true, solange der Jigging-Zyklus läuft
 
 // LoRa (E220)

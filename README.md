@@ -129,7 +129,7 @@ Im Wartungsmodus zeigt die Seite **Logger** (`http://fischautomatik-slave-1.loca
 
 ### Modus und Servo
 
-- **Auto:** Alle 10 Sekunden wacht das Gerät auf. Der Zyklus beginnt mit Sprung, Absinken und Zittern (zusammen etwa 9 Sekunden), danach werden die Messwerte per LoRa gesendet. Anschliessend steht der Servo rund 30 Sekunden still, nur der Lastpuls läuft im 10-Sekunden-Takt weiter. Danach beginnt der nächste Zyklus. Eine Neigung bewegt den Servo nicht, sie sendet nur die Messwerte. Eine Neigung während des Jiggings löst sofort einen Alarm aus, das Jigging läuft dabei weiter.
+- **Auto:** Alle 10 Sekunden wacht das Gerät auf. Der Zyklus beginnt mit Sprung, Absinken und Zittern (zusammen etwa 9 Sekunden), danach werden die Messwerte per LoRa gesendet. Anschliessend steht der Servo rund 30 Sekunden still, nur der Lastpuls läuft im 10-Sekunden-Takt weiter. Danach beginnt der nächste Zyklus. Eine Neigung bewegt den Servo nicht, sie sendet nur die Messwerte. Eine Neigung während des Jiggings löst sofort einen Alarm aus und stoppt das Jigging: Der Servo bekommt kein Signal mehr und bleibt stehen. Ist der Neigungsschalter beim Zyklusbeginn geneigt, entfällt das Jigging.
 - **Manuell:** Der Slider bewegt das Servo im Bereich 0 bis 180 Grad. Der automatische 30-Sekunden-Ablauf läuft in diesem Modus nicht, weil das Gerät dann wach bleibt.
 - Eine Neigung sendet auch im Manuell-Modus die Messwerte per LoRa. Der Servo bewegt sich dabei nicht.
 - Im Manuell-Modus lässt sich mit **Servo-Zyklus starten** eine Bewegung auslösen: einmal von 0 über 90 Grad zurück auf 0 Grad.
@@ -138,6 +138,7 @@ Im Wartungsmodus zeigt die Seite **Logger** (`http://fischautomatik-slave-1.loca
   2. **Absinken:** Der Servo fährt in einer langsamen Rampe zurück in die Ausgangslage.
   3. **Zittern:** Der Servo bewegt sich wenige Sekunden lang leicht hin und her.
   4. **Ruhe:** Danach wird das Servo sofort ohne Signal gelassen. Ein neuer Befehl ist direkt danach möglich.
+- Eine Neigung stoppt einen laufenden Zyklus ebenfalls sofort.
 - **Jigging stoppen** bricht einen laufenden Zyklus in jedem Modus ab. Der Servo bekommt sofort kein Signal mehr und bleibt an der aktuellen Position stehen.
 - Ein laufender Jigging-Zyklus lässt sich nicht mit dem Slider unterbrechen. Ein Wechsel zu Auto oder das Schliessen der Seite bricht ihn ebenfalls ab.
 - Auf der Seite **Jigging-Parameter** startet **Jigging-Zyklus testen** einen Zyklus mit den gespeicherten Werten, auch im Auto-Modus. **Stopp** daneben bricht ihn ab.

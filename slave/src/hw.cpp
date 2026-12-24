@@ -69,12 +69,30 @@ int rampAngle(int from, int to, uint32_t el, uint32_t durMs, uint32_t stepMs) {
   return from + (to - from) * (int32_t)el / (int32_t)durMs;
 }
 
-// Rampe blockierend fahren (Timer-Pfad)
-void rampBlocking(int from, int to, uint32_t durMs, uint32_t stepMs) {
+// Abbruchbedingung des blockierenden Jiggings (Timer-Pfad), nullptr = keine
+bool (*jigStopFn)() = nullptr;
+
+bool jigStopRequested() {
+  return jigStopFn && jigStopFn();
+}
+
+// Warten, dabei die Abbruchbedingung alle 5 ms prüfen. false = abgebrochen.
+bool waitOrStop(uint32_t ms) {
+  const uint32_t t0 = millis();
+  while (millis() - t0 < ms) {
+    if (jigStopRequested()) return false;
+    const uint32_t rest = ms - (millis() - t0);
+    delay(rest < 5 ? rest : 5);
+  }
+  return !jigStopRequested();
+}
+
+// Rampe blockierend fahren (Timer-Pfad). false = abgebrochen.
+bool rampBlocking(int from, int to, uint32_t durMs, uint32_t stepMs) {
   for (uint32_t el = 0;; el += stepMs) {
     servoWriteAngle(rampAngle(from, to, el, durMs, stepMs));
-    if (el >= durMs) break;
-    delay(min(stepMs, durMs - el));
+    if (el >= durMs) return true;
+    if (!waitOrStop(min(stepMs, durMs - el))) return false;
   }
 }
 
@@ -295,33 +313,55 @@ void jigStop() {
   servoPowerOff();
 }
 
-void servoJiggingAwake() {
+bool servoJiggingAwake(bool (*stop)()) {
   const Params& P = params::get();
+  jigStopFn = stop;
+  if (jigStopRequested()) {
+    jigStopFn = nullptr;
+    slog::out.println("Jigging (Timer): entfällt, Neigung");
+    return false;
+  }
   slog::out.println("Jigging (Timer): Start");
   servoPowerOn();
-  delay(SERVO_SETTLE_MS);
+
+  bool ok = waitOrStop(SERVO_SETTLE_MS);
 
   uint32_t rampUp = upRampMs(P);
-  slog::out.printf("Jigging Phase 1: Sprung auf %d° (Rampe %lu ms, gesamt %ld ms, Takt %ld ms)\n",
-                (int)P.jigAngleUp, (unsigned long)rampUp, (long)P.jigUpMs, (long)P.jigRampStepMs);
-  rampBlocking(SERVO_MIN, P.jigAngleUp, rampUp, P.jigRampStepMs);
-  delay((uint32_t)P.jigUpMs - rampUp);  // oben halten
+  if (ok) {
+    slog::out.printf("Jigging Phase 1: Sprung auf %d° (Rampe %lu ms, gesamt %ld ms, Takt %ld ms)\n",
+                  (int)P.jigAngleUp, (unsigned long)rampUp, (long)P.jigUpMs, (long)P.jigRampStepMs);
+    ok = rampBlocking(SERVO_MIN, P.jigAngleUp, rampUp, P.jigRampStepMs) &&
+         waitOrStop((uint32_t)P.jigUpMs - rampUp);  // oben halten
+  }
 
-  slog::out.printf("Jigging Phase 2: Absinken auf %d° (Rampe %ld ms)\n", SERVO_MIN, (long)P.jigDropMs);
-  rampBlocking(P.jigAngleUp, SERVO_MIN, P.jigDropMs, P.jigRampStepMs);
+  if (ok) {
+    slog::out.printf("Jigging Phase 2: Absinken auf %d° (Rampe %ld ms)\n", SERVO_MIN, (long)P.jigDropMs);
+    ok = rampBlocking(P.jigAngleUp, SERVO_MIN, P.jigDropMs, P.jigRampStepMs);
+  }
 
-  slog::out.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs);
-  uint32_t t0 = millis();
-  bool up = false;
-  while (millis() - t0 < (uint32_t)P.jigTrembleMs) {
-    up = !up;
-    servoWriteAngle(up ? P.jigTrembleDeg : SERVO_MIN);
-    delay(P.jigTrembleStepMs);
+  if (ok) {
+    slog::out.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs);
+    uint32_t t0 = millis();
+    bool up = false;
+    while (ok && millis() - t0 < (uint32_t)P.jigTrembleMs) {
+      up = !up;
+      servoWriteAngle(up ? P.jigTrembleDeg : SERVO_MIN);
+      ok = waitOrStop(P.jigTrembleStepMs);
+    }
+  }
+  jigStopFn = nullptr;
+
+  if (!ok) {
+    // Neigung: PWM sofort aus, das Servo bleibt an der Position, an der es gerade ist
+    slog::out.println("Jigging (Timer): gestoppt wegen Neigung, Servo bleibt stehen (ohne Signal)");
+    servoPowerOff();
+    return false;
   }
   servoWriteAngle(SERVO_MIN);
 
   slog::out.println("Jigging Phase 4: Servo ohne Signal. (Im Hintergrund läuft der Lastpulstakt.)");
   servoPowerOff();
+  return true;
 }
 
 void servoSequence() {
