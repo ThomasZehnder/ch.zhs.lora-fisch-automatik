@@ -53,6 +53,10 @@
     map.on("baselayerchange", (e) => localStorage.setItem(LAYER_KEY, e.name));
     map.on("dragstart", () => setFollow(false));  // Verschieben von Hand beendet das Folgen
     map.setView([46.8, 8.2], 8);  // Schweiz, bis Positionen bekannt sind
+    // Eigene Ebenen fürs Handy, unabhängig von der Reihenfolge des Hinzufügens:
+    // Genauigkeitskreis unter den Slaves (Leaflet overlayPane = 400), Punkt darüber
+    map.createPane("phoneAcc").style.zIndex = 390;
+    map.createPane("phoneDot").style.zIndex = 450;
   } else {
     $("map").hidden = true;
     const hint = $("mapHint");
@@ -111,8 +115,8 @@
     const ll = [phone.lat, phone.lon];
     const blue = "#1a73e8";
     if (!phoneDot) {
-      phoneAcc = L.circle(ll, { radius: phone.acc, color: blue, weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
-      phoneDot = L.circleMarker(ll, { radius: 7, color: "#fff", weight: 2, fillColor: blue, fillOpacity: 1 })
+      phoneAcc = L.circle(ll, { pane: "phoneAcc", radius: phone.acc, color: blue, weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
+      phoneDot = L.circleMarker(ll, { pane: "phoneDot", radius: 7, color: "#fff", weight: 2, fillColor: blue, fillOpacity: 1 })
         .bindTooltip(Geo.inApp() ? "Handy" : "App-Handy", { direction: "top" }).addTo(map);
     }
     phoneAcc.setLatLng(ll).setRadius(phone.acc);
