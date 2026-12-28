@@ -3,6 +3,8 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <math.h>
+#include <esp_wifi.h>
+#include <esp_netif.h>
 #include "config.h"
 #include "fleet.h"
 #include "mlog.h"
@@ -20,9 +22,10 @@ uint32_t btnChangedMs = 0;
 uint32_t lastDrawMs = 0;
 bool drawNow = true;
 
-// Seiten: 0 Netzwerk, 1 Master, danach je ein Slave
+// Seiten: 0 Netzwerk, 1 Master, danach je ein Slave, im Access-Point-Modus
+// zuletzt die verbundenen Geräte
 uint8_t pageCount() {
-  return 2 + fleet::slaveCount();
+  return 2 + fleet::slaveCount() + (web::isAccessPoint() ? 1 : 0);
 }
 
 // Zeile im blauen Bereich. y = 16, 24, ... 56. Kopfzeile bei y = 4 (gelb).
@@ -130,6 +133,35 @@ void drawSlave(uint8_t index, uint8_t n) {
   text(56, buf);
 }
 
+// Am Access Point verbundene Geräte mit IP und Feldstärke, bis zu 5 Zeilen
+void drawClients(uint8_t n) {
+  char head[32];
+  snprintf(head, sizeof(head), "%u/%u AP-Clients", page + 1, n);
+  text(4, head);
+
+  wifi_sta_list_t wifiList = {};
+  esp_netif_sta_list_t ipList = {};
+  if (esp_wifi_ap_get_sta_list(&wifiList) != ESP_OK
+      || esp_netif_get_sta_list(&wifiList, &ipList) != ESP_OK) {
+    text(16, "Liste nicht lesbar");
+    return;
+  }
+
+  char buf[40];
+  snprintf(buf, sizeof(buf), "Verbunden: %d", ipList.num);
+  text(16, buf);
+  for (int i = 0; i < ipList.num && i < 5; i++) {
+    const esp_netif_sta_info_t& s = ipList.sta[i];
+    if (s.ip.addr == 0) {
+      // DHCP noch nicht abgeschlossen: MAC-Ende statt IP
+      snprintf(buf, sizeof(buf), "..%02X:%02X:%02X ohne IP", s.mac[3], s.mac[4], s.mac[5]);
+    } else {
+      snprintf(buf, sizeof(buf), IPSTR " %ddBm", IP2STR(&s.ip), wifiList.sta[i].rssi);
+    }
+    text(24 + 8 * i, buf);
+  }
+}
+
 // Alarmseite: liegt ein offener Alarm vor, ersetzt sie die Seiten bis zur Quittierung
 void drawAlarm() {
   text(4, "ALARM");
@@ -160,7 +192,8 @@ void draw() {
   if (fleet::alarmOpen()) drawAlarm();
   else if (page == 0) drawNetwork(n);
   else if (page == 1) drawMaster(n);
-  else drawSlave(page - 2, n);
+  else if (page - 2 < fleet::slaveCount()) drawSlave(page - 2, n);
+  else drawClients(n);  // nur im Access-Point-Modus vorhanden (pageCount)
 
   display.display();
 }

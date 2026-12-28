@@ -57,6 +57,7 @@ Quittier-Taster bleibt auf GPIO 23 (Master).
  * Seite 1 Netzwerk: Eigene IP Adresse, ob WLAN verbunden oder als Accesspoint arbeitend, Verbindungszustand der Slaves (bis 3 Zeilen)
  * Seite 2 Master: Temperaturen beider Master-Eingänge, Alarmstatus, Anzahl Slaves online
  * Seite 3-5 Slave 1-3: Luft- und Wassertemperatur, Ankerschalter, Neigung, Status
+ * Seite 6 AP-Clients, nur wenn der Master als Access Point arbeitet: Anzahl verbundener Geräte, je Gerät IP-Adresse und Feldstärke (bis 5 Zeilen). Ohne IP (DHCP läuft noch) das Ende der MAC-Adresse.
  * Umsetzung: `master/src/oled.cpp`, `master/include/oled.h`, Pins in `master/include/config.h`, Schnittstellen `fleet::slaveView()` und `web::ipAddress()`/`web::isAccessPoint()`. Aktualisierung alle 500 ms (`OLED_REFRESH_MS`) und beim Seitenwechsel.
  * Offen: Build mit `lolin32_master`, Test am Board, Messung der I2C-Blockierzeit bei der Aktualisierung.
 

@@ -1,5 +1,6 @@
 #pragma once
-// OLED 0,96" (SSD1306, I2C, 128 × 64) am Master: Netzwerk, Master und die Slaves seitenweise.
+// OLED 0,96" (SSD1306, I2C, 128 × 64) am Master: Netzwerk, Master und die Slaves seitenweise,
+// im Access-Point-Modus zusätzlich die verbundenen Geräte (IP, Feldstärke).
 // Die obersten 16 Pixelzeilen sind beim Gelb-Blau-Display gelb, darunter blau.
 #include <Arduino.h>
 
