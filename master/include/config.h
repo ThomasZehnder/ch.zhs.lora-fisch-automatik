@@ -16,6 +16,8 @@ constexpr uint32_t TEMP_INTERVAL_MS = 10000;  // Abstand zwischen zwei Messungen
 
 // Alarm
 constexpr uint8_t  PIN_SUMMER   = 19;  // Summer (aktiver Piezo, HIGH = an)
+constexpr uint32_t SUMMER_ON_MS     = 500;   // Summer-Intervall bei Alarm: Ton
+constexpr uint32_t SUMMER_PERIOD_MS = 1000;  // Periode (Ton + Pause)
 constexpr uint8_t  PIN_ACK_BTN  = 23;  // Quittier-Taster gegen GND, interner Pull-Up
 constexpr uint32_t ACK_DEBOUNCE_MS = 50;
 

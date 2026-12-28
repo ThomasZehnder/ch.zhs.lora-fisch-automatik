@@ -167,8 +167,14 @@ void loop() {
     fleet::tick(now);
   }
 
-  // Summer dauerhaft, solange ein Alarm offen ist
-  digitalWrite(PIN_SUMMER, fleet::alarmOpen() ? HIGH : LOW);
+  // Summer im Intervall (500 ms ein, 500 ms aus), solange ein Alarm offen ist.
+  // Takt ab Alarmbeginn, damit der Summer sofort mit einem Ton startet.
+  static bool summerAlarm = false;
+  static uint32_t summerStartMs = 0;
+  const bool alarm = fleet::alarmOpen();
+  if (alarm && !summerAlarm) summerStartMs = now;
+  summerAlarm = alarm;
+  digitalWrite(PIN_SUMMER, alarm && ((now - summerStartMs) % SUMMER_PERIOD_MS) < SUMMER_ON_MS ? HIGH : LOW);
 
   handleButton(now);
   loadpulse::loop(now);

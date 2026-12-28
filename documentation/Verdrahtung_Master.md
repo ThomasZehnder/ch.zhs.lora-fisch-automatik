@@ -48,6 +48,7 @@ Kollektor ─[ Lastwiderstand 33 Ω ]── 3.3 V (Regler auf dem Board)
 | Summer − | GND |
 
 - Aktiver Piezo, HIGH = an (`PIN_SUMMER`).
+- Bei offenem Alarm taktet die Firmware den Summer: 500 ms ein, 500 ms aus (`SUMMER_ON_MS`, `SUMMER_PERIOD_MS` in `master/include/config.h`), bis quittiert. Einen Summer ohne eingebautes Intervall verwenden, sonst überlagern sich die Takte.
 - Der GPIO liefert nur wenige mA. [prüfen: Stromaufnahme des Summers im Datenblatt] Falls der Summer mehr zieht, einen Transistor (z. B. BC337 mit Basiswiderstand, wie beim Lastpuls) zwischen GPIO und Summer setzen.
 
 ---

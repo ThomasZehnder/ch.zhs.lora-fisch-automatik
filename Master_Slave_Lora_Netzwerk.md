@@ -96,7 +96,7 @@ Entschieden: Kein Schlüssel und kein HMAC. Die MAC im Paket dient als Erkennung
 ## Alarmierung
 
 - **Auslöser:** Neigungsmeldung eines Slaves, Slave offline.
-- **Am Master:** Summer dauerhaft, bis quittiert.
+- **Am Master:** Summer im Intervall (500 ms ein, 500 ms aus), bis quittiert.
 - **Im Frontend:** Der Alarm wird per WebSocket gemeldet und mit einem Ton im Browser abgespielt. Browser erlauben Ton erst nach einer Interaktion. Deshalb gibt es einen Knopf „Alarmton aktivieren“, den man einmal nach dem Öffnen drückt.
 - **Quittieren:** Ein Knopf im Frontend und einer am Master stoppen den Alarm. Ein neuer Alarm nach dem Quittieren startet wieder.
 

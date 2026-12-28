@@ -93,7 +93,7 @@ Im Wartungsmodus zeigt die Seite **Logger** (`http://fischautomatik-slave-1.loca
 
 ### Alarm und Quittieren
 
-- Neigungsalarm oder Offline eines Slaves: Summer am Master, Alarmbereich und Ton im Browser.
+- Neigungsalarm oder Offline eines Slaves: Summer am Master (500 ms ein, 500 ms aus), Alarmdialog und Ton im Browser.
 - Quittieren mit dem Knopf **Quittieren** im Browser oder mit dem Taster am Master.
 - Bleibt der Neigungsschalter geneigt, kommt nur ein Alarm. Danach meldet der Slave den Zustand nur noch mit der Telemetrie («Neigungsschalter: geneigt»). Erst wenn der Schalter im Timer-Aufwachen wieder frei ist, weckt eine neue Neigung den Slave wieder und löst einen Alarm aus.
 - Bricht die Verbindung zum Master ab, piept der Browser tief. Mit **Warnton quittieren** wird er bis zur Wiederverbindung stumm.
