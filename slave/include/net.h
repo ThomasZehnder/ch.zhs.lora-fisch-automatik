@@ -9,7 +9,12 @@ namespace net {
 // Gibt false zurück, wenn das Netz nicht innerhalb timeoutMs erreichbar ist.
 bool connect(const char* ssid, const char* pass, uint32_t timeoutMs, const char* hostname);
 
-// Startet LittleFS, Webserver, WebSocket und mDNS. Nur nach erfolgreichem connect().
+// Eigener Access Point (offen, Name = ssid), wenn kein WLAN erreichbar ist.
+// Gibt false zurück, wenn der Access Point nicht gestartet werden konnte.
+bool startAccessPoint(const char* ssid, const char* hostname);
+
+// Startet LittleFS, Webserver, WebSocket und mDNS. Nur nach erfolgreichem connect()
+// oder startAccessPoint().
 bool begin();
 
 // WLAN und Webserver komplett abschalten (vor Deep-Sleep)

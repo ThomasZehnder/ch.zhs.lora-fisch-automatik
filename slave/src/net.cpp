@@ -31,6 +31,12 @@ bool jigTestReq = false;
 bool jigStopReq = false;
 char hostName[40] = "fischautomatik";  // wird in connect() gesetzt
 bool otaStarted = false;
+bool apMode = false;  // true: eigener Access Point, false: Station (WLAN)
+
+// Adresse der aktiven Schnittstelle (Station oder Access Point)
+String activeIp() {
+  return apMode ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
+}
 
 // Liefert false, wenn der Befehl nicht als Bedienung zählt (Abfragen im Takt der Seite)
 bool onCommand(uint8_t* data, size_t len) {
@@ -166,6 +172,7 @@ namespace net {
 
 bool connect(const char* ssid, const char* pass, uint32_t timeoutMs, const char* hostname) {
   strlcpy(hostName, hostname, sizeof(hostName));
+  apMode = false;
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(hostName);
   WiFi.begin(ssid, pass);
@@ -173,15 +180,30 @@ bool connect(const char* ssid, const char* pass, uint32_t timeoutMs, const char*
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED) {
     if (millis() - t0 > timeoutMs) {
-      slog::out.println("WLAN nicht erreichbar (Timeout), WLAN wird abgeschaltet");
+      slog::out.printf("WLAN '%s' nicht erreichbar (Timeout)\n", ssid);
       WiFi.disconnect(true, true);
       WiFi.mode(WIFI_OFF);
       return false;
     }
     delay(100);
   }
-  slog::out.print("WLAN verbunden, IP: ");
+  slog::out.printf("WLAN '%s' verbunden, IP: ", ssid);
   slog::out.println(WiFi.localIP());
+  return true;
+}
+
+bool startAccessPoint(const char* ssid, const char* hostname) {
+  strlcpy(hostName, hostname, sizeof(hostName));
+  apMode = true;
+  WiFi.mode(WIFI_AP);
+  if (!WiFi.softAP(ssid)) {  // offen, wie der Access Point des Masters
+    slog::out.println("Access Point FEHLER");
+    WiFi.mode(WIFI_OFF);
+    apMode = false;
+    return false;
+  }
+  slog::out.printf("Eigener Access Point '%s' aktiv, IP: ", ssid);
+  slog::out.println(WiFi.softAPIP());
   return true;
 }
 
@@ -224,7 +246,7 @@ bool begin() {
   startOta();
   lastActivity = millis();
   slog::out.printf("Webfrontend: http://%s.local/ oder http://%s/\n", hostName,
-                WiFi.localIP().toString().c_str());
+                activeIp().c_str());
   return true;
 }
 

@@ -50,6 +50,10 @@ constexpr uint32_t LORA_TX_TIMEOUT  = 3000;
 // Zeiten und WLAN
 // ---------------------------------------------------------------
 constexpr uint32_t WIFI_SCAN_TIMEOUT_MS  = 30000;   // WLAN nur nach Kaltstart, 30 s
+// Ablauf nach Kaltstart: 1. zhs_22_wil, 2. Fish-Master (Access Point des Masters), 3. eigener Access Point
+constexpr uint32_t FISH_AP_TIMEOUT_MS    = 30000;   // Verbindungsversuch mit Fish-Master
+constexpr char     FISH_AP_SSID[]        = "Fish-Master";  // muss mit AP_SSID des Masters übereinstimmen
+constexpr char     FISH_AP_PASSWORD[]    = "";      // muss mit AP_PASSWORD des Masters übereinstimmen (leer = offen)
 constexpr uint32_t WEB_INACTIVITY_MS     = 300000;  // 5 min ohne Client -> Deep-Sleep
 constexpr uint32_t TILT_DEBOUNCE_MS      = 50;
 // Lastpuls für die Powerbank, Standardwerte (einstellbar auf der Lasttest-Seite)

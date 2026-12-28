@@ -522,7 +522,17 @@ void setup() {
   makeHostname(hostname, sizeof(hostname));
   slog::out.printf("Hostname: %s.local\n", hostname);
   powertest::reserveWifi();  // WLAN-Lastpuls beenden, das WLAN gehört jetzt der Wartung
-  if (!net::connect(WIFI_SSID, WIFI_PASSWORD, WIFI_SCAN_TIMEOUT_MS, hostname) || !net::begin()) {
+  // 1. Heimnetz, 2. Access Point des Masters, 3. eigener Access Point
+  bool linked = net::connect(WIFI_SSID, WIFI_PASSWORD, WIFI_SCAN_TIMEOUT_MS, hostname);
+  if (!linked) {
+    slog::out.println("Kein Heimnetz, versuche Fish-Master");
+    linked = net::connect(FISH_AP_SSID, FISH_AP_PASSWORD, FISH_AP_TIMEOUT_MS, hostname);
+  }
+  if (!linked) {
+    slog::out.println("Fish-Master nicht erreichbar, starte eigenen Access Point");
+    linked = net::startAccessPoint(hostname, hostname);
+  }
+  if (!linked || !net::begin()) {
     goSleep();
   }
 
