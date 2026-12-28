@@ -34,9 +34,9 @@ constexpr uint32_t JIG_UP_MS         = 2000;
 constexpr uint32_t JIG_UP_RAMP_MS    = 400;   // Phase 1: Rampe 0° -> Sprung-Winkel (Rest von JIG_UP_MS: oben halten)
 constexpr uint32_t JIG_DROP_MS       = 2000;  // Phase 2: Trudelndes Absinken auf 0°, Rampe über die ganze Dauer
 constexpr uint32_t JIG_RAMP_STEP_MS  = 20;    // Rampen-Takt: neuer Winkel alle 20 ms (= 1 PWM-Periode)
-constexpr uint32_t JIG_TREMBLE_MS    = 5000;  // Phase 3: Zittern zwischen 0° und 3°
-constexpr int      JIG_TREMBLE_DEG   = 15;
-constexpr uint32_t JIG_TREMBLE_STEP_MS = 100;
+constexpr uint32_t JIG_TREMBLE_MS    = 10000;  // Phase 3: Zittern zwischen 0° und 3°
+constexpr int      JIG_TREMBLE_DEG   = 30;
+constexpr uint32_t JIG_TREMBLE_STEP_MS = 1000;
 constexpr uint32_t JIG_PAUSE_MS      = 30000; // Phase 4: Todes-Pause, Servo steht still
 
 // ---------------------------------------------------------------
