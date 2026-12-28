@@ -16,8 +16,11 @@
     { id: "grpTech", fields: [
       { key: "web_inactivity_ms", label: "Inaktivität bis Deep-Sleep", unit: "ms", min: 10000, max: 3600000 },
       { key: "tilt_debounce_ms",  label: "Entprellzeit Neigung",       unit: "ms", min: 0,     max: 1000 },
+    ]},
+    { id: "grpServo", fields: [
       { key: "pulse_min_us",      label: "PWM-Puls bei 0°",            unit: "µs", min: 300,   max: 1400 },
-      { key: "pulse_max_us",      label: "PWM-Puls bei 180°",          unit: "µs", min: 1600,  max: 2700 },    ]},
+      { key: "pulse_max_us",      label: "PWM-Puls bei 180°",          unit: "µs", min: 1600,  max: 2700 },
+    ]},
   ];
 
   let ws = null;
@@ -28,6 +31,12 @@
   let deviceValues = null; // zuletzt vom Gerät gemeldete (gespeicherte) Werte
   let jigRunning = false;  // Jigging-Zyklus läuft (aus der Telemetrie, jede Sekunde)
   let jigHoldUntil = 0;    // bis dann Telemetrie für "jig" ignorieren (nach Klick)
+  // Servo (Slider und Zyklus): Modus kommt aus der Telemetrie
+  let mode = "auto";
+  let pendingAngle = null;
+  let sendTimer = null;
+  let lastSend = 0;
+  let servoBusy = false;   // Servo-Zyklus läuft (Taste kurz gesperrt)
   const TEST_HINT = "Startet einen Zyklus mit den gespeicherten Werten, unabhängig vom Modus.";
 
   function buildForm() {
@@ -74,6 +83,47 @@
     $("save").disabled = !v || !dirty;
     $("reset").disabled = !v;
     updateTestBtn();
+    updateServoControls();
+  }
+
+  // Servo nur bei Verbindung und im Manuell-Modus bedienbar
+  function updateServoControls() {
+    const manual = mode === "manual";
+    $("servo").disabled = !online || !manual;
+    $("servoCycle").disabled = !online || !manual || servoBusy;
+    $("servoHint").textContent = manual
+      ? "Servo wird bei Verbindungsabbruch nach 3 s ohne Signal geschaltet."
+      : "Ohne Signal. Nur im Manuell-Modus bedienbar.";
+  }
+
+  // Pulslänge in µs wie im Slave (hw.cpp): linear zwischen PWM-Puls 0° und 180°.
+  // Grundlage sind die gespeicherten Werte, die der Slave tatsächlich nutzt.
+  function pulseFor(angle) {
+    const v = deviceValues;
+    if (!v || typeof v.pulse_min_us !== "number" || typeof v.pulse_max_us !== "number") return null;
+    return Math.trunc(v.pulse_min_us + angle * (v.pulse_max_us - v.pulse_min_us) / 180);
+  }
+
+  // Anzeige: Winkel und Pulslänge, z. B. "90° · 1450 µs"
+  function fmtServo(angle, suffix) {
+    const us = pulseFor(angle);
+    return `${angle}° · ${us === null ? "–" : us + " µs"}${suffix}`;
+  }
+
+  // Servo-Stellung und Modus aus der Telemetrie (jede Sekunde)
+  function onServoTelemetry(d) {
+    if (d.mode && d.mode !== mode) {
+      mode = d.mode;
+      updateServoControls();
+    }
+    if (typeof d.servo === "number" && d.servo >= 0) {
+      $("servoVal").textContent = fmtServo(d.servo, d.servo_on ? "" : " (kein Signal)");
+      if (pendingAngle === null && document.activeElement !== $("servo")) {
+        $("servo").value = d.servo;
+      }
+    } else {
+      $("servoVal").textContent = "–";
+    }
   }
 
   // Test-Taste nur ohne laufenden Zyklus, Stopp nur mit laufendem Zyklus
@@ -164,8 +214,11 @@
       lastMsg = Date.now();
       if (!online) setOnline(true);
       if (d.type === "params") onParams(d);
-      // Kurz nach einem Klick gilt der lokale Zustand (Telemetrie kann noch vom Stand davor sein)
-      else if (d.type === "telemetry" && typeof d.jig === "boolean" && Date.now() > jigHoldUntil) setJigRunning(d.jig);
+      else if (d.type === "telemetry") {
+        onServoTelemetry(d);
+        // Kurz nach einem Klick gilt der lokale Zustand (Telemetrie kann noch vom Stand davor sein)
+        if (typeof d.jig === "boolean" && Date.now() > jigHoldUntil) setJigRunning(d.jig);
+      }
     };
 
     sock.onclose = () => {
@@ -237,6 +290,31 @@
   // Klick auf den abgedunkelten Hintergrund schliesst den Dialog
   resetDialog.addEventListener("click", (e) => {
     if (e.target === resetDialog) resetDialog.close();
+  });
+
+  $("servoCycle").addEventListener("click", () => {
+    servoBusy = true;
+    updateServoControls();
+    send({ type: "servo_cycle" });
+    // Zyklus dauert ca. 1.7 s; danach wieder freigeben, solange Manuell aktiv
+    setTimeout(() => {
+      servoBusy = false;
+      updateServoControls();
+    }, 2500);
+  });
+
+  // Slider: höchstens alle 50 ms senden, letzter Wert wird nicht verloren
+  $("servo").addEventListener("input", (e) => {
+    const angle = parseInt(e.target.value, 10);
+    $("servoVal").textContent = fmtServo(angle, "");
+    pendingAngle = angle;
+    const wait = Math.max(0, 50 - (Date.now() - lastSend));
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(() => {
+      lastSend = Date.now();
+      send({ type: "servo", angle: pendingAngle });
+      pendingAngle = null;
+    }, wait);
   });
 
   buildForm();

@@ -4,9 +4,6 @@
 
   let ws = null;
   let connectStart = 0;
-  let lastSend = 0;
-  let pendingAngle = null;
-  let sendTimer = null;
   let mode = "auto";
   let wlanOffRequested = false;
   let jigRunning = false;   // Jigging-Zyklus läuft (aus der Telemetrie)
@@ -82,15 +79,10 @@
     const manual = mode === "manual";
     $("modeAuto").classList.toggle("active", !manual);
     $("modeManual").classList.toggle("active", manual);
-    $("servo").disabled = !manual;
-    $("servoCycle").disabled = !manual;
     updateJigButtons();
     $("modeHint").textContent = manual
-      ? "Manuell: Slider steuert das Servo."
+      ? "Manuell: Servo ist auf der Seite Jigging-Parameter bedienbar."
       : "Automatik: Servo ist gesperrt.";
-    $("servoHint").textContent = manual
-      ? "Servo wird bei Verbindungsabbruch nach 3 s ohne Signal geschaltet."
-      : "Ohne Signal. Nur im Manuell-Modus bedienbar.";
   }
 
   // LoRa-Feldstärke in dBm mit grober Einstufung, null = unbekannt
@@ -141,14 +133,6 @@
       $("timeout").parentElement.classList.toggle("warn", s <= 60);
     }
 
-    if (typeof d.servo === "number" && d.servo >= 0) {
-      $("servoVal").textContent = d.servo + (d.servo_on ? "" : " (kein Signal)");
-      if (pendingAngle === null && document.activeElement !== $("servo")) {
-        $("servo").value = d.servo;
-      }
-    } else {
-      $("servoVal").textContent = "–";
-    }
   }
 
   function detach(sock) {
@@ -216,14 +200,6 @@
     if (e.target === dialog) dialog.close();
   });
 
-  $("servoCycle").addEventListener("click", () => {
-    const btn = $("servoCycle");
-    btn.disabled = true;
-    send({ type: "servo_cycle" });
-    // Zyklus dauert ca. 1.7 s; danach wieder freigeben, solange Manuell aktiv
-    setTimeout(() => { btn.disabled = mode !== "manual"; }, 2500);
-  });
-
   // Tasten folgen dem Zustand "jig" der Telemetrie (jede Sekunde)
   $("jigCycle").addEventListener("click", () => {
     send({ type: "jig_cycle" });
@@ -249,21 +225,6 @@
     saveMode("manual");
     setMode("manual");
     send({ type: "mode", value: "manual" });
-  });
-
-  // Slider: höchstens alle 50 ms senden, letzter Wert wird nicht verloren
-  $("servo").addEventListener("input", (e) => {
-    const angle = parseInt(e.target.value, 10);
-    $("servoVal").textContent = angle;
-    pendingAngle = angle;
-    const wait = Math.max(0, 50 - (Date.now() - lastSend));
-    clearTimeout(sendTimer);
-    sendTimer = setTimeout(() => {
-      lastSend = Date.now();
-      console.log(`Servo-Befehl: ${pendingAngle}°`);
-      send({ type: "servo", angle: pendingAngle });
-      pendingAngle = null;
-    }, wait);
   });
 
   // Darstellung: auto (System), hell oder dunkel. Auswahl bleibt im Browser gespeichert.

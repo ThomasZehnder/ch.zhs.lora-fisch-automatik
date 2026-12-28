@@ -34,6 +34,18 @@
     </section>
 
     <section class="panel">
+      <h2>Servo</h2>
+      <div class="slider-row">
+        <input type="range" id="servo" min="0" max="180" step="1" value="90" disabled>
+        <span id="servoVal">–</span>
+      </div>
+      <div class="param-grid" id="grpServo"></div>
+      <p class="hint" id="servoHint">Ohne Signal. Nur im Manuell-Modus bedienbar.</p>
+      <button id="servoCycle" class="btn-secondary" type="button" disabled>Servo-Zyklus starten</button>
+      <p class="hint">Bewegt das Servo einmal von 0 über 90 zurück auf 0 Grad.</p>
+    </section>
+
+    <section class="panel">
       <h2>Jigging-Zyklus</h2>
       <div class="param-grid" id="grpJig"></div>
     </section>

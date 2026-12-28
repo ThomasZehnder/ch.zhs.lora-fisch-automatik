@@ -53,7 +53,7 @@ pio run -e lolin32_master_ota -t uploadfs
 
 ### OTA (Slave)
 
-Der Slave ist nur im Wartungsmodus im WLAN: nach einem Kaltstart (Strom aus/ein oder Reset) mit erreichbarem WLAN, danach bis zur Inaktivitäts-Abschaltung (Standard 5 min).
+Der Slave ist nur im Wartungsmodus im WLAN: nach einem Kaltstart (Strom aus/ein oder Reset) mit erreichbarem WLAN, danach bis zur Inaktivitäts-Abschaltung (Standard 2 min).
 
 1. Einmal über USB flashen (`lolin32_slave`, Firmware und `uploadfs`).
 2. Slave neu starten, warten bis die LED im WLAN-Takt blinkt, dann (PowerShell):
@@ -114,8 +114,8 @@ Im Wartungsmodus zeigt die Seite **Logger** (`http://fischautomatik-slave-1.loca
 
 ### WLAN-Wartung
 
-- Oben im Bereich **WLAN-Wartung** läuft ein Countdown bis zur Abschaltung. Er beginnt bei 5:00.
-- Jede Bedienung (Schalter, Slider, Modus) setzt den Countdown auf 5:00 zurück.
+- Oben im Bereich **WLAN-Wartung** läuft ein Countdown bis zur Abschaltung. Er beginnt bei der eingestellten Inaktivitätszeit (Standard 2:00).
+- Jede Bedienung (Schalter, Slider, Modus, Seite Jigging-Parameter) setzt den Countdown zurück.
 - Ist der Countdown abgelaufen, schaltet sich das WLAN ab und das Gerät geht in den Energiesparmodus.
 - Mit **WLAN jetzt ausschalten** lässt sich das WLAN früher abschalten. Vorher erscheint eine Rückfrage.
 - Beim Ausschalten blinkt die LED einmal kurz auf.
@@ -130,9 +130,9 @@ Im Wartungsmodus zeigt die Seite **Logger** (`http://fischautomatik-slave-1.loca
 ### Modus und Servo
 
 - **Auto:** Alle 10 Sekunden wacht das Gerät auf. Der Zyklus beginnt mit Sprung, Absinken und Zittern (zusammen etwa 9 Sekunden), danach werden die Messwerte per LoRa gesendet. Anschliessend steht der Servo rund 30 Sekunden still, nur der Lastpuls läuft im 10-Sekunden-Takt weiter. Danach beginnt der nächste Zyklus. Eine Neigung bewegt den Servo nicht, sie sendet nur die Messwerte. Eine Neigung während des Jiggings löst sofort einen Alarm aus und stoppt das Jigging: Der Servo bekommt kein Signal mehr und bleibt stehen. Ist der Neigungsschalter beim Zyklusbeginn geneigt, entfällt das Jigging.
-- **Manuell:** Der Slider bewegt das Servo im Bereich 0 bis 180 Grad. Der automatische 30-Sekunden-Ablauf läuft in diesem Modus nicht, weil das Gerät dann wach bleibt.
+- **Manuell:** Der Slider auf der Seite **Jigging-Parameter** bewegt das Servo im Bereich 0 bis 180 Grad. Der automatische 30-Sekunden-Ablauf läuft in diesem Modus nicht, weil das Gerät dann wach bleibt.
 - Eine Neigung sendet auch im Manuell-Modus die Messwerte per LoRa. Der Servo bewegt sich dabei nicht.
-- Im Manuell-Modus lässt sich mit **Servo-Zyklus starten** eine Bewegung auslösen: einmal von 0 über 90 Grad zurück auf 0 Grad.
+- Im Manuell-Modus lässt sich auf der Seite **Jigging-Parameter** mit **Servo-Zyklus starten** eine Bewegung auslösen: einmal von 0 über 90 Grad zurück auf 0 Grad. Die Übersicht zeigt die Jigging-Buttons.
 - Im Manuell-Modus lässt sich mit **Jigging-Zyklus starten** ein Köder-Spiel abspielen. Es dauert etwa 9 Sekunden und besteht aus drei Bewegungen:
   1. **Sprung:** Der Servo fährt in einer schnellen Rampe nach oben und hält dort.
   2. **Absinken:** Der Servo fährt in einer langsamen Rampe zurück in die Ausgangslage.
@@ -142,6 +142,7 @@ Im Wartungsmodus zeigt die Seite **Logger** (`http://fischautomatik-slave-1.loca
 - **Jigging stoppen** bricht einen laufenden Zyklus in jedem Modus ab. Der Servo bekommt sofort kein Signal mehr und bleibt an der aktuellen Position stehen.
 - Ein laufender Jigging-Zyklus lässt sich nicht mit dem Slider unterbrechen. Ein Wechsel zu Auto oder das Schliessen der Seite bricht ihn ebenfalls ab.
 - Auf der Seite **Jigging-Parameter** startet **Jigging-Zyklus testen** einen Zyklus mit den gespeicherten Werten, auch im Auto-Modus. **Stopp** daneben bricht ihn ab.
+- Die Seite **Jigging-Parameter** enthält im Panel **Servo** den Slider, den Servo-Zyklus und die Werte **PWM-Puls bei 0°** und **PWM-Puls bei 180°**.
 - Wird die Seite geschlossen oder die Verbindung unterbrochen, wechselt das Gerät nach 3 Sekunden zurück in den Auto-Modus. Das Servo bekommt dabei kein Signal mehr.
 - Die aktuelle Position des Servos wird auf der Seite angezeigt.
 
