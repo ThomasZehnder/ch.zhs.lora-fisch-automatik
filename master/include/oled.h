@@ -8,6 +8,10 @@ namespace oled {
 // Einmal in setup(): Taster und Display einrichten. Ohne Display läuft der Master normal weiter.
 void begin();
 
+// Startbildschirm während setup(): "Fisch Master" und eine Statuszeile.
+// Die erste Seite in loop() ersetzt ihn.
+void splash(const char* status);
+
 // In loop() aufrufen: Taster auswerten und das Display regelmässig aktualisieren
 void loop(uint32_t nowMs);
 

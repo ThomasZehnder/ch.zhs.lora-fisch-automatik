@@ -31,6 +31,13 @@ void text(int16_t y, const char* s) {
   display.print(s);
 }
 
+// Text waagrecht zentriert (Schriftgrösse 1: 6 Pixel je Zeichen)
+void centered(int16_t y, const char* s) {
+  int16_t x = (128 - 6 * (int16_t)strlen(s)) / 2;
+  display.setCursor(x < 0 ? 0 : x, y);
+  display.print(s);
+}
+
 // Temperatur in °C mit einer Nachkommastelle, "--" wenn unbekannt
 void fmtTemp(char* out, size_t n, float celsius) {
   if (isnan(celsius)) snprintf(out, n, "--");
@@ -187,6 +194,17 @@ void begin() {
   display.clearDisplay();
   display.display();
   mlog::printf("OLED bereit");
+}
+
+void splash(const char* status) {
+  if (!ready) return;
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextWrap(false);
+  centered(4, "Fisch Master");  // gelber Bereich
+  centered(32, status);
+  display.display();
 }
 
 void loop(uint32_t nowMs) {

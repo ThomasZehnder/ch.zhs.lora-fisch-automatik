@@ -107,6 +107,9 @@ void setup() {
   digitalWrite(PIN_SUMMER, LOW);
   pinMode(PIN_ACK_BTN, INPUT_PULLUP);
   loadpulse::begin();  // Lastausgang und Onboard-LED
+  // Display zuerst, damit der Startbildschirm während des ganzen Setups steht
+  oled::begin();
+  oled::splash("Start ...");
 
   pinMode(PIN_LORA_M0, OUTPUT);
   pinMode(PIN_LORA_M1, OUTPUT);
@@ -132,8 +135,8 @@ void setup() {
 
   esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
   fleet::begin();
-  web::begin();
-  oled::begin();
+  oled::splash("Search WLAN");
+  web::begin();  // bis 15 s WLAN-Suche, danach ggf. Access Point
   mlog::printf("Master bereit");
 }
 
