@@ -21,8 +21,8 @@ constexpr uint8_t PIN_LOAD_PULSE   = 4;  // Lastpuls für Powerbank: GPIO4 (RTC-
 // ---------------------------------------------------------------
 constexpr int      SERVO_MIN          = 0;
 constexpr int      SERVO_MAX          = 180;
-constexpr int      SERVO_PULSE_MIN_US = 550;
-constexpr int      SERVO_PULSE_MAX_US = 2450;
+constexpr int      SERVO_PULSE_MIN_US = 750;
+constexpr int      SERVO_PULSE_MAX_US = 2400;
 constexpr uint32_t SERVO_SETTLE_MS    = 200;   // Vorlauf nach dem Start des PWM-Signals
 constexpr uint32_t SERVO_OFF_DELAY_MS = 3000;  // PWM-Signal aus nach Verbindungsabbruch / Moduswechsel
 constexpr uint32_t SERVO_STEP_MS     = 500;   // Auto-Sequenz 0 -> 90 -> 0
