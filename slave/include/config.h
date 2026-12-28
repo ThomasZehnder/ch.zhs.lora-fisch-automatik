@@ -54,7 +54,7 @@ constexpr uint32_t WIFI_SCAN_TIMEOUT_MS  = 30000;   // WLAN nur nach Kaltstart, 
 constexpr uint32_t FISH_AP_TIMEOUT_MS    = 30000;   // Verbindungsversuch mit Fish-Master
 constexpr char     FISH_AP_SSID[]        = "Fish-Master";  // muss mit AP_SSID des Masters übereinstimmen
 constexpr char     FISH_AP_PASSWORD[]    = "";      // muss mit AP_PASSWORD des Masters übereinstimmen (leer = offen)
-constexpr uint32_t WEB_INACTIVITY_MS     = 300000;  // 5 min ohne Client -> Deep-Sleep
+constexpr uint32_t WEB_INACTIVITY_MS     = 120000;  // 2 min ohne Client -> Deep-Sleep
 constexpr uint32_t TILT_DEBOUNCE_MS      = 50;
 // Lastpuls für die Powerbank, Standardwerte (einstellbar auf der Lasttest-Seite)
 constexpr uint32_t LOAD_PULSE_INTERVAL_MS = 10000;  // Abstand von Pulsbeginn zu Pulsbeginn
