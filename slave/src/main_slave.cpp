@@ -625,7 +625,8 @@ void loop() {
 
   // Keine Bedienung über Timeout: zurück in den Deep-Sleep
   if (net::idleMs() > (uint32_t)params::get().webInactivityMs && txIdle()) {
-    slog::out.println("Inaktivität, Wartung beendet");
+    slog::out.printf("Inaktivität, Wartung beendet (letzte Bedienung: %s, Grenze %lu s)\n",
+                     net::lastCommand(), (unsigned long)(params::get().webInactivityMs / 1000));
     goSleep();
   }
 }

@@ -22,7 +22,8 @@ namespace {
 
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
-uint32_t lastActivity = 0;
+volatile uint32_t lastActivity = 0;  // wird im WebSocket-Task gesetzt, in loop() gelesen
+char lastCmd[16] = "verbunden";  // Typ der letzten Bedienung, für das Log bei Timeout
 uint8_t slaveNumber = 0;  // aus devices.json, 0 = unbekannt
 bool shutdownReq = false;
 bool servoCycleReq = false;
@@ -100,6 +101,7 @@ bool onCommand(uint8_t* data, size_t len) {
     bool ok = params::resetDefaults();
     ws.textAll(params::toJson(ok));
   }
+  strlcpy(lastCmd, type, sizeof(lastCmd));
   return true;
 }
 
@@ -108,6 +110,7 @@ void onEvent(AsyncWebSocket* /*server*/, AsyncWebSocketClient* client, AwsEventT
   switch (type) {
     case WS_EVT_CONNECT:
       lastActivity = millis();
+      strlcpy(lastCmd, "verbunden", sizeof(lastCmd));
       slog::out.printf("WS-Client %u verbunden\n", client->id());
       break;
 
@@ -298,7 +301,15 @@ uint32_t clients() {
 }
 
 uint32_t idleMs() {
-  return millis() - lastActivity;
+  // Reihenfolge wichtig: lastActivity zuerst lesen. Der WebSocket-Task kann es jederzeit
+  // neu setzen. Wäre millis() zuerst gelesen, könnte lastActivity neuer sein und die
+  // Differenz auf rund 4.29 Mrd. ms unterlaufen (sofortiger Timeout mitten in der Bedienung).
+  const uint32_t last = lastActivity;
+  return millis() - last;
+}
+
+const char* lastCommand() {
+  return lastCmd;
 }
 
 void broadcast(const Telemetry& t, uint32_t tiltCount, int32_t tiltLastS, const char* lora,

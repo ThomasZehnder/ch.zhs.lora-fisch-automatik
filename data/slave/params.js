@@ -116,6 +116,14 @@
       mode = d.mode;
       updateServoControls();
     }
+    // Countdown der WLAN-Wartung (Restzeit bis zur Abschaltung)
+    if (typeof d.timeout_s === "number") {
+      const s = Math.max(0, d.timeout_s);
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      $("timeout").textContent = `${mm}:${ss}`;
+      $("timeout").parentElement.classList.toggle("warn", s <= 60);
+    }
     if (typeof d.servo === "number" && d.servo >= 0) {
       $("servoVal").textContent = fmtServo(d.servo, d.servo_on ? "" : " (kein Signal)");
       if (pendingAngle === null && document.activeElement !== $("servo")) {
@@ -205,6 +213,11 @@
     sock.onopen = () => {
       lastMsg = Date.now();
       setOnline(true);
+      // Beim Seitenwechsel trennt die Übersicht ihre Verbindung, der Slave geht dann auf Auto.
+      // Auf der Übersicht gewählten Manuell-Modus daher wiederherstellen (Schlüssel wie in app.js).
+      let saved = null;
+      try { saved = localStorage.getItem("slaveMode"); } catch { /* ohne Speicher bleibt Auto */ }
+      if (saved === "manual") send({ type: "mode", value: "manual" });
       send({ type: "params_get" });
     };
 

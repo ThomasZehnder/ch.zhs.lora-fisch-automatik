@@ -29,6 +29,9 @@ uint32_t clients();
 // Zeit seit letzter Aktivität (Verbindungsaufbau oder Nachricht vom Client)
 uint32_t idleMs();
 
+// Typ der letzten Bedienung (z. B. "servo", "params_get"), "verbunden" nach Verbindungsaufbau
+const char* lastCommand();
+
 // true, wenn der Benutzer im Frontend „WLAN aus“ gewählt hat
 bool shutdownRequested();
 
