@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fischautomatik – Jigging-Ablauf</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    #chart { width: 100%; height: 360px; display: block; }
+    .readout { display: flex; flex-wrap: wrap; gap: 24px; margin: 12px 0 4px; }
+    .readout div { min-width: 120px; }
+    .readout .k { font-size: 0.85em; opacity: 0.7; }
+    .readout .v { font-size: 1.6em; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Jigging-Ablauf</h1>
+    <div class="header-right">
+      <a class="nav-link" href="index.html">Übersicht</a>
+      <a class="nav-link" href="params.html">Jigging-Parameter</a>
+      <a class="nav-link" href="temps.html">Temperaturen</a>
+      <a class="nav-link" href="log.html">Logger</a>
+      <span id="conn" class="conn">verbinde …</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="actions">
+        <button id="start" class="btn-primary" type="button" disabled>Jigging-Zyklus starten</button>
+        <button id="stop" class="danger-btn" type="button" disabled>Stopp</button>
+      </div>
+      <p class="hint" id="status">Verbinde mit dem Gerät …</p>
+      <div class="readout">
+        <div><div class="k">Zeit</div><div class="v" id="time">–</div></div>
+        <div><div class="k">Winkel</div><div class="v" id="angle">–</div></div>
+        <div><div class="k">Phase</div><div class="v" id="phase">–</div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Winkel über Zeit</h2>
+      <canvas id="chart"></canvas>
+      <p class="hint">Verlauf mit den gespeicherten Werten der Seite Jigging-Parameter. Ungespeicherte Änderungen zeigt die Grafik nicht. Die Markierung zeigt die Stelle des laufenden Zyklus, bei Stopp bleibt sie stehen.</p>
+    </section>
+  </main>
+
+  <div id="offline" class="offline-overlay" hidden>
+    <p>Verbindung getrennt</p>
+    <span>Das Gerät wird gesucht …</span>
+  </div>
+
+  <script src="jigging.js"></script>
+</body>
+</html>
