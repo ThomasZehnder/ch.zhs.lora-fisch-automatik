@@ -56,6 +56,7 @@ JigPhase jigPhase = JigPhase::Idle;
 uint32_t jigPhaseStart = 0;
 uint32_t jigLastToggle = 0;
 bool jigToggle = false;
+uint32_t trembleCount = 0;  // Winkeländerungen in der Zittern-Phase (für die Konsole)
 // Rampe: Phase-1-Rampe ist höchstens so lang wie Phase 1
 uint32_t upRampMs(const Params& P) {
   return (uint32_t)min(P.jigUpRampMs, P.jigUpMs);
@@ -110,7 +111,7 @@ void jigSetPhase(JigPhase p) {
     case JigPhase::Up:      slog::out.printf("Jigging Phase 1: Sprung auf %d° (Rampe %lu ms, gesamt %ld ms, Takt %ld ms)\n",
                                           (int)P.jigAngleUp, (unsigned long)upRampMs(P), (long)P.jigUpMs, (long)P.jigRampStepMs); break;
     case JigPhase::Drop:    slog::out.printf("Jigging Phase 2: Absinken auf %d° (Rampe %ld ms)\n", SERVO_MIN, (long)P.jigDropMs); break;
-    case JigPhase::Tremble: slog::out.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs); break;
+    case JigPhase::Tremble: trembleCount = 0; slog::out.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs); break;
     case JigPhase::Idle:    break;
   }
 }
@@ -149,6 +150,7 @@ void jigStep() {
     case JigPhase::Tremble:
       if (el >= (uint32_t)P.jigTrembleMs) {    // Phase 3 beendet: Phase 4 sofort, Servo ohne Signal
         servoWriteAngle(SERVO_MIN);
+        slog::out.printf("Zittern beendet: %lu Winkeländerungen\n", (unsigned long)trembleCount);
         slog::out.println("Jigging Phase 4: Servo ohne Signal");
         jigPhase = JigPhase::Idle;
         servoPowerOff();
@@ -156,6 +158,8 @@ void jigStep() {
       } else if (millis() - jigLastToggle >= (uint32_t)P.jigTrembleStepMs) {
         jigToggle = !jigToggle;
         servoWriteAngle(jigToggle ? P.jigTrembleDeg : SERVO_MIN);
+        ++trembleCount;
+        slog::out.printf("Zittern #%lu: %d°\n", (unsigned long)trembleCount, servoCurrent);
         jigLastToggle = millis();
       }
       break;
@@ -343,11 +347,15 @@ bool servoJiggingAwake(bool (*stop)()) {
     slog::out.printf("Jigging Phase 3: Zittern 0-%d° (%ld ms)\n", (int)P.jigTrembleDeg, (long)P.jigTrembleMs);
     uint32_t t0 = millis();
     bool up = false;
+    uint32_t changes = 0;
     while (ok && millis() - t0 < (uint32_t)P.jigTrembleMs) {
       up = !up;
       servoWriteAngle(up ? P.jigTrembleDeg : SERVO_MIN);
+      ++changes;
+      slog::out.printf("Zittern #%lu: %d°\n", (unsigned long)changes, servoCurrent);
       ok = waitOrStop(P.jigTrembleStepMs);
     }
+    slog::out.printf("Zittern beendet: %lu Winkeländerungen\n", (unsigned long)changes);
   }
   jigStopFn = nullptr;
 
